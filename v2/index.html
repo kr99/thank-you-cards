@@ -66,7 +66,6 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
           <p class="warn" id="msgnote" hidden></p>
           <p class="warn" id="emonote" hidden></p>
         </div>
-        <button type="submit" id="setmsg">Set message</button>
       </div>
       <div class="row">
         <div class="msg small">
@@ -116,10 +115,8 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
     <fieldset data-group="share">
       <legend>Share</legend>
       <div class="row">
-        <button type="button" id="hidectl">Hide controls</button>
         <button type="button" id="copylink">Copy JSON settings</button>
         <button type="button" id="copyqlink">Copy share link</button>
-        <label class="chk"><input type="checkbox" id="incclean"> include hide controls</label>
       </div>
       <p id="linkout" hidden aria-live="polite" tabindex="0"></p>
       <p class="warn" id="linkwarn" hidden></p>

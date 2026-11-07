@@ -717,22 +717,33 @@ if (needs('setSeed', ['cseed', 'reseed'])) {
 }
 if (ccMissing.length) { var nt = $('ccnote'); nt.hidden = false; nt.textContent = 'This circuit-bg.js lacks ' + ccMissing.join(', ') + '; the matching controls are disabled.'; }
 /* Replay applies any typed-but-unapplied message first (before, it replayed the old text, so new lines never showed). */
-$('replay').addEventListener('click', function () {
+function messagesDirty() {
   var v = $('msg').value;
-  if (v.trim() && (parsePrimary(v).text !== S.text || parseSecondary($('msg2').value).text !== S.text2 || $('mode2').value !== S.mode2)) applyMessages(); else replay();
-});
-function applyMessages() {
+  return !!v.trim() && (parsePrimary(v).text !== S.text || parseSecondary($('msg2').value).text !== S.text2 || $('mode2').value !== S.mode2);
+}
+$('replay').addEventListener('click', function () { if (messagesDirty()) applyMessages(); else replay(); });
+function applyMessages(finished) {
   var v = $('msg').value; if (!v.trim()) return;
   S.text = parsePrimary(v).text || S.text; S.text2 = parseSecondary($('msg2').value).text; S.mode2 = $('mode2').value;
   if (S.text2 && S.mode2 === 'off') { S.mode2 = 'fade'; $('mode2').value = 'fade'; }   // typed a secondary message: show it (it stayed hidden while the effect was Off)
-  build(S.text); replay(); saveState();
+  build(S.text); replay(); if (finished) jumpToFinished();
+  if (lanesPanel) lanesPanel.setValues({ R: W.rows, C: W.cols, seed: LV.seed, T: LV.T, K: LV.K, GAP_P: LV.GAP_P });   // build may change R/C
+  saveState();
 }
-$('ctrl').addEventListener('submit', function (e) { e.preventDefault(); applyMessages(); });
-['msg', 'msg2'].forEach(function (id) {   // Enter inserts a newline; Ctrl/Cmd+Enter applies
-  $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); applyMessages(); } });
+/* live editing shows the finished card, not the intro: run the clock headless past the last phase, then render once. Reduced motion already lands finished in play(). */
+function jumpToFinished() {
+  if (reduced) return;
+  var n = Math.ceil((P.total + 1.5) * 30);
+  for (var i = 0; i < n; i++) drawFrame(1 / 30, true, i < n - 1);
+}
+var liveT = 0;
+function liveMessage() { clearTimeout(liveT); liveT = setTimeout(function () { if (messagesDirty()) applyMessages(true); }, 250); }
+['msg', 'msg2'].forEach(function (id) {   // Enter inserts a newline; Ctrl/Cmd+Enter applies now
+  $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); clearTimeout(liveT); applyMessages(); } });
   $(id).addEventListener('input', updateCounters);
+  $(id).addEventListener('input', liveMessage);
 });
-$('mode2').addEventListener('change', function () { S.mode2 = $('mode2').value; S.text2 = parseSecondary($('msg2').value).text; build(S.text); replay(); });
+$('ctrl').addEventListener('submit', function (e) { e.preventDefault(); });
 function updateCounters() {
   var i1 = CS.sanitizeInfo($('msg').value, CS.MAX_LINES, CS.MAX_MSG), l1 = $('msg').value.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
   $('msgcnt').textContent = 'lines ' + Math.min(l1, 99) + '/' + CS.MAX_LINES + '   characters ' + CS.graphemes(i1.text.replace(/\n/g, '')).length + '/' + CS.MAX_MSG;
@@ -809,8 +820,7 @@ function saveState() {
 }
 ['input', 'change', 'click'].forEach(function (ev) { document.addEventListener(ev, saveState); });
 $('replayfloat').addEventListener('click', function () { replay(); });   // stays visible when the controls are hidden (also on locked pages)
-$('hidectl').addEventListener('click', function () { setClean(true); $('showctl').focus(); });
-$('showctl').addEventListener('click', function () { if (!LOCKED) { setClean(false); $('hidectl').focus(); } });
+$('showctl').addEventListener('click', function () { if (!LOCKED) { setClean(false); } });
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'c' || e.ctrlKey || e.metaKey || e.altKey || LOCKED) return;
   var t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
@@ -819,7 +829,7 @@ document.addEventListener('keydown', function (e) {
 /* JSON settings: the validated config as pretty JSON. It is the same shape window.CARD_CONFIG takes, so a new page can bake it in as presets. */
 function showJson() {
   var cfg = CS.validate(currentCfg());
-  if ($('incclean').checked) cfg.hide = true;
+  cfg.hide = true;
   var txt = JSON.stringify(cfg, null, 2), out = $('linkout');
   out.textContent = txt; out.style.whiteSpace = 'pre-wrap'; out.hidden = false; $('linknote').hidden = false; $('linkwarn').hidden = true;
   return txt;
@@ -831,14 +841,14 @@ $('copylink').addEventListener('click', function () {
 });
 /* Share link: this page's URL with ?c=<base64url JSON>. Anyone opening it sees these settings; encoding is not encryption. */
 $('copyqlink').addEventListener('click', function () {
-  var res = CS.buildShareUrl(currentValuesJson(), { baseUrl: location.href, hide: $('incclean').checked }), url = res.url, out = $('linkout');
+  var res = CS.buildShareUrl(currentValuesJson(), { baseUrl: location.href, hide: true }), url = res.url, out = $('linkout');
   out.textContent = url; out.style.whiteSpace = 'normal'; out.hidden = false; $('linknote').hidden = true;
   $('linkwarn').hidden = !res.tooLong; if (res.tooLong) $('linkwarn').textContent = 'Long link (' + url.length + ' characters); some apps may cut it.';
   var sel = function () { try { var r = document.createRange(); r.selectNodeContents(out); var g = getSelection(); g.removeAllRanges(); g.addRange(r); } catch (e) {} setStatus('Select and copy the link shown below.'); };
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { setStatus('Share link copied.'); }, sel); else sel(); } catch (e) { sel(); }
 });
 try { if (window.parent !== window) window.parent.postMessage({ type: 'card-ready' }, '*'); } catch (e) {}
-setClean(QS.clean || !!BAKED.hide || !!(QCFG && QCFG.hide) || LOCKED);
+setClean(true);   // controls start hidden; gear (#showctl) or 'c' opens them
 if (QS.debug) startDebug();
 
 /* Pointer -> circuit background. No-op without hoverAt/pulseAt (old circuit-bg.js) and in reduced motion. */
