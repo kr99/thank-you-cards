@@ -439,7 +439,7 @@
       var c = { glyph: e.ch, family: e.family, fontIndex: 0, weight: 400, italic: false, locked: false, blurHint: 0.6, phase: 0, target: target[i] || ' ', changed: true };
       randomStyleInto(c, c.family, rng, cfg);
       sim.cells.push(c);
-      sim.start.push(staggerStart(i, cols, rows, cfg, rng) + (c.target === ' ' ? cfg.blankDelay : 0));
+      sim.start.push(staggerStart(i, cols, rows, cfg, rng) + (c.target === " " ? cfg.blankDelay : 0) + (opts.startDelay || 0));
     }
 
     sim.neighbors = function (i) {

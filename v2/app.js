@@ -1,9 +1,9 @@
 (function () {
 'use strict';
 var LP = window.LanesPlayer, CT = window.CardTiming, T2 = window.CardText, CF = window.CardFit;
-var G = window.GlyphEngine, CB = window.CircuitBG, L4 = window.Lanes4, LF4 = window.LanesFrame4, T = window.THREE;
-/* sliding rows (lanes4): window = [cascadeEnd - T, cascadeEnd]; LV = panel-visible values, LPL = current player (replaced when T/K change; panel talks to lpProxy) */
-var LV = { seed: 7, T: L4.LANES4_DEFAULTS.T, K: L4.LANES4_DEFAULTS.K, GAP_P: L4.LANES4_DEFAULTS.GAP_P }, LPL = null, lpOpts = { loop: false, loopHold: 2 }, lanesPanel = null, blankCell = { cx: 0, cy: 0, lx: 0, ly: 0, shown: null, blur: 0, act: 0, seed: .5 };
+var G = window.GlyphEngine, CB = window.CircuitBG, L4 = window.Lanes4, LF4 = window.LanesFrame4, SL = window.SlotLetters, T = window.THREE;
+/* sliding rows (lanes4): window = [0, T], reveal cascade starts at T; LV = panel-visible values, LPL = current player (replaced when T/K change; panel talks to lpProxy) */
+var LV = { seed: 7, T: L4.LANES4_DEFAULTS.T, K: L4.LANES4_DEFAULTS.K, GAP_P: L4.LANES4_DEFAULTS.GAP_P }, LPL = null, lpOpts = { loop: false, loopHold: 2 }, lanesPanel = null;
 var lpProxy = {};
 ['toggle', 'play', 'pause', 'seek', 'setLoop', 'setLoopHold', 'getState'].forEach(function (m) {
   lpProxy[m] = function (a) {
@@ -377,7 +377,7 @@ function finishStatic() {
 }
 
 function play() {
-  var simSeed = (S.seed++) * 31 + 5, simOpts = { cols: W.cols, rows: W.rows, target: W.target, seed: simSeed, cfg: { blankDelay: 12 } };
+  var simSeed = (S.seed++) * 31 + 5, simOpts = { cols: W.cols, rows: W.rows, target: W.target, seed: simSeed, cfg: { blankDelay: 12 }, startDelay: S.lanes && !reduced ? SL.revealDelayTicks(LV.T, K.tickMs) : 0 };   // lanes: reveal cascade starts when the window ends
   W.sim = G.createSim(simOpts);
   run.tickAcc = 0; run.startT = run.t; run.sweepT = -1; run.sweepDone = false; run.state = 'resolving';
   run.ms = 0; run.lockedAt = null; run.settledAt = null; run.phase = 'resolving'; run.slideT = 0; run.bevel = 1; run.secondaryT = 0; run.doneSeen = false; run.crawlAt = null; run.blurAt = null; run.tightFresh = false; W.so = null; run.soT_ = -1; secState.key = '';
@@ -388,9 +388,7 @@ function play() {
     c.fl = null; c.nextFlip = run.t + rngFlip() * .6; pickDir(c);
   });
   if (S.lanes) {
-    var ps = G.createSim(simOpts), ticks = 0;   // same-seed dry run = cascade length in ticks
-    while (!ps.done && ticks < 5000) { ps.step(); ticks++; }
-    W.cascadeMs = ticks * K.tickMs; LPL = null; planLanes(false);
+    LPL = null; planLanes(false);
   } else W.lanes = null;
   W.laneStarted = false;
   setStatus('Resolving…');
@@ -398,11 +396,11 @@ function play() {
   if (reduced) { finishStatic(); fade(); setStatus('Message: ' + linesText()); }
 }
 
-/* (re)plan from LV; keepState: new player resumes old t/playing (T or K changed from the panel). window start = cascade end - T (truncated at 0 if cascade < T) */
+/* (re)plan from LV; keepState: new player resumes old t/playing (T or K changed from the panel). window starts at 0 */
 function planLanes(keepState) {
   var old = LPL && LPL.getState();
   W.lanes = L4.planLanes4({ R: W.rows, C: W.cols, T: LV.T, seed: LV.seed, params: { K: LV.K, GAP_P: LV.GAP_P } });
-  W.laneStartMs = Math.max(0, W.cascadeMs - W.lanes.T * 1000);
+  W.laneStartMs = 0; W.slotOf = SL.finalSlots(W.lanes);   // letters belong to slots: packed cube -> slot
   LPL = LP.createPlayer({ duration: W.lanes.T, stageBounds: L4.stageBounds(W.lanes), loop: lpOpts.loop, loopHold: lpOpts.loopHold });
   if (keepState && old) { LPL.seek(old.t); if (old.playing) LPL.play(); }
   if (lanesPanel) lanesPanel.redrawMarks();
@@ -553,22 +551,24 @@ function writeInstances() {
   }
   function put(id, px, py, mx, my, laneGlass, sc) {
     if (n >= W.n * 4) return;   // instance buffer cap
-    c = W.cells[id] || blankCell;   // entering cubes beyond rows*cols: no glyph
+    c = W.cells[id % W.n];   // motion/tilt state: per cube id (ids >= n share a cell)
+    // glyph/glass come from the SLOT cell once revealing (cubes are anonymous), else from a churning cell
+    var e = (ls && W.slotOf && W.slotOf.has(id) && run.ms >= W.laneStartMs + LV.T * 1000) ? W.slotOf.get(id) : id % W.n, g = W.cells[e];
     var x = px - (cols - 1) / 2, y = -(py - (rows - 1) / 2);
     var o3 = n * 3, o2 = n * 2, o4 = n * 4;
-    var gsc = 1, gdx = 0; if (W.so && id < W.n) { gdx = W.so.dx[id]; gsc = W.so.sc[id]; }
+    var gsc = 1, gdx = 0; if (W.so) { gdx = W.so.dx[e]; gsc = W.so.sc[e]; }
     gsc *= sc;   // aGly.x scales the whole cube (vertex shader)
     buf.pos[o3] = x + gdx; buf.pos[o3 + 1] = y; buf.pos[o3 + 2] = 0;
     buf.cube[o2] = c.cx; buf.cube[o2 + 1] = c.cy;
     buf.let_[o2] = c.lx; buf.let_[o2 + 1] = c.ly;
-    var sh = c.shown, uv = null;
+    var sh = g.shown, uv = null;
     if (sh && sh.glyph !== ' ') { uv = atlas.getUV(sh); if (!uv.ready) uv = null; }
     if (uv) { buf.uv[o4] = uv.u0; buf.uv[o4 + 1] = uv.v0; buf.uv[o4 + 2] = uv.u1; buf.uv[o4 + 3] = uv.v1; }
     else { buf.uv[o4] = buf.uv[o4 + 1] = buf.uv[o4 + 2] = buf.uv[o4 + 3] = 0; }
     buf.gly[o4] = gsc; buf.gly[o4 + 1] = 0; buf.gly[o4 + 2] = uv && !uv.color ? baseShift(sh) : 0; buf.gly[o4 + 3] = uv && uv.color ? 1 : 0;
     var shine = 0;
     if (sweepS !== null && !W.so) { var z = (x * .9 - y * .5 - (sweepS * (cols + rows) * .9 - (cols + rows) * .35)) / 1.1; shine = Math.exp(-z * z) * .85; }
-    buf.fx[o4] = c.blur; var glass = id < W.n && W.target[id] !== ' ' ? Math.max(c.act, run.messageBevel) : Math.min(c.act, run.blankBevel);   // message cubes keep glass until every cube resolved; blank cubes fade first
+    buf.fx[o4] = g.blur; var glass = W.target[e] !== ' ' ? Math.max(g.act, run.messageBevel) : Math.min(g.act, run.blankBevel);   // message cubes keep glass until every cube resolved; blank cubes fade first
     buf.fx[o4 + 1] = Math.max(glass, laneGlass); buf.fx[o4 + 2] = shine; buf.fx[o4 + 3] = c.seed * 10;
     buf.mot[o2] = mx; buf.mot[o2 + 1] = my;
     n++;
