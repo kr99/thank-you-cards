@@ -18,3 +18,11 @@ test('secondary message: reported height is enough that every line fits inside i
   const glyphs = lay.lines.map((l) => l.glyphs.map((x) => x.g).join('')).join('');
   assert.strictEqual(glyphs.replace(/\s/g, ''), MSG2.replace(/\s/g, ''));
 });
+
+test('secondary message: every glyph carries its advance width (decode clamps scramble chars to it)', () => {
+  const lay = TextLayer.build({ text: MSG2, w: 300, h: 200 }, measure);
+  for (const l of lay.lines) l.glyphs.forEach((x, k, a) => {
+    assert.ok(x.w > 0, 'w for ' + x.g);
+    if (k) assert.ok(a[k - 1].left + a[k - 1].w <= x.left + 1e-6, 'cells overlap at ' + x.g);
+  });
+});

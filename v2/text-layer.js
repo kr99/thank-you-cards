@@ -5,7 +5,7 @@
 })(typeof self !== 'undefined' ? self : this, function (CF, CT) {
   'use strict';
   /* cfg {text, w, h}: strip size in px. measure(str) -> width in px at a 100px font.
-   * Returns {lines:[{top,height,glyphs:[{g,left}]}], fontPx, scale}; empty lines for empty text. */
+   * Returns {lines:[{top,height,glyphs:[{g,left,w}] (w = advance px)}], fontPx, scale}; empty lines for empty text. */
   /* Never shrinks below FLOOR: if the text still does not fit, height is reported (caller grows the strip) and nothing is clipped. */
   var FLOOR = .5, MAX_PX = 30;   // fixed font ceiling: keeps need-height independent of strip height (else it does not converge)
   function build(cfg, measure) {
@@ -23,7 +23,7 @@
     return {
       height: lay.height, fontPx: 100 * lay.scale, scale: lay.scale,
       lines: lay.lines.map(function (gs, li) {
-        return { top: top + li * lay.lineHeight, height: lay.lineHeight, glyphs: gs.map(function (g, k) { return { g: g, left: left + lay.positions[li].x[k] }; }) };
+        return { top: top + li * lay.lineHeight, height: lay.lineHeight, glyphs: gs.map(function (g, k) { return { g: g, left: left + lay.positions[li].x[k], w: measure(g) * lay.scale }; }) };
       })
     };
   }

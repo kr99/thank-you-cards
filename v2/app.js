@@ -467,7 +467,7 @@ function layoutSecondary() {
     el.setAttribute('aria-hidden', 'true');
     ln.glyphs.forEach(function (o) {
       var g = o.g, sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = g; sp.style.fontSize = fs + 'px';
-      sp.style.left = o.left + 'px'; el.appendChild(sp);
+      sp.style.left = o.left + 'px'; sp.style.width = o.w + 'px'; el.appendChild(sp);   // clamp to the target cell: wide scramble chars must not spill
       secState.spans.push({ el: sp, g: g, shown: g, emo: T2.isEmoji(g), blank: /^\s+$/.test(g) });
     });
     secEl.appendChild(el);
