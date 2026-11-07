@@ -2,23 +2,35 @@
 const test = require('node:test'), assert = require('node:assert');
 const PP = require('../phase-plan.js'), MP = require('../motion-phases.js');
 
-test('default plan: letters + sweep + tight + msg2 in one phase, no lanes', () => {
+test('default plan: strict-clock phases, lanes in phase 1', () => {
   const p = PP.derive(PP.DEFAULT);
-  assert.equal(p.lanes, null);
-  assert.deepEqual(p.letters, [[0, 10]]);
-  assert.equal(p.sweepAt, 0); assert.equal(p.msg2At, 0);
-  assert.deepEqual(p.tight, { t0: 0, revertAt: null });
+  assert.deepEqual(p.lanes, { t0: 0, T: 4 });
+  assert.deepEqual(p.letters, [[0, 4]]);
+  assert.equal(p.sweepAt, 4); assert.equal(p.sweepEnd, 5);
+  assert.deepEqual(p.tight, { t0: 5, t1: 6, revertAt: 6 });
+  assert.equal(p.msg2At, 6); assert.equal(p.msg2End, 7.5);
+  assert.equal(p.total, 7.5); assert.equal(p.anchor, 4);
+});
+test('stages: one row per effect with its phase span', () => {
+  const st = PP.stages(PP.DEFAULT);
+  assert.deepEqual(st.map(s => [s.effect, s.t0, s.t1]), [['lettersRotate', 0, 4], ['slidingLanes', 0, 4], ['lightSweep', 4, 5], ['tightSpacing', 5, 6], ['revealMsg2', 6, 7.5]]);
+  assert.equal(st[0].phase, 0);
+});
+test('setPhaseDur rewrites phase i (0-based), clamped 0.5..10', () => {
+  assert.deepEqual(PP.setPhaseDur(['phase:2s', 'lettersRotate', 'phase:3s', 'lightSweep'], 1, 1.5), ['phase:2s', 'lettersRotate', 'phase:1.5s', 'lightSweep']);
+  assert.deepEqual(PP.setPhaseDur(['phase:2s'], 0, 99), ['phase:10s']);
+  assert.deepEqual(PP.setPhaseDur(['lettersRotate'], 0, 6), ['phase:6s', 'lettersRotate']);
 });
 test('derive: effects get their phase start; lanes get t0 and duration', () => {
   const p = PP.derive(['phase:2s', 'lettersRotate', 'phase:4s', 'slidingLanes', 'phase:1.5s', 'lightSweep', 'tightSpacing', 'revealMsg2']);
   assert.deepEqual(p.lanes, { t0: 2, T: 4 });
   assert.deepEqual(p.letters, [[0, 2]]);
   assert.equal(p.sweepAt, 6); assert.equal(p.msg2At, 6);
-  assert.deepEqual(p.tight, { t0: 6, revertAt: null });
+  assert.deepEqual(p.tight, { t0: 6, t1: 7.5, revertAt: null });
 });
 test('tightSpacing outside the final phase reverts at its phase end', () => {
   const p = PP.derive(['phase:2s', 'tightSpacing', 'phase:3s', 'lightSweep']);
-  assert.deepEqual(p.tight, { t0: 0, revertAt: 2 });
+  assert.deepEqual(p.tight, { t0: 0, t1: 2, revertAt: 2 });
 });
 test('empty list: nothing scheduled', () => {
   const p = PP.derive([]);
@@ -45,4 +57,11 @@ test('bounds: phase boundaries in seconds incl. 0 and total', () => {
 test('windowBounds: bounds relative to a window, clipped to [0,T]', () => {
   assert.deepEqual(PP.windowBounds([0, 2, 5, 6], 2, 3), [0, 3]);
   assert.deepEqual(PP.windowBounds([0, 2, 5, 6], 1, 4), [0, 1, 4]);
+});
+test('clockOpts + timeline: default stages land exactly on their phase spans', () => {
+  const CT = require('../card-timing.js'), o = PP.clockOpts(PP.derive(PP.DEFAULT), false);
+  assert.deepEqual([o.lockedAt, o.lockedHoldMs, o.cubesFadeMs, o.slideMs, o.secondaryDelayMs, o.secondaryMs], [4000, 0, 1000, 1000, 2000, 1500]);
+  const tl = t => CT.timeline({ ...o, t, tight: true, mode: 'fade', hasSecondary: true, secondaryEarly: true });
+  assert.equal(tl(4500).phase, 'cubesFading'); assert.equal(tl(5000).phase, 'sliding');
+  assert.equal(tl(6000).secondaryT, 0); assert.equal(tl(7500).phase, 'done');
 });

@@ -497,15 +497,9 @@ function renderSecondary(force) {
 }
 
 /* ------------------------------------------------------------ timeline glue (pure logic lives in card-timing.js) */
-/* cubesFadeMs covers the light sweep, which plays during the fade; the slide waits for it. */
-function tlOpts() {
-  var dec = S.mode2 === 'decode', lk = run.lockedAt === null ? 0 : run.lockedAt;   // phase times are earliest starts: later than the lock = wait
-  return { t: run.ms, lockedAt: run.lockedAt,
-    lockedHoldMs: P.sweepAt === null ? 100 : Math.max(100, P.sweepAt * 1000 - lk),   // the light sweep starts the fade
-    cubesFadeMs: P.sweepAt !== null ? Math.round(K.sweepDur * 1000) + 50 : 400, slideMs: 1000,
-    secondaryDelayMs: Math.max(dec ? 0 : 150, P.msg2At === null ? 0 : P.msg2At * 1000 - lk), secondaryMs: dec ? 1600 : 900, secondaryEarly: true,
-    tight: !!P.tight && !!W.tlay, tightStartMs: P.tight ? P.tight.t0 * 1000 : 0, tightRevertMs: P.tight && P.tight.revertAt !== null ? P.tight.revertAt * 1000 : null,
-    mode: S.mode2, hasSecondary: !!W.sec, reduced: reduced };
+function tlOpts() {   // strict clock: spans come from the phase list (PP.clockOpts), never from the sim lock
+  return Object.assign(PP.clockOpts(P, S.mode2 === 'decode'), { t: run.ms, secondaryEarly: true, tight: !!P.tight && !!W.tlay,
+    mode: S.mode2, hasSecondary: !!W.sec, reduced: reduced });
 }
 function updateTimeline() {
   var tl = CT.timeline(tlOpts());
@@ -523,7 +517,7 @@ function updateTimeline() {
 }
 
 /* ------------------------------------------------------------ per-frame update */
-var tmpState = {};
+var tmpState = {}, FORCE_LOCK_MS = 1000;   // grace after the anchor before the sim is fast-forwarded to its final state
 function updateCells(dt) {
   var sim = W.sim, i, c, st, p, M, rate, tgt;
   for (i = 0; i < W.n; i++) {
@@ -617,7 +611,7 @@ function drawFrame(dt, animate, skipRender) {
       for (var j = 0; j < W.n; j++) if (W.sim.cells[j].locked && W.cells[j].shown !== W.sim.cells[j]) W.cells[j].pending = true;
     }
     CT.slices(dt, CT.LOOP.maxSlice).forEach(updateCells);
-    if (run.sweepT >= 0) { run.sweepT += dt / K.sweepDur; if (run.sweepT > 1) { run.sweepT = -1; } }
+    if (run.sweepT >= 0) { run.sweepT += dt / (P.sweepAt !== null ? P.sweepEnd - P.sweepAt : K.sweepDur); if (run.sweepT > 1) { run.sweepT = -1; } }
     if (run.state === 'resolving') {
       var allSettled = W.sim.done && W.cells.every(function (c) { return c.settled && !c.pending; });
       if (allSettled) {
@@ -625,8 +619,10 @@ function drawFrame(dt, animate, skipRender) {
         setStatus('Message: ' + linesText());
       }
     }
-    if (!run.sweepDone && run.lockedAt !== null && run.ms >= P.sweepAt * 1000) { run.sweepT = 0; run.sweepDone = true; }   // sweep: at the lock, or later if its phase starts later
+    if (!run.sweepDone && run.ms >= P.sweepAt * 1000) { run.sweepT = 0; run.sweepDone = true; }   // sweep spans exactly its phase
+    if (run.state === 'resolving' && run.ms >= P.anchor * 1000 + FORCE_LOCK_MS) while (!W.sim.done && W.sim.tick < 400) W.sim.step();   // strict clock: letters must resolve soon after the lanes phase ends
   }
+  if (stripHead && P.total > 0) stripHead.style.left = Math.min(100, run.ms / (P.total * 10)) + '%';
   updateTimeline();
   /* loop = replay the whole card (all phases) once done + P.total elapsed + hold */
   if (animate && !reduced && CT.loopDue({ loop: lpOpts.loop, phase: run.phase, ms: run.ms, doneAtMs: run.doneAt, totalMs: P.total * 1000, holdMs: lpOpts.loopHold * 1000 })) { play(); updateTimeline(); }
@@ -663,10 +659,36 @@ function applyMp(tags) {
   if (next.join() === MPTAGS.join()) return;
   MPTAGS = next; P = PP.derive(MPTAGS); if (P.lanes) LV.T = P.lanes.T;
   if (picklist) picklist.set(MPTAGS);
+  drawStrip();
   if (lanesPanel) lanesPanel.setValues({ R: W.rows, C: W.cols, seed: LV.seed, T: LV.T, K: LV.K, GAP_P: LV.GAP_P });
   build(S.text); replay(); saveState();
 }
 if (window.MotionPicklist && $('motionpicklist')) { picklist = window.MotionPicklist.create($('motionpicklist'), { onChange: applyMp }); picklist.set(MPTAGS); }
+/* card-level timeline strip: whole card 0..P.total, tick per phase boundary, playhead, one row per stage with a duration input per phase.
+   Scrub-to-seek stays lanes-only (the lanes player); this strip is display + per-phase length editing. */
+var stripEl = null, stripHead = null;
+function drawStrip() {
+  var host = $('lanes-panel'); if (!host || !host.ownerDocument) return;
+  if (!stripEl) { stripEl = document.createElement('div'); stripEl.className = 'lp-strip'; host.appendChild(stripEl); }
+  stripEl.textContent = '';
+  var bar = document.createElement('div'); bar.className = 'lp-scrub'; var marks = document.createElement('div'); marks.className = 'lp-marks';
+  PP.bounds(MPTAGS).forEach(function (b) { var t = document.createElement('span'); t.className = 'lp-tick'; t.style.left = (P.total > 0 ? b / P.total * 100 : 0) + '%'; marks.appendChild(t); });
+  stripHead = document.createElement('span'); stripHead.className = 'lp-tick'; stripHead.style.cssText = 'height:12px;background:currentColor;left:0';
+  marks.appendChild(stripHead); bar.appendChild(marks); stripEl.appendChild(bar);
+  var seen = {};
+  PP.stages(MPTAGS).forEach(function (st) {
+    var row = document.createElement('div'); row.className = 'lp-row';
+    row.appendChild(document.createTextNode(st.effect + '  ' + st.t0 + 's -> ' + st.t1 + 's  '));
+    if (!seen[st.phase]) {
+      seen[st.phase] = 1;
+      var inp = document.createElement('input'); inp.type = 'number'; inp.min = 0.5; inp.max = 10; inp.step = 0.5; inp.value = st.t1 - st.t0; inp.title = 'phase ' + (st.phase + 1) + ' length (s)';
+      inp.addEventListener('change', function () { applyMp(PP.setPhaseDur(MPTAGS, st.phase, parseFloat(inp.value))); });
+      row.appendChild(inp);
+    }
+    stripEl.appendChild(row);
+  });
+}
+drawStrip();
 var linkBtn = $('t-link');
 linkBtn.setAttribute('aria-pressed', S.link ? 'true' : 'false');
 linkBtn.addEventListener('click', function () { S.link = !S.link; linkBtn.setAttribute('aria-pressed', S.link ? 'true' : 'false'); });

@@ -25,7 +25,7 @@
   };
   var GAP_MAX = 0.2;
   var LANES4_UI = [
-    { key: 'T', label: 'Total time (s)', help: 'Length of the whole shuffle, ending at the letter lock', min: 2, max: 20, step: 0.5, default: LANES4_DEFAULTS.T },
+    { key: 'T', label: 'Total time (s)', help: 'Length of the whole shuffle, ending at the letter lock', min: 2, max: 10, step: 0.5, default: LANES4_DEFAULTS.T },
     { key: 'K', label: 'Number of shifts (rows, cols, rows...)', help: 'Shifts alternate rows then columns; more shifts = shorter, faster slides', min: 1, max: 12, step: 1, default: LANES4_DEFAULTS.K },
     { key: 'GAP_P', label: 'Gap chance per cell', help: 'Chance any cell is empty in a start/end layout (0.15 = 15%)', min: 0, max: GAP_MAX, step: 0.01, default: LANES4_DEFAULTS.GAP_P }
   ];
