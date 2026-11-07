@@ -8,6 +8,7 @@ var lpProxy = {};
 ['toggle', 'play', 'pause', 'seek', 'setLoop', 'setLoopHold', 'getState'].forEach(function (m) {
   lpProxy[m] = function (a) {
     if (m === 'setLoop') lpOpts.loop = !!a; if (m === 'setLoopHold') lpOpts.loopHold = +a;
+    if (m === 'setLoop' || m === 'setLoopHold') return;   // loop is card-level (drawFrame -> CT.loopDue), not the lanes window's
     if (LPL) return LPL[m](a);
     if (m === 'getState') return { t: 0, playing: false, loop: lpOpts.loop, phase: 'run', progress: 0, duration: LV.T, stageBounds: [] };
   };
@@ -57,9 +58,7 @@ function mergeCfg(c) {  // validated config -> S (before first build)
   if (c.ln) {
     Object.keys(c.ln).forEach(function (k) { if (k !== 'T' && k !== 'R' && k !== 'C' && k !== 'loop' && k !== 'hold') LV[k] = c.ln[k]; });
     if (c.ln.R) S.rowsOverride = c.ln.R; if (c.ln.C) S.colsOverride = c.ln.C;
-    if (c.ln.loop) lpOpts.loop = true; if (c.ln.hold != null) lpOpts.loopHold = c.ln.hold;
-    if (LPL) { LPL.setLoop(lpOpts.loop); LPL.setLoopHold(lpOpts.loopHold); }
-  }
+    if (c.ln.loop) lpOpts.loop = true; if (c.ln.hold != null) lpOpts.loopHold = c.ln.hold;  }
 }
 if (BG_OK.indexOf(S.bg) < 0) S.bg = 'pcb';
 /* Saved state: this viewer's last settings, kept in localStorage (per browser; may be missing or throw, so every access is guarded).
@@ -378,7 +377,7 @@ function play() {
   var simSeed = (S.seed++) * 31 + 5, simOpts = { cols: W.cols, rows: W.rows, target: W.target, seed: simSeed, cfg: { blankDelay: 12 }, startDelay: P.lanes && !reduced ? SL.revealDelayTicks(P.lanes.t0 + P.lanes.T, K.tickMs) : 0 };   // lanes: reveal cascade starts when the lanes phase ends
   W.sim = G.createSim(simOpts);
   run.tickAcc = 0; run.startT = run.t; run.sweepT = -1; run.sweepDone = P.sweepAt === null; run.state = 'resolving';
-  run.ms = 0; run.lockedAt = null; run.settledAt = null; run.phase = 'resolving'; run.slideT = 0; run.bevel = 1; run.secondaryT = 0; run.doneSeen = false; run.crawlAt = null; run.blurAt = null; run.tightFresh = false; W.so = null; run.soT_ = -1; secState.key = '';
+  run.ms = 0; run.lockedAt = null; run.settledAt = null; run.phase = 'resolving'; run.slideT = 0; run.bevel = 1; run.secondaryT = 0; run.doneSeen = false; run.doneAt = null; run.crawlAt = null; run.blurAt = null; run.tightFresh = false; W.so = null; run.soT_ = -1; secState.key = '';
   W.laneSolved = false; W.laneT = 0;
   W.cells.forEach(function (c, i) {
     c.shown = W.sim.cells[i]; c.pending = false; c.u = 0; c.blur = 0; c.blurPeak = .5; c.settled = false; c.shine = 0;
@@ -399,7 +398,7 @@ function planLanes(keepState) {
   var old = LPL && LPL.getState();
   W.lanes = L4.planLanes4({ R: W.rows, C: W.cols, T: LV.T, seed: LV.seed, params: { K: LV.K, GAP_P: LV.GAP_P } });
   W.laneStartMs = P.lanes.t0 * 1000; W.slotOf = SL.finalSlots(W.lanes);   // letters belong to slots: packed cube -> slot
-  LPL = LP.createPlayer({ duration: W.lanes.T, stageBounds: L4.stageBounds(W.lanes), loop: lpOpts.loop, loopHold: lpOpts.loopHold });
+  LPL = LP.createPlayer({ duration: W.lanes.T, stageBounds: L4.stageBounds(W.lanes) });
   if (keepState && old) { LPL.seek(old.t); if (old.playing) LPL.play(); }
   if (lanesPanel) lanesPanel.redrawMarks();
 }
@@ -520,7 +519,7 @@ function updateTimeline() {
   run.crawlAt = CT.stamp(run.crawlAt, tl.phase, P.tight ? 'done' : 'locked', run.ms);
   run.blurAt = CT.stamp(run.blurAt, tl.phase, 'sliding', run.ms);
   renderSecondary(false);
-  if (tl.phase === 'done' && !run.doneSeen) { run.doneSeen = true; document.body.dataset.state = 'idle'; }
+  if (tl.phase === 'done' && !run.doneSeen) { run.doneSeen = true; run.doneAt = run.ms; document.body.dataset.state = 'idle'; }
 }
 
 /* ------------------------------------------------------------ per-frame update */
@@ -629,6 +628,8 @@ function drawFrame(dt, animate, skipRender) {
     if (!run.sweepDone && run.lockedAt !== null && run.ms >= P.sweepAt * 1000) { run.sweepT = 0; run.sweepDone = true; }   // sweep: at the lock, or later if its phase starts later
   }
   updateTimeline();
+  /* loop = replay the whole card (all phases) once done + P.total elapsed + hold */
+  if (animate && !reduced && CT.loopDue({ loop: lpOpts.loop, phase: run.phase, ms: run.ms, doneAtMs: run.doneAt, totalMs: P.total * 1000, holdMs: lpOpts.loopHold * 1000 })) { play(); updateTimeline(); }
   cubeU.uTime.value = run.t;
   if (atlas.version !== atlasVersion) { atlasTex.needsUpdate = true; atlasVersion = atlas.version; }
   if (skipRender) return;

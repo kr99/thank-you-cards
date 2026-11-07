@@ -118,6 +118,12 @@
     r.phase = r.secondaryT >= 1 ? 'done' : 'secondary';
     return r;
   }
+  /* Card-level loop: restart once the timeline is 'done' AND the phase-list total has elapsed, plus holdMs.
+   * o: {loop, phase, ms (play clock), doneAtMs (ms the timeline reached done, null before), totalMs (phase-list total), holdMs} */
+  function loopDue(o) {
+    if (!o.loop || o.phase !== 'done' || typeof o.doneAtMs !== 'number') return false;
+    return o.ms >= Math.max(o.doneAtMs, fin(o.totalMs, 0)) + Math.max(0, fin(o.holdMs, 0));
+  }
   function phaseIndex(p) { return PHASES.indexOf(p); }
   /* Total ms from lockedAt to done (settledAt ignored). */
   function totalMs(o) {
@@ -187,5 +193,5 @@
   }
   function blurLod(px, widthPx) { return Math.log2(1 + Math.max(0, fin(px, 0)) * Math.max(1, fin(widthPx, 1024)) / 1024); }
 
-  return { stamp: stamp, ramp: ramp, bgTimeScale: bgTimeScale, bgBlurPx: bgBlurPx, blurLod: blurLod, PHASES: PHASES, TL: TL, timeline: timeline, phaseIndex: phaseIndex, totalMs: totalMs, tightLayout: tightLayout, slideOffsets: slideOffsets, easeIO: easeIO, stepCell: stepCell, stepFlip: stepFlip, LOOP: LOOP, slices: slices, advanceTicks: advanceTicks };
+  return { stamp: stamp, ramp: ramp, bgTimeScale: bgTimeScale, bgBlurPx: bgBlurPx, blurLod: blurLod, PHASES: PHASES, TL: TL, timeline: timeline, loopDue: loopDue, phaseIndex: phaseIndex, totalMs: totalMs, tightLayout: tightLayout, slideOffsets: slideOffsets, easeIO: easeIO, stepCell: stepCell, stepFlip: stepFlip, LOOP: LOOP, slices: slices, advanceTicks: advanceTicks };
 });
