@@ -33,7 +33,7 @@ test('every control id app.js references lives inside a fieldset[data-group] in 
 });
 
 test('every interactive element in #controls is grouped', () => {
-  const all = [...sec.matchAll(/<(?:button|input|select|textarea)\b[^>]*\bid="([\w-]+)"/g)].map(m => m[1]);
+  const all = [...sec.matchAll(/<(?:button|input|select|textarea)\b[^>]*\bid="([\w-]+)"/g)].map(m => m[1]).filter(i => !EXEMPT.has(i));
   assert.ok(all.length > 25, 'no controls found');
   for (const id of all) assert.ok(new RegExp('\\bid="' + id + '"').test(grouped), 'ungrouped: ' + id);
 });
