@@ -33,7 +33,7 @@ test('motion: short names, seconds, +N after 3, total always shown', () => {
   assert.equal(m.lines[0], 'lanes 4s . sweep 1s . tight 1.5s = 6.5s');
   assert.equal(m.lines[1], 'speed 0.6x . crawl . blur 1.5px');
   const p = mk(s => { s.motion.phases.push({ tag: 'lettersRotate', sec: 1 }, { tag: 'revealMsg2', sec: 1 }); }).motion;
-  assert.equal(p.lines[0], 'lanes 4s . sweep 1s . tight 1.5s +2 = 9.5s');
+  assert.equal(p.lines[0], 'lanes 4s . sweep 1s . tight 1.5s +2 = 8.5s');
 });
 test('motion: unknown tag truncated to 8, off features omitted', () => {
   const m = mk(s => { s.motion.phases = [{ tag: 'somethingLong', sec: 2 }]; s.motion.crawl = false; s.motion.blur = 0; s.motion.speed = 1; }).motion;
