@@ -4,8 +4,14 @@
    Tokens (--panel, --line, --fg, --muted, --accent, --display, --body) come from :root in index.html. */
 
 /* ---- panel shell ---- */
-#controls { display: block; }
-#ctrl { display: grid; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
+/* bottom dock: full-width fixed shell, inner content capped at 980px; >=900px pushes the page (--dock-h), below it overlays */
+#controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-height: 70dvh; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--line); }
+#dock-head, #dock-body { max-width: 980px; margin: 0 auto; box-sizing: border-box; }
+#dock-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; font: 600 14px var(--body); color: var(--fg); }
+#dockclose { font: 500 20px/1 var(--body); color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 6px; min-width: 32px; min-height: 32px; cursor: pointer; }
+#dock-body { padding: 0 14px 14px; }
+@media (min-width: 900px) { body:not(.clean) { padding-bottom: var(--dock-h, 0px); } }
+#ctrl { display: grid; gap: 14px; }
 body.clean #controls { display: none; }
 
 /* ---- groups: one fieldset per data-group; reorder / re-flow here only ---- */

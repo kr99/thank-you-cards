@@ -820,12 +820,20 @@ function saveState() {
 }
 ['input', 'change', 'click'].forEach(function (ev) { document.addEventListener(ev, saveState); });
 $('replayfloat').addEventListener('click', function () { replay(); });   // stays visible when the controls are hidden (also on locked pages)
-$('showctl').addEventListener('click', function () { if (!LOCKED) { setClean(false); } });
+$('showctl').addEventListener('click', function () { if (Dock.gearVisible(LOCKED)) setClean(false); });
+$('dockclose').addEventListener('click', function () { setClean(true); $('showctl').focus(); });
 document.addEventListener('keydown', function (e) {
-  if (e.key !== 'c' || e.ctrlKey || e.metaKey || e.altKey || LOCKED) return;
-  var t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
-  setClean(!clean);
+  var act = Dock.keyAction({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, tag: e.target && e.target.tagName }, !clean, LOCKED);
+  if (act === 'toggle') setClean(Dock.toggle(!clean));
+  else if (act === 'close') { setClean(true); $('showctl').focus(); }
 });
+/* dock height -> --dock-h (push mode only) so the page is never covered at >=900px */
+(function () {
+  var dk = $('controls');
+  function sync() { document.documentElement.style.setProperty('--dock-h', (!clean && Dock.mode(innerWidth) === 'push') ? dk.offsetHeight + 'px' : '0px'); }
+  if (window.ResizeObserver) new ResizeObserver(function () { sync(); resize(); }).observe(dk);
+  addEventListener('resize', sync); document.addEventListener('click', function () { setTimeout(sync, 0); });
+})();
 /* JSON settings: the validated config as pretty JSON. It is the same shape window.CARD_CONFIG takes, so a new page can bake it in as presets. */
 function showJson() {
   var cfg = CS.validate(currentCfg());
