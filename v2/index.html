@@ -112,6 +112,24 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
       <p class="note">The chain only matters when letters (phase effect lettersRotate) and cubes both rotate: linked, they turn together; unlinked, they turn independently in opposite directions.</p>
     </fieldset>
 
+
+    <fieldset data-group="share">
+      <legend>Share</legend>
+      <div class="row">
+        <button type="button" id="hidectl">Hide controls</button>
+        <button type="button" id="copylink">Copy JSON settings</button>
+        <button type="button" id="copyqlink">Copy share link</button>
+        <label class="chk"><input type="checkbox" id="incclean"> include hide controls</label>
+      </div>
+      <p id="linkout" hidden aria-live="polite" tabindex="0"></p>
+      <p class="warn" id="linkwarn" hidden></p>
+      <p class="note" id="linknote" hidden>Paste this JSON to Claude to build a new card with these settings preset. Press c to toggle controls.</p>
+      <p id="debug" hidden></p>
+    </fieldset>
+  </form>
+  </section>
+</main>
+<aside id="sidepanel" aria-label="Feature settings"><div id="lanes-panel"></div><div id="sp-motion">
     <fieldset data-group="motion">
       <legend>Motion</legend>
       <div class="cc">
@@ -130,24 +148,7 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
       <div id="motionpicklist"></div>
       <p class="note" id="ccnote" hidden></p>
     </fieldset>
-
-    <fieldset data-group="share">
-      <legend>Share</legend>
-      <div class="row">
-        <button type="button" id="hidectl">Hide controls</button>
-        <button type="button" id="copylink">Copy JSON settings</button>
-        <button type="button" id="copyqlink">Copy share link</button>
-        <label class="chk"><input type="checkbox" id="incclean"> include hide controls</label>
-      </div>
-      <p id="linkout" hidden aria-live="polite" tabindex="0"></p>
-      <p class="warn" id="linkwarn" hidden></p>
-      <p class="note" id="linknote" hidden>Paste this JSON to Claude to build a new card with these settings preset. Press c to toggle controls.</p>
-      <p id="debug" hidden></p>
-    </fieldset>
-  </form>
-  </section>
-</main>
-<aside id="sidepanel" aria-label="Feature settings"><div id="lanes-panel"></div></aside>
+</div></aside>
 <div id="cleanbar"><button type="button" id="replayfloat" aria-label="Replay">Replay</button><button type="button" id="showctl" aria-label="Show controls">Show controls</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
