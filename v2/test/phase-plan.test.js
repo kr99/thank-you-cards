@@ -38,3 +38,11 @@ test('setLanesDur: implicit first phase gets an explicit tag; no lanes = unchang
   assert.deepEqual(PP.setLanesDur(['phase:2s', 'lightSweep'], 6), ['phase:2s', 'lightSweep']);
 });
 test('every default tag is valid', () => assert.deepEqual(MP.normalize(PP.DEFAULT), PP.DEFAULT));
+test('bounds: phase boundaries in seconds incl. 0 and total', () => {
+  assert.deepEqual(PP.bounds(['phase:2s', 'slidingLanes', 'phase:3s', 'lightSweep', 'phase:1s']), [0, 2, 5, 6]);
+  assert.deepEqual(PP.bounds([]), []);
+});
+test('windowBounds: bounds relative to a window, clipped to [0,T]', () => {
+  assert.deepEqual(PP.windowBounds([0, 2, 5, 6], 2, 3), [0, 3]);
+  assert.deepEqual(PP.windowBounds([0, 2, 5, 6], 1, 4), [0, 1, 4]);
+});

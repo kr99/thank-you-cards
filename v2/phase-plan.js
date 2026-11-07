@@ -29,5 +29,15 @@
     }
     return list;
   }
-  return { DEFAULT: DEFAULT, derive: derive, lettersOn: lettersOn, setLanesDur: setLanesDur };
+  /* phase boundaries in seconds: [0, end of phase 1, ..., total]; [] without phases. These are the scrub tick marks */
+  function bounds(tags) {
+    var ph = MP.buildPhases(tags);
+    return ph.length ? [0].concat(ph.map(function (x) { return x.t1; })) : [];
+  }
+  /* bounds -> window starting t0 (s) lasting T (s): relative, clipped to [0,T], with both edges */
+  function windowBounds(b, t0, T) {
+    var out = [0]; b.forEach(function (x) { var r = x - t0; if (r > 0 && r < T) out.push(r); });
+    return out.concat(T > 0 ? [T] : []);
+  }
+  return { bounds: bounds, windowBounds: windowBounds, DEFAULT: DEFAULT, derive: derive, lettersOn: lettersOn, setLanesDur: setLanesDur };
 });

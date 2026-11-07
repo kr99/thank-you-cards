@@ -114,6 +114,6 @@
   return {
     EFFECTS: EFFECTS, MAX_PHASES: MAX_PHASES, MAX_TAGS: MAX_TAGS,
     parseMotionPhases: parseMotionPhases, formatMotionPhases: formatMotionPhases,
-    normalize: normalize, validate: normalize, phasesToTimeline: phasesToTimeline, totalDuration: totalDuration
+    buildPhases: buildPhases, normalize: normalize, validate: normalize, phasesToTimeline: phasesToTimeline, totalDuration: totalDuration
   };
 });

@@ -398,7 +398,7 @@ function planLanes(keepState) {
   var old = LPL && LPL.getState();
   W.lanes = L4.planLanes4({ R: W.rows, C: W.cols, T: LV.T, seed: LV.seed, params: { K: LV.K, GAP_P: LV.GAP_P } });
   W.laneStartMs = P.lanes.t0 * 1000; W.slotOf = SL.finalSlots(W.lanes);   // letters belong to slots: packed cube -> slot
-  LPL = LP.createPlayer({ duration: W.lanes.T, stageBounds: L4.stageBounds(W.lanes) });
+  LPL = LP.createPlayer({ duration: W.lanes.T, stageBounds: PP.windowBounds(PP.bounds(MPTAGS), P.lanes.t0, W.lanes.T) });
   if (keepState && old) { LPL.seek(old.t); if (old.playing) LPL.play(); }
   if (lanesPanel) lanesPanel.redrawMarks();
 }
