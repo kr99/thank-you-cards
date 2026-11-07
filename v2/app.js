@@ -1,7 +1,7 @@
 (function () {
 'use strict';
 var LP = window.LanesPlayer, CT = window.CardTiming, T2 = window.CardText, CF = window.CardFit;
-var G = window.GlyphEngine, CB = window.CircuitBG, L4 = window.Lanes4, LF4 = window.LanesFrame4, SL = window.SlotLetters, T = window.THREE;
+var PP = window.PhasePlan, MP = window.MotionPhases, G = window.GlyphEngine, CB = window.CircuitBG, L4 = window.Lanes4, LF4 = window.LanesFrame4, SL = window.SlotLetters, T = window.THREE;
 /* sliding rows (lanes4): window = [0, T], reveal cascade starts at T; LV = panel-visible values, LPL = current player (replaced when T/K change; panel talks to lpProxy) */
 var LV = { seed: 7, T: L4.LANES4_DEFAULTS.T, K: L4.LANES4_DEFAULTS.K, GAP_P: L4.LANES4_DEFAULTS.GAP_P }, LPL = null, lpOpts = { loop: false, loopHold: 2 }, lanesPanel = null;
 var lpProxy = {};
@@ -27,38 +27,35 @@ var reduced = QS.reduced || !!(window.CARD_CONFIG && window.CARD_CONFIG.reduced)
 /* ------------------------------------------------------------ settings */
 var S = {
   text: Q.get('text') || 'YOUR MESSAGE HERE',  // typed casing is kept exactly (no uppercasing anywhere)
-  text2: '', mode2: 'off', tight: true,
+  text2: '', mode2: 'off',
   bg: Q.get('bg') || 'pcb',
   bgSeed: parseInt(Q.get('bgseed') || '7', 10),
   seed: parseInt(Q.get('seed') || '11', 10),
-  letters: Q.get('letters') !== '0',
   cubes: Q.get('cubes') === '1',
   link: Q.get('link') !== '0',
-  lanes: Q.get('lanes') === '1',
-  sweep: Q.get('sweep') !== '0',
   spd: 0.6, crawl: true, crawlK: 0.01, blur: true, blurPx: 1.5, runes: true, cpulse: true, pvar: true,  // bg controls; circuit seed = bgSeed (share key cseed), sim seed = seed (key seed)
   colsOverride: parseInt(Q.get('cols') || '0', 10),
   rowsOverride: parseInt(Q.get('rows') || '0', 10)
 };
 var BG_OK = CB.variants || ['pcb', 'veins'];
 var S2_OK = ['off', 'fade', 'decode'];
-var PAL = 'tron', PC = {}, SEED0 = S.seed;
+var PAL = 'tron', PC = {}, SEED0 = S.seed, MPTAGS = PP.DEFAULT.slice(), P;   // MPTAGS = the phase list = the card's single timeline; P = PP.derive(MPTAGS)
 function mergeCfg(c) {  // validated config -> S (before first build)
   if (!c) return;
   if (c.m) S.text = c.m;
   if (typeof c.m2 === 'string') S.text2 = c.m2;
   if (c.s2 && S2_OK.indexOf(c.s2) >= 0) S.mode2 = c.s2;
-  if (c.lay) S.tight = c.lay === 'tight';
+  if (c.mp) MPTAGS = c.mp;
   if (c.bg && BG_OK.indexOf(c.bg) >= 0) S.bg = c.bg;
   if (c.pal) PAL = c.pal;
   if (c.seed != null) { S.seed = c.seed; SEED0 = c.seed; }
-  ['letters', 'cubes', 'lanes', 'sweep'].forEach(function (k) { if (typeof c[k] === 'boolean') S[k] = c[k]; });
+  if (typeof c.cubes === 'boolean') S.cubes = c.cubes;
   if (typeof c.linked === 'boolean') S.link = c.linked;
   ['crawl', 'blur', 'runes', 'cpulse', 'pvar'].forEach(function (k) { if (typeof c[k] === 'boolean') S[k] = c[k]; });
   ['spd', 'crawlK', 'blurPx'].forEach(function (k) { if (typeof c[k] === 'number') S[k] = c[k]; });
   if (c.cseed != null) S.bgSeed = c.cseed;
   if (c.ln) {
-    Object.keys(c.ln).forEach(function (k) { if (k !== 'R' && k !== 'C' && k !== 'loop' && k !== 'hold') LV[k] = c.ln[k]; });
+    Object.keys(c.ln).forEach(function (k) { if (k !== 'T' && k !== 'R' && k !== 'C' && k !== 'loop' && k !== 'hold') LV[k] = c.ln[k]; });
     if (c.ln.R) S.rowsOverride = c.ln.R; if (c.ln.C) S.colsOverride = c.ln.C;
     if (c.ln.loop) lpOpts.loop = true; if (c.ln.hold != null) lpOpts.loopHold = c.ln.hold;
     if (LPL) { LPL.setLoop(lpOpts.loop); LPL.setLoopHold(lpOpts.loopHold); }
@@ -70,6 +67,7 @@ if (BG_OK.indexOf(S.bg) < 0) S.bg = 'pcb';
 var STORE_KEY = 'cardLab.cfg.v1', STORED = null;
 try { var _st = localStorage.getItem(STORE_KEY); if (_st) STORED = CS.decodeConfig(_st); } catch (e) { STORED = null; }
 mergeCfg(BAKED); if (STORED && !SHARED && !LOCKED) mergeCfg(STORED); mergeCfg(QCFG);
+P = PP.derive(MPTAGS); if (P.lanes) LV.T = P.lanes.T;
 var K = {                       // tuning knobs (see refs/glass-card.md)
   tickMs: 75, cubeSize: 0.86, glyphSize: 1.1, maxTilt: 1.05,
   turnUp: 1 / 0.07, turnDown: 1 / 0.2, turnDownLocked: 1 / 0.3,
@@ -302,7 +300,7 @@ function build(text) {
   W.hasEmoji = lines.some(function (l) { return l.some(function (g) { return T2.isEmoji(g); }); });
   W.target = G.layoutText(lines, cols, rows);
   var sec = parseSecondary(S.text2).text;
-  W.sec = (S.mode2 !== 'off' && sec) ? sec : ''; W.secExtra = CF.layoutBoxes({ rows: rows, m2Lines: W.sec ? W.sec.split('\n').length : 0 }).m2.h;
+  W.sec = (S.mode2 !== 'off' && sec && P.msg2At !== null) ? sec : ''; W.secExtra = CF.layoutBoxes({ rows: rows, m2Lines: W.sec ? W.sec.split('\n').length : 0 }).m2.h;
   secGrows = 0;
   run.tightFresh = false; retight();
   if (cubeMesh) { scene.remove(cubeMesh); cubeMesh.geometry.dispose(); }
@@ -377,9 +375,9 @@ function finishStatic() {
 }
 
 function play() {
-  var simSeed = (S.seed++) * 31 + 5, simOpts = { cols: W.cols, rows: W.rows, target: W.target, seed: simSeed, cfg: { blankDelay: 12 }, startDelay: S.lanes && !reduced ? SL.revealDelayTicks(LV.T, K.tickMs) : 0 };   // lanes: reveal cascade starts when the window ends
+  var simSeed = (S.seed++) * 31 + 5, simOpts = { cols: W.cols, rows: W.rows, target: W.target, seed: simSeed, cfg: { blankDelay: 12 }, startDelay: P.lanes && !reduced ? SL.revealDelayTicks(P.lanes.t0 + P.lanes.T, K.tickMs) : 0 };   // lanes: reveal cascade starts when the lanes phase ends
   W.sim = G.createSim(simOpts);
-  run.tickAcc = 0; run.startT = run.t; run.sweepT = -1; run.sweepDone = false; run.state = 'resolving';
+  run.tickAcc = 0; run.startT = run.t; run.sweepT = -1; run.sweepDone = P.sweepAt === null; run.state = 'resolving';
   run.ms = 0; run.lockedAt = null; run.settledAt = null; run.phase = 'resolving'; run.slideT = 0; run.bevel = 1; run.secondaryT = 0; run.doneSeen = false; run.crawlAt = null; run.blurAt = null; run.tightFresh = false; W.so = null; run.soT_ = -1; secState.key = '';
   W.laneSolved = false; W.laneT = 0;
   W.cells.forEach(function (c, i) {
@@ -387,7 +385,7 @@ function play() {
     c.cax = Math.round(c.cax / (Math.PI / 2)) * (Math.PI / 2); c.cay = Math.round(c.cay / (Math.PI / 2)) * (Math.PI / 2);
     c.fl = null; c.nextFlip = run.t + rngFlip() * .6; pickDir(c);
   });
-  if (S.lanes) {
+  if (P.lanes) {
     LPL = null; planLanes(false);
   } else W.lanes = null;
   W.laneStarted = false;
@@ -396,17 +394,18 @@ function play() {
   if (reduced) { finishStatic(); fade(); setStatus('Message: ' + linesText()); }
 }
 
-/* (re)plan from LV; keepState: new player resumes old t/playing (T or K changed from the panel). window starts at 0 */
+/* (re)plan from LV; keepState: new player resumes old t/playing (K or gap changed from the panel). window = the slidingLanes phase */
 function planLanes(keepState) {
   var old = LPL && LPL.getState();
   W.lanes = L4.planLanes4({ R: W.rows, C: W.cols, T: LV.T, seed: LV.seed, params: { K: LV.K, GAP_P: LV.GAP_P } });
-  W.laneStartMs = 0; W.slotOf = SL.finalSlots(W.lanes);   // letters belong to slots: packed cube -> slot
+  W.laneStartMs = P.lanes.t0 * 1000; W.slotOf = SL.finalSlots(W.lanes);   // letters belong to slots: packed cube -> slot
   LPL = LP.createPlayer({ duration: W.lanes.T, stageBounds: L4.stageBounds(W.lanes), loop: lpOpts.loop, loopHold: lpOpts.loopHold });
   if (keepState && old) { LPL.seek(old.t); if (old.playing) LPL.play(); }
   if (lanesPanel) lanesPanel.redrawMarks();
 }
 function onLanesChange(v, k) {
-  LV.seed = v.seed; LV.T = v.T; LV.K = v.K; LV.GAP_P = v.GAP_P;
+  LV.seed = v.seed; LV.K = v.K; LV.GAP_P = v.GAP_P;
+  if (k === 'T') { applyMp(PP.setLanesDur(MPTAGS, v.T)); return; }   // T lives in the slidingLanes phase
   if (k === 'R' || k === 'C') { if (k === 'R') S.rowsOverride = v.R; else S.colsOverride = v.C; build(S.text); replay(); }
   else if (W.lanes) planLanes(true);
 }
@@ -501,9 +500,13 @@ function renderSecondary(force) {
 /* ------------------------------------------------------------ timeline glue (pure logic lives in card-timing.js) */
 /* cubesFadeMs covers the light sweep, which plays during the fade; the slide waits for it. */
 function tlOpts() {
-  var dec = S.mode2 === 'decode';
+  var dec = S.mode2 === 'decode', lk = run.lockedAt === null ? 0 : run.lockedAt;   // phase times are earliest starts: later than the lock = wait
   return { t: run.ms, lockedAt: run.lockedAt,
-    cubesFadeMs: S.sweep ? Math.round(K.sweepDur * 1000) + 50 : 400, slideMs: 1000, secondaryDelayMs: dec ? 0 : 150, secondaryMs: dec ? 1600 : 900, secondaryEarly: true, tight: S.tight && !!W.tlay, mode: S.mode2, hasSecondary: !!W.sec, reduced: reduced };
+    lockedHoldMs: P.sweepAt === null ? 100 : Math.max(100, P.sweepAt * 1000 - lk),   // the light sweep starts the fade
+    cubesFadeMs: P.sweepAt !== null ? Math.round(K.sweepDur * 1000) + 50 : 400, slideMs: 1000,
+    secondaryDelayMs: Math.max(dec ? 0 : 150, P.msg2At === null ? 0 : P.msg2At * 1000 - lk), secondaryMs: dec ? 1600 : 900, secondaryEarly: true,
+    tight: !!P.tight && !!W.tlay, tightStartMs: P.tight ? P.tight.t0 * 1000 : 0, tightRevertMs: P.tight && P.tight.revertAt !== null ? P.tight.revertAt * 1000 : null,
+    mode: S.mode2, hasSecondary: !!W.sec, reduced: reduced };
 }
 function updateTimeline() {
   var tl = CT.timeline(tlOpts());
@@ -512,9 +515,9 @@ function updateTimeline() {
   if (tl.slideT > 0 && !run.tightFresh) { run.tightFresh = true; retight(); }   // final font is loaded by now; remeasure once
   if (tl.slideT !== run.soT_) {
     run.soT_ = tl.slideT;
-    W.so = (S.tight && W.tlay && tl.slideT > 0) ? CT.slideOffsets(W.tlay, tl.slideT, 'easeInOutCubic') : null;
+    W.so = (P.tight && W.tlay && tl.slideT > 0) ? CT.slideOffsets(W.tlay, tl.slideT, 'easeInOutCubic') : null;
   }
-  run.crawlAt = CT.stamp(run.crawlAt, tl.phase, S.tight ? 'done' : 'locked', run.ms);
+  run.crawlAt = CT.stamp(run.crawlAt, tl.phase, P.tight ? 'done' : 'locked', run.ms);
   run.blurAt = CT.stamp(run.blurAt, tl.phase, 'sliding', run.ms);
   renderSecondary(false);
   if (tl.phase === 'done' && !run.doneSeen) { run.doneSeen = true; document.body.dataset.state = 'idle'; }
@@ -527,13 +530,13 @@ function updateCells(dt) {
   for (i = 0; i < W.n; i++) {
     c = W.cells[i]; st = sim.cells[i]; p = sim.progress(i);
     M = K.maxTilt * (1 - .72 * p);
-    var r = CT.stepCell(c, st, p, dt, K, { letters: S.letters });
+    var lon = PP.lettersOn(P, run.ms), r = CT.stepCell(c, st, p, dt, K, { letters: lon });
     c.u = r.u; c.shown = r.shown; c.pending = r.pending; c.blurPeak = r.blurPeak; c.blur = r.blur; c.act = r.act; c.settled = r.settled;
     if (c.u < .04 && !c.pending) pickDir(c);
     // letter tilt vector
     var amp = M * c.u;
     var lvx = c.dy * amp, lvy = c.dx * amp;     // rotX gets dy component, rotY gets dx component
-    c.lx = S.letters ? lvx : 0; c.ly = S.letters ? lvy : 0;
+    c.lx = lon ? lvx : 0; c.ly = lon ? lvy : 0;
     // cube rotation
     var f = CT.stepFlip(c, st, run.t, rngFlip, S, lvx, lvy);
     c.cx = f.cx; c.cy = f.cy; c.cax = f.cax; c.cay = f.cay; c.fl = f.fl; c.nextFlip = f.nextFlip;
@@ -544,7 +547,7 @@ var motTmp = { };
 function writeInstances() {
   var cols = W.cols, rows = W.rows, n = 0, gx, gy, id, st, c, ls = null;
   var sweepS = run.sweepT >= 0 ? run.sweepT : null;
-  if (W.lanes && LPL && S.lanes && !reduced) {
+  if (W.lanes && LPL && P.lanes && !reduced) {
     var lst = LPL.getState();
     // after the lock the window is only drawn while playing / scrubbed / holding (loop replay); at rest the grid shows
     if (run.lockedAt === null || lst.phase !== 'done' || lst.playing) ls = LF4.lanesFrame4(W.lanes, lst.t);
@@ -597,7 +600,7 @@ function applyBgControls() {
 function drawFrame(dt, animate, skipRender) {
   if (animate) {
     run.t += dt; run.ms += dt * 1000;
-    if (LPL && S.lanes) {   // player drives lanes time; starts when the window opens
+    if (LPL && P.lanes) {   // player drives lanes time; starts when the lanes phase opens
       if (!W.laneStarted && run.ms >= W.laneStartMs && run.lockedAt === null) { W.laneStarted = true; LPL.play(); }
       LPL.tick(dt * 1000); if (lanesPanel) lanesPanel.sync();
     }
@@ -621,10 +624,9 @@ function drawFrame(dt, animate, skipRender) {
       if (allSettled) {
         run.state = 'idle'; run.lockedAt = run.settledAt = run.ms;   // 'locked' = every cell locked AND activity 0
         setStatus('Message: ' + linesText());
-        if (S.sweep && !run.sweepDone) { run.sweepT = 0; }
-        run.sweepDone = true;
       }
     }
+    if (!run.sweepDone && run.lockedAt !== null && run.ms >= P.sweepAt * 1000) { run.sweepT = 0; run.sweepDone = true; }   // sweep: at the lock, or later if its phase starts later
   }
   updateTimeline();
   cubeU.uTime.value = run.t;
@@ -650,15 +652,20 @@ function requestStatic() {
 
 /* ------------------------------------------------------------ controls */
 function setSwitch(btn, key, on) { S[key] = on; btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
-['letters', 'cubes', 'lanes', 'sweep'].forEach(function (k) {
-  var b = $('t-' + k);
-  setSwitch(b, k, S[k]);
-  b.addEventListener('click', function () {
-    setSwitch(b, k, !S[k]);
-    if (k === 'lanes' && !S.lanes) { W.lanes = null; LPL = null; }
-    if (k === 'sweep' && S.sweep && !reduced) { run.sweepT = 0; }
-  });
-});
+var cubesBtn = $('t-cubes');
+setSwitch(cubesBtn, 'cubes', S.cubes);
+cubesBtn.addEventListener('click', function () { setSwitch(cubesBtn, 'cubes', !S.cubes); });
+/* phase list = the single timeline; any edit rebuilds + replays. picklist.set() does not fire onChange, so no loop. */
+var picklist = null;
+function applyMp(tags) {
+  var next = MP.normalize(tags);
+  if (next.join() === MPTAGS.join()) return;
+  MPTAGS = next; P = PP.derive(MPTAGS); if (P.lanes) LV.T = P.lanes.T;
+  if (picklist) picklist.set(MPTAGS);
+  if (lanesPanel) lanesPanel.setValues({ R: W.rows, C: W.cols, seed: LV.seed, T: LV.T, K: LV.K, GAP_P: LV.GAP_P });
+  build(S.text); replay(); saveState();
+}
+if (window.MotionPicklist && $('motionpicklist')) { picklist = window.MotionPicklist.create($('motionpicklist'), { onChange: applyMp }); picklist.set(MPTAGS); }
 var linkBtn = $('t-link');
 linkBtn.setAttribute('aria-pressed', S.link ? 'true' : 'false');
 linkBtn.addEventListener('click', function () { S.link = !S.link; linkBtn.setAttribute('aria-pressed', S.link ? 'true' : 'false'); });
@@ -703,8 +710,6 @@ $('ctrl').addEventListener('submit', function (e) { e.preventDefault(); applyMes
   $(id).addEventListener('input', updateCounters);
 });
 $('mode2').addEventListener('change', function () { S.mode2 = $('mode2').value; S.text2 = parseSecondary($('msg2').value).text; build(S.text); replay(); });
-var tightBtn = $('t-tight');
-tightBtn.addEventListener('click', function () { S.tight = !S.tight; tightBtn.setAttribute('aria-checked', S.tight ? 'true' : 'false'); build(S.text); replay(); });
 function updateCounters() {
   var i1 = CS.sanitizeInfo($('msg').value, CS.MAX_LINES, CS.MAX_MSG), l1 = $('msg').value.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
   $('msgcnt').textContent = 'lines ' + Math.min(l1, 99) + '/' + CS.MAX_LINES + '   characters ' + CS.graphemes(i1.text.replace(/\n/g, '')).length + '/' + CS.MAX_MSG;
@@ -716,7 +721,7 @@ function updateCounters() {
 function replay() { play(); }
 
 /* ------------------------------------------------------------ boot */
-$('msg').value = S.text; $('msg2').value = S.text2; $('mode2').value = S.mode2; tightBtn.setAttribute('aria-checked', S.tight ? 'true' : 'false'); updateCounters();
+$('msg').value = S.text; $('msg2').value = S.text2; $('mode2').value = S.mode2; updateCounters();
 var lastErr = '-', fpsEMA = 0;
 window.addEventListener('error', function (e) { lastErr = String(e.message || e).slice(0, 80); });
 window.addEventListener('unhandledrejection', function (e) { lastErr = String(e.reason).slice(0, 80); });
@@ -725,7 +730,7 @@ function startDebug() { if (dbgTimer) return; $('debug').hidden = false; dbgTime
   W.cells.forEach(function (c) { mA = Math.max(mA, c.act); mB = Math.max(mB, c.blur); });
   var lk = sim ? sim.cells.filter(function (c) { return c.locked; }).length : 0;
   $('debug').textContent = 'tick ' + (sim ? sim.tick : '-') + '/' + (sim ? sim.totalTicks() : '-') + '  locked ' + lk + '/' + W.n + '  act ' + mA.toFixed(2) + '  blur ' + mB.toFixed(2) +
-    '  caption "' + $('status').textContent + '"  state ' + run.state + '  lanes ' + (S.lanes ? (W.lanes && run.state === 'resolving' ? 'busy' : 'idle') : 'off') +
+    '  caption "' + $('status').textContent + '"  state ' + run.state + '  lanes ' + (P.lanes ? (W.lanes && run.state === 'resolving' ? 'busy' : 'idle') : 'off') +
     '  bgx ' + bgInfo.mult.toFixed(3) + '  bgblur ' + bgInfo.px.toFixed(2) + 'px  phase ' + run.phase + '  slideT ' + (run.slideT || 0).toFixed(2) + '  fps ' + (ga ? (1000 / ga).toFixed(1) : '-') + '  err ' + lastErr;
 }, 500); }
 var dbgTimer = 0;
@@ -755,8 +760,8 @@ function setClean(on) {
   setTimeout(resize, 0);
 }
 function syncUI() {
-  $('msg').value = S.text; $('msg2').value = S.text2; $('mode2').value = S.mode2; tightBtn.setAttribute('aria-checked', S.tight ? 'true' : 'false'); updateCounters();
-  ['letters', 'cubes', 'lanes', 'sweep'].forEach(function (k) { $('t-' + k).setAttribute('aria-checked', S[k] ? 'true' : 'false'); });
+  $('msg').value = S.text; $('msg2').value = S.text2; $('mode2').value = S.mode2; updateCounters();
+  $('t-cubes').setAttribute('aria-checked', S.cubes ? 'true' : 'false'); if (picklist) picklist.set(MPTAGS);
   linkBtn.setAttribute('aria-pressed', S.link ? 'true' : 'false');
   ['crawl', 'blur', 'runes', 'cpulse', 'pvar'].forEach(function (k) { $('t-' + k).setAttribute('aria-checked', S[k] ? 'true' : 'false'); });
   $('spd').value = S.spd; $('spd-o').textContent = S.spd.toFixed(2) + 'x'; $('blurPx').value = S.blurPx; $('blurPx-o').textContent = S.blurPx.toFixed(1) + ' px'; $('crawlK').value = S.crawlK; $('cseed').value = S.bgSeed;
@@ -764,14 +769,14 @@ function syncUI() {
   if (palSel.options.length) palSel.value = PAL || palSel.options[0].value;
 }
 function pushBgToggles() { if (bg.setRunes) bg.setRunes(S.runes); if (bg.setPulseVariance) bg.setPulseVariance(S.pvar); }
-function currentCfg() { return { m: S.text, m2: S.text2 || undefined, s2: S.mode2, lay: S.tight ? 'tight' : 'grid', bg: S.bg, pal: PAL || undefined, pc: Object.keys(PC).length ? PC : undefined, seed: SEED0, letters: S.letters, cubes: S.cubes, linked: S.link, lanes: S.lanes, sweep: S.sweep,
-    spd: S.spd, crawl: S.crawl, crawlK: S.crawlK, blur: S.blur, blurPx: S.blurPx, runes: S.runes, cpulse: S.cpulse, pvar: S.pvar, cseed: S.bgSeed, ln: { seed: LV.seed, T: LV.T, K: LV.K, GAP_P: LV.GAP_P, R: S.rowsOverride || undefined, C: S.colsOverride || undefined, loop: lpOpts.loop, hold: lpOpts.loopHold } }; }
+function currentCfg() { return { m: S.text, m2: S.text2 || undefined, s2: S.mode2, mp: MPTAGS, bg: S.bg, pal: PAL || undefined, pc: Object.keys(PC).length ? PC : undefined, seed: SEED0, cubes: S.cubes, linked: S.link,
+    spd: S.spd, crawl: S.crawl, crawlK: S.crawlK, blur: S.blur, blurPx: S.blurPx, runes: S.runes, cpulse: S.cpulse, pvar: S.pvar, cseed: S.bgSeed, ln: { seed: LV.seed, K: LV.K, GAP_P: LV.GAP_P, R: S.rowsOverride || undefined, C: S.colsOverride || undefined, loop: lpOpts.loop, hold: lpOpts.loopHold } }; }
 /* CURRENT form values as JSON, regardless of Replay: message/second line/mode read the DOM live, the rest is applied state. */
 function currentValuesJson() {
   var base = currentCfg(), live = { m: $('msg').value, m2: $('msg2').value || undefined, s2: $('mode2').value };
   return CardValues.toValues({ get: function (k) { return k in live ? live[k] : base[k]; } });
 }
-function cfgKey() { return [S.text, S.text2, S.mode2, S.tight, SEED0, S.rowsOverride, S.colsOverride].join('|'); }
+function cfgKey() { return [S.text, S.text2, S.mode2, MPTAGS.join(), SEED0, S.rowsOverride, S.colsOverride].join('|'); }
 /* Save this viewer's settings (debounced; skipped on share links and locked pages). Unapplied textarea text is saved too (live values), so a reload keeps what was typed. */
 var saveT = 0;
 function saveState() {

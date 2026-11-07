@@ -8,10 +8,10 @@
   var MP = typeof module === 'object' && module.exports ? require('./motion-phases.js') : (typeof MotionPhases !== 'undefined' ? MotionPhases : null);
   var BGS = ['pcb', 'veins', 'magitech', 'wood'];
   var PC_KEYS = ['a', 'b', 'v'];
-  var S2 = ['off', 'fade', 'decode'], LAYS = ['grid', 'tight'];
+  var S2 = ['off', 'fade', 'decode'];
   var MAX_TOKEN = 6000, MAX_JSON = 4500;
   var MAX_MSG = 160, MAX_LINES = 3, MAX_MSG2 = 400, MAX_LINES2 = 8;
-  var BOOLS = ['letters', 'cubes', 'linked', 'lanes', 'sweep', 'hide', 'crawl', 'blur', 'runes', 'cpulse', 'pvar'];
+  var BOOLS = ['cubes', 'linked', 'hide', 'crawl', 'blur', 'runes', 'cpulse', 'pvar'];
   /* seed = simulation (glyph cascade) seed; cseed = circuit layout seed. spd/crawlK/blurPx: clamped numbers, 3 decimals. */
   var NUMS = [{ k: 'spd', lo: 0.05, hi: 2 }, { k: 'crawlK', lo: 0.001, hi: 1 }, { k: 'blurPx', lo: 0, hi: 6 }];
 
@@ -70,7 +70,6 @@
     if (typeof o.m === 'string') { var m = sanitizeMessage(o.m); if (m) out.m = m; }
     if (typeof o.m2 === 'string') { var m2 = sanitizeMessage2(o.m2); if (m2) out.m2 = m2; }
     if (typeof o.s2 === 'string' && S2.indexOf(o.s2) >= 0) out.s2 = o.s2;
-    if (typeof o.lay === 'string' && LAYS.indexOf(o.lay) >= 0) out.lay = o.lay;
     if (typeof o.bg === 'string' && BGS.indexOf(o.bg) >= 0) out.bg = o.bg;
     if (typeof o.pal === 'string' && /^[a-z0-9_-]{1,24}$/.test(o.pal)) out.pal = o.pal;
     if (o.seed != null && typeof o.seed !== 'object') { var sd = clampInt(o.seed, 0, 999999); if (sd !== null) out.seed = sd; }
@@ -87,8 +86,8 @@
     if (mp) out.mp = mp;
     return out;
   }
-  /* 'ln' = sliding-rows VISIBLE params only, non-default only (hidden engine params are never serialized): {seed,T,K,GAP_P}. Omitted when all default. */
-  var LN = [{ k: 'seed', lo: 0, hi: 9999, d: 7, int: true }, { k: 'T', lo: 2, hi: 20, d: 5.5 }, { k: 'K', lo: 1, hi: 12, d: 5, int: true }, { k: 'GAP_P', lo: 0, hi: 0.2, d: 0.15 }];
+  /* 'ln' = sliding-rows VISIBLE params only, non-default only (hidden engine params are never serialized): {seed,K,GAP_P} (T is the slidingLanes phase length in 'mp'). Omitted when all default. */
+  var LN = [{ k: 'seed', lo: 0, hi: 9999, d: 7, int: true }, { k: 'K', lo: 1, hi: 12, d: 5, int: true }, { k: 'GAP_P', lo: 0, hi: 0.2, d: 0.15 }];
   function validateLanes(o) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return undefined;
     var out = {};
@@ -185,9 +184,9 @@
   }
 
   /* every key validate() can emit; derived so it cannot drift from BOOLS/NUMS */
-  var KEYS = ['m', 'm2', 's2', 'lay', 'bg', 'pal', 'seed', 'cseed'].concat(NUMS.map(function (k) { return k.k; }), BOOLS, ['ln', 'pc']);
+  var KEYS = ['m', 'm2', 's2', 'bg', 'pal', 'seed', 'cseed'].concat(NUMS.map(function (k) { return k.k; }), BOOLS, ['ln', 'pc', 'mp']);
 
-  return { KEYS: KEYS, BGS: BGS, S2: S2, LAYS: LAYS, MAX_MSG: MAX_MSG, MAX_LINES: MAX_LINES, MAX_MSG2: MAX_MSG2, MAX_LINES2: MAX_LINES2,
+  return { KEYS: KEYS, BGS: BGS, S2: S2, MAX_MSG: MAX_MSG, MAX_LINES: MAX_LINES, MAX_MSG2: MAX_MSG2, MAX_LINES2: MAX_LINES2,
     parseSeed: parseSeed, sanitizeMessage: sanitizeMessage, sanitizeMessage2: sanitizeMessage2, sanitizeInfo: sanitizeInfo, graphemes: graphemes, buildShareUrl: buildShareUrl, validate: validate, encodeConfig: encodeConfig, decodeConfig: decodeConfig,
     fromQuery: fromQuery, normalizeHex: normalizeHex, PC_KEYS: PC_KEYS, pointerToUV: pointerToUV, coverFor: coverFor };
 });

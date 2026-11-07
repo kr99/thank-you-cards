@@ -18,7 +18,7 @@ test('golden: token A (bare form) decodes to known fields', () => {
   assert.strictEqual(c.crawlK, 0.03);
   assert.strictEqual(c.blurPx, 2.7);
   assert.strictEqual(c.cubes, false);
-  assert.strictEqual(c.letters, true);
+  assert.strictEqual(c.letters, undefined);   // legacy toggle, now the phase list
   assert.strictEqual(c.runes, false);
 });
 

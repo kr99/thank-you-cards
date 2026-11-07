@@ -92,7 +92,8 @@
     var hold = Math.max(0, fin(o.lockedHoldMs, TL.lockedHoldMs)), fadeMs = Math.max(0, fin(o.cubesFadeMs, TL.cubesFadeMs));
     var slideMs = Math.max(0, fin(o.slideMs, TL.slideMs)), dly = Math.max(0, fin(o.secondaryDelayMs, TL.secondaryDelayMs));
     var secMs = Math.max(0, fin(o.secondaryMs, TL.secondaryMs));
-    if (o.reduced) return { phase: 'done', slideT: tight ? 1 : 0, secondaryT: mode !== 'off' ? 1 : 0, bevel: 0, cubesT: 1, blankBevel: 0, messageBevel: 0 };
+    var rv = (typeof o.tightRevertMs === 'number' && isFinite(o.tightRevertMs)) ? o.tightRevertMs : null;
+    if (o.reduced) return { phase: 'done', slideT: tight && rv === null ? 1 : 0, secondaryT: mode !== 'off' ? 1 : 0, bevel: 0, cubesT: 1, blankBevel: 0, messageBevel: 0 };
     var r = { phase: 'resolving', slideT: 0, secondaryT: 0, bevel: 1, cubesT: 0, blankBevel: 1, messageBevel: 1 };
     var t = fin(o.t, 0), lk = o.lockedAt;
     if (typeof lk !== 'number' || !isFinite(lk) || t < lk) return r;
@@ -106,9 +107,11 @@
       var span = fe - fs, bd = Math.min(Math.max(0, fin(o.blankFadeMs, TL.blankFadeMs)), span / 3), gp = Math.min(Math.max(0, fin(o.fadeGapMs, TL.fadeGapMs)), span / 3);
       r.blankBevel = 1 - smooth(bd > 0 ? (t - fs) / bd : 1); r.messageBevel = 1 - smooth((t - fs - bd - gp) / (span - bd - gp)); return r; }
     r.cubesT = 1; r.bevel = 0; r.blankBevel = 0; r.messageBevel = 0;
-    var se = fe + (tight ? slideMs : 0);
-    if (tight && t < se) { r.phase = 'sliding'; r.slideT = c01((t - fe) / slideMs); return r; }
-    r.slideT = tight ? 1 : 0;
+    /* tightStartMs: earliest slide start (phase time); tightRevertMs: slides back to the grid over slideMs (never before the slide-in ends) */
+    var ss = Math.max(fe, fin(o.tightStartMs, 0)), rs = rv === null ? null : Math.max(rv, ss + slideMs);
+    var se = tight ? (rs === null ? ss : rs) + slideMs : fe;
+    if (tight && t < se) { r.phase = 'sliding'; r.slideT = c01((t - ss) / slideMs) * (rs === null ? 1 : 1 - c01((t - rs) / slideMs)); return r; }
+    r.slideT = tight && rs === null ? 1 : 0;
     if (mode === 'off') { r.phase = 'done'; return r; }
     if (early) { r.phase = r.secondaryT >= 1 ? 'done' : 'secondary'; return r; }
     r.secondaryT = secMs > 0 ? c01((t - (se + dly)) / secMs) : (t >= se + dly ? 1 : 0);

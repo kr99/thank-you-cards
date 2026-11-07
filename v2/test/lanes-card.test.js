@@ -19,18 +19,23 @@ test('frame: fully off-board cube has s=0, half-on has s=1', () => {
 });
 const CS = require('../card-share.js');
 test('payload: default lanes values => no ln in token', () => {
-  const tok = CS.encodeConfig({ m: 'HI', ln: { seed: 7, T: 5.5, K: 5, GAP_P: 0.15 } });
+  const tok = CS.encodeConfig({ m: 'HI', ln: { seed: 7, K: 5, GAP_P: 0.15 } });
   assert.deepStrictEqual(CS.decodeConfig(tok), { m: 'HI' });
   assert.strictEqual(tok, CS.encodeConfig({ m: 'HI' }));
 });
 test('payload: non-default round-trips, clamped, hidden params dropped', () => {
-  const ln = { seed: 42, T: 8, K: 3, GAP_P: 0.2 };
+  const ln = { seed: 42, K: 3, GAP_P: 0.2 };
   assert.deepStrictEqual(CS.decodeConfig(CS.encodeConfig({ m: 'HI', ln })).ln, ln);
   assert.deepStrictEqual(CS.validate({ ln: { GAP_P: 0.9, CAP_COL: 3, LAMBDA: 1, K: 3 } }).ln, { GAP_P: 0.2, K: 3 });
   assert.strictEqual(JSON.stringify(CS.validate({ ln: { Q_FULL: 1, CAP_ROW: 2 } })).includes('Q_FULL'), false);
 });
-test('payload: old token (no ln) decodes unchanged; ln is a CardShare key', () => {
-  const old = CS.encodeConfig({ m: 'OLD', lanes: true, seed: 11 });
-  assert.deepStrictEqual(CS.decodeConfig(old), { m: 'OLD', seed: 11, lanes: true });
-  assert.ok(CS.KEYS.includes('ln'));
+test('payload: legacy toggles (lanes/letters/sweep/lay) are dropped; ln and mp are CardShare keys', () => {
+  const old = CS.encodeConfig({ m: 'OLD', lanes: true, letters: true, sweep: true, lay: 'tight', seed: 11 });
+  assert.deepStrictEqual(CS.decodeConfig(old), { m: 'OLD', seed: 11 });
+  assert.ok(CS.KEYS.includes('ln') && CS.KEYS.includes('mp'));
+  for (const k of ['lanes', 'letters', 'sweep', 'lay']) assert.ok(!CS.KEYS.includes(k), k);
+});
+test('mp round-trips through the token', () => {
+  const mp = ['phase:4s', 'slidingLanes', 'phase:2s', 'lightSweep'];
+  assert.deepStrictEqual(CS.decodeConfig(CS.encodeConfig({ m: 'HI', mp })).mp, mp);
 });

@@ -4,12 +4,12 @@ const assert = require('node:assert');
 const CS = require('../card-share.js');
 
 test('CardShare.KEYS lists every value key incl. hide, derived from BOOLS/NUMS', () => {
-  for (const k of ['m', 'm2', 's2', 'lay', 'bg', 'pal', 'seed', 'cseed', 'spd', 'crawlK', 'blurPx', 'letters', 'cubes', 'linked', 'lanes', 'sweep', 'hide', 'crawl', 'blur', 'runes', 'cpulse', 'pvar'])
+  for (const k of ['m', 'm2', 's2', 'bg', 'pal', 'seed', 'cseed', 'spd', 'crawlK', 'blurPx', 'cubes', 'linked', 'hide', 'crawl', 'blur', 'runes', 'cpulse', 'pvar'])
     assert.ok(CS.KEYS.includes(k), k);
   // every key validate() can emit is declared (no hand-copied drift)
   const all = {}; CS.KEYS.forEach(k => { all[k] = true; });
-  const probe = CS.validate({ m: 'a', m2: 'b', s2: 'fade', lay: 'grid', bg: 'pcb', pal: 'x', seed: 1, cseed: 2, spd: 1, crawlK: 0.1, blurPx: 1,
-    letters: true, cubes: true, linked: true, lanes: true, sweep: true, hide: true, crawl: true, blur: true, runes: true, cpulse: true, pvar: true });
+  const probe = CS.validate({ m: 'a', m2: 'b', s2: 'fade', bg: 'pcb', pal: 'x', seed: 1, cseed: 2, spd: 1, crawlK: 0.1, blurPx: 1,
+    cubes: true, linked: true, mp: ['phase:3s', 'lightSweep'], hide: true, crawl: true, blur: true, runes: true, cpulse: true, pvar: true });
   Object.keys(probe).forEach(k => assert.ok(CS.KEYS.includes(k), 'undeclared ' + k));
   assert.strictEqual(new Set(CS.KEYS).size, CS.KEYS.length);
 });

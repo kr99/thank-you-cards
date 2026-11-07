@@ -14,9 +14,9 @@ test('ln extras: defaults omitted (loop false, hold 2)', () => {
   assert.strictEqual(CS.validate({ ln: { loop: false, hold: 2 } }).ln, undefined);
   assert.deepStrictEqual(CS.validate({ ln: { seed: 9, loop: false, hold: 2 } }).ln, { seed: 9 });
 });
-test('ln extras: old token with only seed/T/K/GAP_P decodes identically', () => {
-  const ln = { seed: 42, T: 8, K: 3, GAP_P: 0.2 };
-  assert.deepStrictEqual(rt(ln), ln);
+test('ln extras: T is not shared (the phase list holds it)', () => {
+  const ln = { seed: 42, K: 3, GAP_P: 0.2 };
+  assert.deepStrictEqual(rt(Object.assign({ T: 8 }, ln)), ln);
 });
 test('ln extras: malformed values ignored, not thrown', () => {
   const bad = { R: 'x', C: null, loop: 'yes', hold: {}, seed: 5 };
