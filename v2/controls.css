@@ -140,3 +140,19 @@ legend, .lbl { font: 600 11px var(--display); letter-spacing: .12em; text-transf
 .sp-sec > summary { cursor: pointer; font: 600 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 8px 0; }
 body.clean .sp { display: none; }
 @media (max-width: 700px) { .sp { width: 100%; } .sp.sp-open .sp-tab { right: 0; border-radius: 0 0 0 6px; border-right: 1px solid var(--line); } }
+
+/* ---- dock accordions (native <details>); collapsed summary = live values ---- */
+.acc { border-top: 1px solid var(--line); }
+.acc > summary { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 8px 0; cursor: pointer; list-style: none; }
+.acc > summary::-webkit-details-marker { display: none; }
+.acc > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.acc-t { font: 600 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.acc-t::before { content: "\25B8\00a0"; } .acc[open] > summary .acc-t::before { content: "\25BE\00a0"; }
+.acc-sum { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.acc[open] > summary .acc-sum { display: none; }
+.acc-sum .ln { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.acc-sum .chip { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border: 1px solid var(--line); border-radius: 3px; vertical-align: -1px; }
+.acc-sum.warn { color: #f3c969; }
+.acc legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#ctrl .acc > fieldset[data-group] { padding: 0 0 12px; border-top: 0; }
+@media (min-width: 900px) { #ctrl { grid-template-columns: 1fr; gap: 0; } }

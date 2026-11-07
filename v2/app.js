@@ -333,6 +333,7 @@ function updateNotes() {
   en.hidden = !bad; en.textContent = bad ? 'No color emoji font was found on this device, so emoji cells show ? instead.' : '';
   var mn = $('msgnote'), notes = W.notes || [];
   mn.hidden = !notes.length; mn.textContent = notes.join(' ');
+  refreshSummaries();
 }
 function linesText() { return W.lines.map(function (l) { return l.join(''); }).join(' / '); }
 
@@ -407,6 +408,7 @@ function onLanesChange(v, k) {
   if (k === 'T') { applyMp(PP.setLanesDur(MPTAGS, v.T)); return; }   // T lives in the slidingLanes phase
   if (k === 'R' || k === 'C') { if (k === 'R') S.rowsOverride = v.R; else S.colsOverride = v.C; build(S.text); replay(); }
   else if (W.lanes) planLanes(true);
+  refreshSummaries();
 }
 function fade() {
   stage.classList.add('fading');
@@ -661,7 +663,7 @@ function applyMp(tags) {
   if (picklist) picklist.set(MPTAGS);
   drawStrip();
   if (lanesPanel) lanesPanel.setValues({ R: W.rows, C: W.cols, seed: LV.seed, T: LV.T, K: LV.K, GAP_P: LV.GAP_P });
-  build(S.text); replay(); saveState();
+  build(S.text); replay(); saveState(); refreshSummaries();
 }
 if (window.MotionPicklist && $('motionpicklist')) { picklist = window.MotionPicklist.create($('motionpicklist'), { onChange: applyMp }); picklist.set(MPTAGS); }
 /* card-level timeline strip: whole card 0..P.total, tick per phase boundary, playhead, one row per stage with a duration input per phase.
@@ -834,6 +836,32 @@ document.addEventListener('keydown', function (e) {
   if (window.ResizeObserver) new ResizeObserver(function () { sync(); resize(); }).observe(dk);
   addEventListener('resize', sync); document.addEventListener('click', function () { setTimeout(sync, 0); });
 })();
+/* dock accordions: live collapsed summaries (DockState.build -> DockSummary.summarize); multi-open >=900px, one-at-a-time below */
+var shareChars = null, sumRaf = 0, wide = matchMedia('(min-width: 900px)');
+function refreshSummaries() {
+  if (sumRaf) return;
+  sumRaf = requestAnimationFrame(function () {
+    sumRaf = 0;
+    var base = (CB.palettes && CB.palettes[PAL]) || {};
+    var sums = DockSummary.summarize(DockState.build({
+      msg: $('msg').value, msg2: $('msg2').value, mode2: $('mode2').value, notes: (W.notes || []).length,
+      bg: S.bg.toUpperCase(), pal: PAL, colors: CS.PC_KEYS.map(function (k) { return PC[k] || CS.normalizeHex(base[k]) || '#000000'; }),
+      rows: W.rows, cols: W.cols, cubes: S.cubes, runes: S.runes, cpulse: S.cpulse,
+      stages: PP.stages(MPTAGS), spd: S.spd, crawl: S.crawl, blur: S.blur, blurPx: S.blurPx, share: shareChars }));
+    Object.keys(sums).forEach(function (g) {
+      var el = $('acc-sum-' + g), s = sums[g]; el.textContent = ''; el.classList.toggle('warn', !!s.warn);
+      if (s.chips.length) { var cl = document.createElement('div'); cl.className = 'ln'; s.chips.forEach(function (c) { var ch = document.createElement('span'); ch.className = 'chip'; ch.style.background = c; cl.appendChild(ch); }); el.appendChild(cl); }
+      s.lines.forEach(function (t) { var d = document.createElement('div'); d.className = 'ln'; d.textContent = t; el.appendChild(d); });
+    });
+  });
+}
+['input', 'change', 'click'].forEach(function (ev) { $('controls').addEventListener(ev, refreshSummaries); });
+Array.prototype.forEach.call(document.querySelectorAll('details.acc'), function (d) {
+  d.addEventListener('toggle', function () {
+    if (!d.open || wide.matches) return;
+    Array.prototype.forEach.call(document.querySelectorAll('details.acc[open]'), function (o) { if (o !== d) o.open = false; });
+  });
+});
 /* JSON settings: the validated config as pretty JSON. It is the same shape window.CARD_CONFIG takes, so a new page can bake it in as presets. */
 function showJson() {
   var cfg = CS.validate(currentCfg());
@@ -850,7 +878,7 @@ $('copylink').addEventListener('click', function () {
 /* Share link: this page's URL with ?c=<base64url JSON>. Anyone opening it sees these settings; encoding is not encryption. */
 $('copyqlink').addEventListener('click', function () {
   var res = CS.buildShareUrl(currentValuesJson(), { baseUrl: location.href, hide: true }), url = res.url, out = $('linkout');
-  out.textContent = url; out.style.whiteSpace = 'normal'; out.hidden = false; $('linknote').hidden = true;
+  out.textContent = url; out.style.whiteSpace = 'normal'; out.hidden = false; $('linknote').hidden = true; shareChars = url.length; refreshSummaries();
   $('linkwarn').hidden = !res.tooLong; if (res.tooLong) $('linkwarn').textContent = 'Long link (' + url.length + ' characters); some apps may cut it.';
   var sel = function () { try { var r = document.createRange(); r.selectNodeContents(out); var g = getSelection(); g.removeAllRanges(); g.addRange(r); } catch (e) {} setStatus('Select and copy the link shown below.'); };
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { setStatus('Share link copied.'); }, sel); else sel(); } catch (e) { sel(); }
@@ -860,7 +888,7 @@ setClean(true);   // controls start hidden; gear (#showctl) or 'c' opens them
 if (QS.debug) startDebug();
 
 /* Pointer -> circuit background. No-op without hoverAt/pulseAt (old circuit-bg.js) and in reduced motion. */
-pushBgToggles(); syncUI();
+pushBgToggles(); syncUI(); refreshSummaries();
 if (HAS_POINTER_API && !reduced) {
   var lastMove = 0, hoverId = -1;
   var toUV = function (e) { var r = canvas.getBoundingClientRect(); return CS.pointerToUV(e.clientX - r.left, e.clientY - r.top, r.width, r.height, shared.uCover.value ? { x: shared.uCover.value.x, y: shared.uCover.value.y } : null); };
@@ -877,7 +905,7 @@ if (HAS_POINTER_API && !reduced) {
 build(S.text);
 if (window.LanesPanel && $('lanes-panel')) lanesPanel = window.LanesPanel.mount($('lanes-panel'), { values: { R: W.rows, C: W.cols, seed: LV.seed, T: LV.T, K: LV.K, GAP_P: LV.GAP_P }, onChange: onLanesChange, player: lpProxy });
 var spPanel = window.SidePanel && $('sidepanel') ? window.SidePanel.mount($('sidepanel')) : null;
-if (spPanel) { spPanel.addSection('sp-lanes', 'Sliding rows', $('lanes-panel'), { open: true }); spPanel.addSection('sp-motion', 'Motion', $('sp-motion')); }
+if (spPanel) { spPanel.addSection('sp-lanes', 'Sliding rows', $('lanes-panel'), { open: true }); }
 play();
 window.__card = {
   S: S, K: K, W: W, run: run, atlas: atlas, bg: bg, stats: rawStats, renderer: renderer, uniforms: cubeU,

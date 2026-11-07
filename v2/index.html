@@ -57,7 +57,14 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
   <div id="dock-head"><span>Settings</span><button type="button" id="dockclose" aria-label="Close settings">&times;</button></div>
   <div id="dock-body">
   <form class="ctrl" id="ctrl" autocomplete="off">
-    <fieldset data-group="message">
+    
+
+    
+
+
+        <details class="acc" data-acc="message">
+      <summary aria-describedby="acc-sum-message"><span class="acc-t">Message</span><span class="acc-sum" id="acc-sum-message" data-acc="message"></span></summary>
+<fieldset data-group="message">
       <legend>Message</legend>
       <div class="row">
         <button type="button" id="replay" class="primary">Replay</button>
@@ -81,8 +88,11 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
         </div>
       </div>
     </fieldset>
+    </details>
 
-    <fieldset data-group="look">
+    <details class="acc" data-acc="look">
+      <summary aria-describedby="acc-sum-look"><span class="acc-t">Look</span><span class="acc-sum" id="acc-sum-look" data-acc="look"></span></summary>
+<fieldset data-group="look">
       <legend>Look</legend>
       <div class="row">
         <div>
@@ -112,25 +122,11 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
       </div>
       <p class="note">The chain only matters when letters (phase effect lettersRotate) and cubes both rotate: linked, they turn together; unlinked, they turn independently in opposite directions.</p>
     </fieldset>
+    </details>
 
-
-    <fieldset data-group="share">
-      <legend>Share</legend>
-      <div class="row">
-        <button type="button" id="copylink">Copy JSON settings</button>
-        <button type="button" id="copyqlink">Copy share link</button>
-      </div>
-      <p id="linkout" hidden aria-live="polite" tabindex="0"></p>
-      <p class="warn" id="linkwarn" hidden></p>
-      <p class="note" id="linknote" hidden>Paste this JSON to Claude to build a new card with these settings preset. Press c to toggle controls.</p>
-      <p id="debug" hidden></p>
-    </fieldset>
-  </form>
-  </div>
-  </section>
-</main>
-<aside id="sidepanel" aria-label="Feature settings"><div id="lanes-panel"></div><div id="sp-motion">
-    <fieldset data-group="motion">
+    <details class="acc" data-acc="motion">
+      <summary aria-describedby="acc-sum-motion"><span class="acc-t">Motion</span><span class="acc-sum" id="acc-sum-motion" data-acc="motion"></span></summary>
+<fieldset data-group="motion">
       <legend>Motion</legend>
       <div class="cc">
         <div><label class="lbl" for="spd">Circuit speed <output id="spd-o" for="spd"></output></label><input type="range" id="spd" min="0.05" max="2" step="0.05" value="0.6"></div>
@@ -148,11 +144,34 @@ body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
       <div id="motionpicklist"></div>
       <p class="note" id="ccnote" hidden></p>
     </fieldset>
-</div></aside>
+    </details>
+
+    <details class="acc" data-acc="share">
+      <summary aria-describedby="acc-sum-share"><span class="acc-t">Share</span><span class="acc-sum" id="acc-sum-share" data-acc="share"></span></summary>
+<fieldset data-group="share">
+      <legend>Share</legend>
+      <div class="row">
+        <button type="button" id="copylink">Copy JSON settings</button>
+        <button type="button" id="copyqlink">Copy share link</button>
+      </div>
+      <p id="linkout" hidden aria-live="polite" tabindex="0"></p>
+      <p class="warn" id="linkwarn" hidden></p>
+      <p class="note" id="linknote" hidden>Paste this JSON to Claude to build a new card with these settings preset. Press c to toggle controls.</p>
+      <p id="debug" hidden></p>
+    </fieldset>
+    </details>
+
+  </form>
+  </div>
+  </section>
+</main>
+<aside id="sidepanel" aria-label="Feature settings"><div id="lanes-panel"></div></aside>
 <div id="cleanbar"><button type="button" id="replayfloat" aria-label="Replay">Replay</button><button type="button" id="showctl" aria-label="Show controls">Show controls</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="dock.js"></script>
+<script src="dock-summary.js"></script>
+<script src="dock-state.js"></script>
 <script src="config.js"></script>
 <script src="glyph-engine.js"></script>
 <script src="circuit-bg.js"></script>
