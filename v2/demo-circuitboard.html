@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8"><title>circuitboard demo</title>
+<style>
+body{background:#101216;color:#d8dde6;font:14px system-ui,sans-serif;margin:12px}
+canvas{background:#0b1a14;border-radius:8px;max-width:100%;display:block;margin-top:8px}
+label{margin-right:12px}input[type=text]{width:12em}
+</style>
+<div>
+<label>seed <input id="seed" type="number" value="3" style="width:5em"></label>
+<label>outer <input id="outer" type="text" placeholder="default runes"></label>
+<label>inner <input id="inner" type="text" placeholder="default marks"></label>
+<label>inner chance <input id="ic" type="number" step=".1" min="0" max="1" value=".5" style="width:4em"></label>
+<label>pulses <input id="np" type="number" value="12" style="width:4em"></label>
+<button id="go">regenerate</button> <span id="st"></span>
+</div>
+<canvas id="cv" width="800" height="500"></canvas>
+<script src="circuitboard-ic.js"></script><script src="circuitboard-layout.js"></script>
+<script src="circuitboard-route.js"></script><script src="circuitboard-pulse.js"></script><script src="circuitboard.js"></script>
+<script>
+var cv = document.getElementById('cv'), g = cv.getContext('2d'), plan, pulses = [];
+var LAYER = ['#3fc88a', '#d9a441'], $ = function (id) { return document.getElementById(id); };
+function chars(s) { return s ? Array.from(s) : undefined; }
+function build() {
+  plan = CircuitBoard.planBoard({ w: 800, h: 500, seed: +$('seed').value, params: {
+    outerSymbols: chars($('outer').value), innerSymbols: chars($('inner').value), innerChance: +$('ic').value } });
+  var rng = CircuitBoard.rngOf(+$('seed').value + 1), pins = [].concat.apply([], plan.components.map(function (c) { return c.pins; }));
+  pulses = [];
+  for (var i = 0; i < +$('np').value; i++) spawn(pins[Math.floor(rng() * pins.length)].id, rng, -i * 20);
+  $('st').textContent = plan.components.length + ' components, ' + plan.nets.length + ' nets, ' + plan.vias.length + ' vias, coverage ' + plan.stats.coverage.toFixed(2);
+}
+function spawn(pin, rng, t) {
+  var r = CircuitBoard.pulsePath(plan, pin, rng);
+  if (r) pulses.push({ pts: [].concat.apply([], r.segs.map(function (s) { return s.points; })), t: t, rng: rng, end: r.end });
+}
+function pos(p) { // position `t` cells along polyline
+  var d = p.t, a, b, len;
+  for (var i = 1; i < p.pts.length; i++) {
+    a = p.pts[i - 1]; b = p.pts[i]; len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+    if (d <= len) return len ? [a[0] + (b[0] - a[0]) * d / len, a[1] + (b[1] - a[1]) * d / len] : a;
+    d -= len;
+  }
+  return null;
+}
+function draw() {
+  var s = plan.cell;
+  g.clearRect(0, 0, cv.width, cv.height);
+  plan.traces.forEach(function (t) {
+    g.strokeStyle = LAYER[t.layer]; g.globalAlpha = t.layer ? 0.55 : 0.9; g.lineWidth = 2; g.beginPath();
+    t.points.forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0] * s + s / 2, p[1] * s + s / 2); }); g.stroke();
+  });
+  g.globalAlpha = 1; g.fillStyle = '#e8e0c0';
+  plan.vias.forEach(function (v) { g.beginPath(); g.arc(v.x * s + s / 2, v.y * s + s / 2, 3, 0, 6.3); g.fill(); });
+  plan.components.forEach(function (c) {
+    var x = c.x * s, y = c.y * s, w = c.w * s, h = c.h * s;
+    g.fillStyle = '#16231d'; g.strokeStyle = '#8a9a90'; g.lineWidth = 1.5;
+    if (c.kind === 'circle') { g.beginPath(); g.arc(x + w / 2, y + h / 2, w / 2 - 2, 0, 6.3); g.fill(); g.stroke(); }
+    else if (c.kind === 'tri') { g.beginPath(); g.moveTo(x + w / 2, y + 2); g.lineTo(x + w - 2, y + h - 2); g.lineTo(x + 2, y + h - 2); g.closePath(); g.fill(); g.stroke(); }
+    else { g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); rune(c, x, y, w, h); }
+    c.pins.forEach(function (p) { if (p.net != null) { g.fillStyle = '#e8e0c0'; g.fillRect(p.x * s + 3, p.y * s + 3, 4, 4); } });
+  });
+  pulses.forEach(function (p) {
+    var q = p.t >= 0 && pos(p); if (!q) return;
+    g.fillStyle = '#fff'; g.shadowColor = '#7ff'; g.shadowBlur = 12; g.beginPath(); g.arc(q[0] * s + s / 2, q[1] * s + s / 2, 3.5, 0, 6.3); g.fill(); g.shadowBlur = 0;
+  });
+}
+function rune(c, x, y, w, h) { // blurred outer rune, blurrier/smaller inner mark
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#bfe8d0';
+  g.filter = 'blur(2px)'; g.font = Math.min(w, h) * 0.8 + 'px serif'; g.fillText(c.rune.outer, x + w / 2, y + h / 2);
+  if (c.rune.inner) { g.filter = 'blur(1px)'; g.font = Math.min(w, h) * 0.35 + 'px serif'; g.fillStyle = '#fff'; g.fillText(c.rune.inner, x + w / 2, y + h / 2); }
+  g.filter = 'none';
+}
+function tick() {
+  pulses.forEach(function (p) {
+    p.t += 0.25;
+    if (p.t > 0 && !pos(p)) { p.t = 0; var r = CircuitBoard.pulsePath(plan, p.end, p.rng); if (r) { p.pts = [].concat.apply([], r.segs.map(function (s) { return s.points; })); p.end = r.end; } else p.t = -50; }
+  });
+  draw(); requestAnimationFrame(tick);
+}
+$('go').onclick = build; build(); tick();
+</script>
