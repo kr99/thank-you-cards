@@ -35,7 +35,7 @@ test('over-length flagged', () => {
 test('die background is gone', () => {
   const fs = require('node:fs'), rd = (f) => fs.readFileSync(__dirname + '/../' + f, 'utf8');
   assert.ok(!('bg' in CS.validate({ bg: 'die' })));
-  assert.deepStrictEqual(CS.BGS, ['pcb', 'veins', 'magitech']);
+  assert.deepStrictEqual(CS.BGS, ['pcb', 'veins', 'magitech', 'wood']);
   assert.ok(!/value="die"/.test(rd('index.html')));
   assert.ok(!/buildDie|drawDie/.test(rd('circuit-bg.js')));
 });

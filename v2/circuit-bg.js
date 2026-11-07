@@ -47,7 +47,7 @@
     deepsea: { bg: '#030e1c', a: '#0f86e0', b: '#12d9c6', c: '#e2fdff', hot: '#5fe0ff', v: '#6b7bff' },
     aurora:  { bg: '#070a22', a: '#4a7dff', b: '#2ee8e0', c: '#f0f4ff', hot: '#b4a6ff', v: '#c18bff' }
   };
-  var DEFAULTS = { pcb: PALETTES.tron, veins: PALETTES.tron, magitech: PALETTES.tron };
+  var DEFAULTS = { pcb: PALETTES.tron, veins: PALETTES.tron, wood: PALETTES.tron, magitech: PALETTES.tron };
 
   function resolvePalette(p) {
     var base = PALETTES.tron, out = {}, k;
@@ -479,23 +479,67 @@
   // =====================================================================
   // VEINS
   // =====================================================================
+  // veins: heading is an octant 0..7 (45-degree steps); mostly straight, sometimes a 45-degree jog
+  var VEIN_TURN = 0.1;
+  function veinsTurn(rng, dir) { var r = rng(); return r < VEIN_TURN / 2 ? (dir + 7) % 8 : r < VEIN_TURN ? (dir + 1) % 8 : dir; }
+  // pulses from one click: small bounded random start delay (s) and speed factor, so branches do not move in lockstep
+  var JITTER = { maxDelay: 0.25, speed: 0.15 };
+  function pulseJitter(rng) { return { delay: rng() * JITTER.maxDelay, speedMul: 1 - JITTER.speed + 2 * JITTER.speed * rng() }; }
+  // wood: procedural plank grain parameters (pure; drawn by drawWoodStatic)
+  function woodGrain(seed, W, H) {
+    var r = mulberry32((seed | 0) * 6151 + 29), planks = 3 + ((r() * 3) | 0), lines = [], knots = [], i, n = Math.round(H / 5);
+    for (i = 0; i < n; i++) lines.push({ y0: r() * H, amp: (2 + r() * 10) * H / 1024, f: (0.002 + r() * 0.004) * 1024 / W, ph: r() * 6.2832, amp2: (0.5 + r() * 2.5) * H / 1024, f2: 0.02 + r() * 0.03, ph2: r() * 6.2832, w: 0.5 + r() * 1.8, shade: r() });
+    for (i = 0; i < 2 + ((r() * 3) | 0); i++) knots.push({ x: r() * W, y: r() * H, r: (10 + r() * 22) * H / 1024 });
+    return { planks: planks, lines: lines, knots: knots };
+  }
+  function buildWood(S) {
+    return { branches: [], nodes: [], animNodes: [], pulses: [], dust: [], pal: [], ics: [], traces: [], grain: woodGrain(S.seed, S.W, S.H), seamJit: S.rng() };
+  }
+  function drawWoodStatic(S, M, ctx) {
+    var W = S.W, H = S.H, g = M.grain, i, pw = H / g.planks, k;
+    for (i = 0; i < g.planks; i++) { // stained planks: dark warm browns, each slightly different
+      var t = mulberry32(S.seed * 31 + i * 7)(), y = i * pw;
+      ctx.fillStyle = 'rgb(' + Math.round(70 + t * 30) + ',' + Math.round(38 + t * 18) + ',' + Math.round(20 + t * 10) + ')';
+      ctx.fillRect(0, y, W, pw + 1);
+    }
+    ctx.lineCap = 'round';
+    for (i = 0; i < g.lines.length; i++) {
+      var l = g.lines[i], pl = Math.floor(l.y0 / pw), lo = pl * pw, hi = lo + pw, d;
+      ctx.strokeStyle = l.shade < 0.5 ? 'rgba(20,9,3,' + (0.12 + l.shade * 0.3) + ')' : 'rgba(150,90,45,' + (0.05 + (l.shade - 0.5) * 0.18) + ')';
+      ctx.lineWidth = l.w * S.sc; ctx.beginPath();
+      for (k = 0; k <= W; k += 8) {
+        d = l.y0 + l.amp * Math.sin(k * l.f + l.ph) + l.amp2 * Math.sin(k * l.f2 + l.ph2);
+        d = Math.min(hi - 1, Math.max(lo + 1, d)); // grain stays inside its plank
+        if (k === 0) ctx.moveTo(k, d); else ctx.lineTo(k, d);
+      }
+      ctx.stroke();
+    }
+    for (i = 0; i < g.knots.length; i++) {
+      var n = g.knots[i];
+      for (k = 4; k >= 1; k--) { ctx.strokeStyle = 'rgba(20,9,3,' + (0.5 - k * 0.08) + ')'; ctx.lineWidth = 1.2 * S.sc; ctx.beginPath(); ctx.ellipse(n.x, n.y, n.r * k / 2, n.r * k / 4, 0, 0, 6.2832); ctx.stroke(); }
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; for (i = 1; i < g.planks; i++) ctx.fillRect(0, i * pw - 1, W, 2); // plank seams
+    var vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.2, W / 2, H / 2, W * 0.8); // vignette keeps text readable
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
   function buildVeins(S) {
     var W = S.W, H = S.H, rng = S.rng, sc = S.sc, dens = S.density, step = 5 * sc;
     var cell = 7 * sc, cw = Math.ceil(W / cell), chh = Math.ceil(H / cell), occ = new Uint8Array(cw * chh);
     var branches = [], nodes = [], ics = [];
     function crowd(x, y) { var cx = (x / cell) | 0, cy = (y / cell) | 0; if (cx < 0 || cy < 0 || cx >= cw || cy >= chh) return 9; return occ[cy * cw + cx]; }
     function put(x, y) { var cx = (x / cell) | 0, cy = (y / cell) | 0; if (cx >= 0 && cy >= 0 && cx < cw && cy < chh && occ[cy * cw + cx] < 255) occ[cy * cw + cx]++; }
-    function grow(x, y, ang, w, depth, life, col, icId) {
-      var pts = [[x, y]], curl = (rng() - 0.5) * 0.06, k;
+    function grow(x, y, dir, w, depth, life, col, icId) {
+      var pts = [[x, y]], k, ang;
       for (k = 0; k < life; k++) {
-        ang += (rng() - 0.5) * 0.4 + curl;
+        dir = veinsTurn(rng, dir); ang = dir * Math.PI / 4;
         x += Math.cos(ang) * step; y += Math.sin(ang) * step;
         if (crowd(x, y) > 2) break;
         put(x, y); pts.push([x, y]);
         if (depth < 4 && k > 6 && rng() < 0.03 * (1.2 - depth * 0.15)) {
           var side = rng() < 0.5 ? -1 : 1;
           nodes.push({ x: x, y: y, kind: (rng() * 7) | 0, r: (3 + rng() * 2) * sc, col: col, branch: true });
-          grow(x, y, ang + side * (0.5 + rng() * 0.7), w * 0.72, depth + 1, life * 0.62, rng() < 0.2 ? (col + 1) % 3 : col, -1);
+          grow(x, y, (dir + 8 + side * (rng() < 0.6 ? 1 : 2)) % 8, w * 0.72, depth + 1, life * 0.62, rng() < 0.2 ? (col + 1) % 3 : col, -1);
         }
       }
       if (pts.length > 4) {
@@ -513,7 +557,7 @@
       var sx = W * (0.08 + rng() * 0.84), sy = H * (0.08 + rng() * 0.84), arms = 4 + ((rng() * 3) | 0), a0 = rng() * 6.28;
       nodes.push({ x: sx, y: sy, kind: (rng() * 7) | 0, r: 9 * sc, col: (rng() * 3) | 0, branch: false, big: true });
       ics.push({ id: s, x: sx - 20 * sc, y: sy - 20 * sc, w: 40 * sc, h: 40 * sc, pin: 0 });
-      for (var a = 0; a < arms; a++) grow(sx, sy, a0 + a * 6.2832 / arms + (rng() - 0.5) * 0.4, (2.2 + rng()) * sc, 0, 60 + rng() * 70, (rng() * 3) | 0, s);
+      for (var a = 0; a < arms; a++) grow(sx, sy, Math.round((a0 + a * 6.2832 / arms) / (Math.PI / 4)) % 8, (2.2 + rng()) * sc, 0, 60 + rng() * 70, (rng() * 3) | 0, s);
     }
     var pal = [hex(S.pal.a), hex(S.pal.b), hex(S.pal.v)], pulses = [], i;
     for (i = 0; i < branches.length; i++) {
@@ -564,7 +608,10 @@
       ctx.strokeStyle = rgba(cc, 0.9); ctx.lineWidth = 1.2 * sc;
       ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 1.5, 0, 6.2832); ctx.stroke();
       ctx.strokeStyle = rgba(mix(cc, [255, 255, 255], 0.5), 1); ctx.lineWidth = 1.1 * sc;
-      if (!n.big) glyph(ctx, n.kind, n.x, n.y, n.r);
+      if (n.branch) { // junction via: solid pad with a drilled hole
+        ctx.fillStyle = rgba(cc, 0.85); ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.9, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = rgba(S.bgRGB, 1); ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.35, 0, 6.2832); ctx.fill();
+      } else if (!n.big) glyph(ctx, n.kind, n.x, n.y, n.r);
       if (n.big) { ctx.strokeStyle = rgba(cc, 0.5); ctx.lineWidth = 0.8 * sc; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 2.6, 0, 6.2832); ctx.stroke();
         for (k = 0; k < 24; k++) { var an = k * 6.2832 / 24; ctx.moveTo(n.x + Math.cos(an) * n.r * 2.6, n.y + Math.sin(an) * n.r * 2.6); ctx.lineTo(n.x + Math.cos(an) * n.r * 3, n.y + Math.sin(an) * n.r * 3); }
         ctx.stroke(); }
@@ -1110,6 +1157,7 @@
   var VARIANTS = {
     pcb:      { build: buildPCB,      stat: drawPCBStatic,   anim: drawPCBAnim },
     veins:    { build: buildVeins,    stat: drawVeinsStatic, anim: drawVeinsAnim },
+    wood:     { build: buildWood,     stat: drawWoodStatic,  anim: function () {} },
     magitech: { build: buildMagitech, stat: drawMagiStatic,  anim: drawMagiAnim }
   };
 
@@ -1193,7 +1241,7 @@
       density: opts.density == null ? 1 : opts.density, palette: opts.palette || {}, lastUpdateMs: 0
     };
     var ctx = self.canvas.getContext('2d', { alpha: false });
-    var stat = mk(W, H), S = null, M = null, V = null, icsN = [], lastShot = {}, onFonts = null, clickN = 0;
+    var stat = mk(W, H), S = null, M = null, V = null, icsN = [], jrng = opts.rng || Math.random, lastShot = {}, onFonts = null, clickN = 0;
     self.speed = 1; self.runes = true; self.variance = true;
 
     function icMinDim(ic) { return Math.min(ic.w, ic.h); }
@@ -1226,11 +1274,12 @@
 
     // ---- interaction ----
     function launch(icId) {
-      var ic = M.ics[icId], sc = S.sc, i, tr, st = pulseStyle(mix(hex(S.pal.b), [255, 255, 255], 0.35), sc, 14);
+      var ic = M.ics[icId], sc = S.sc, i, tr, j, st = pulseStyle(mix(hex(S.pal.b), [255, 255, 255], 0.35), sc, 14);
       for (i = 0; i < ic.traceIds.length; i++) {
         tr = M.traces[ic.traceIds[i]];
         var key = tr.id + ':' + icId, o = S.revCache[key] || (S.revCache[key] = orient(tr, icId));
-        if (S.shots.length < 160) S.shots.push({ tr: o, t0: S.sim, speed: 420 * sc, tail: 90 * sc, depth: 0, chained: false, style: st });
+        j = pulseJitter(jrng);
+        if (S.shots.length < 160) S.shots.push({ tr: o, t0: S.sim + j.delay, speed: 420 * sc * j.speedMul, tail: 90 * sc, depth: 0, chained: false, style: st });
       }
       S.rings.push({ x: ic.x + ic.w / 2, y: ic.y + ic.h / 2, t0: S.sim });
     }
@@ -1243,11 +1292,12 @@
       var i, sh, pp, sc = S.sc;
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (i = S.shots.length - 1; i >= 0; i--) {
-        sh = S.shots[i]; pp = pulsePosition(sh.tr, t - sh.t0, sh.speed, sh.tail);
+        sh = S.shots[i]; if (t < sh.t0) continue; // jittered start not reached yet
+        pp = pulsePosition(sh.tr, t - sh.t0, sh.speed, sh.tail);
         if (pp.arrived && !sh.chained) { // veins fed by this trace's far end light up too
           sh.chained = true;
           if (sh.depth < 2 && !sh.tr.rev && sh.tr.next && S.shots.length < 160) {
-            for (var k = 0; k < sh.tr.next.length; k++) S.shots.push({ tr: M.traces[sh.tr.next[k]], t0: t, speed: sh.speed * 0.8, tail: sh.tail, depth: sh.depth + 1, chained: false, style: sh.style });
+            for (var k = 0; k < sh.tr.next.length; k++) var j = pulseJitter(jrng); S.shots.push({ tr: M.traces[sh.tr.next[k]], t0: t + j.delay, speed: sh.speed * 0.8 * j.speedMul, tail: sh.tail, depth: sh.depth + 1, chained: false, style: sh.style });
           }
         }
         if (!pp.alive) { S.shots[i] = S.shots[S.shots.length - 1]; S.shots.pop(); continue; }
@@ -1338,7 +1388,7 @@
       mulberry32: mulberry32, buildNetlist: buildNetlist, traceLength: traceLength, pointOnPolyline: function (tr, s) { return pointAt(tr, s, [0, 0]); },
       pulsePosition: pulsePosition, ease: ease, cornerBoost: cornerBoost, orient: orient, icTraceIds: icTraceIds, hitTest: hitTest, throttleOk: throttleOk,
       paletteIsCool: paletteIsCool, parseColor: parseColor, hsvOf: hsvOf, resolvePalette: resolvePalette, PALETTES: PALETTES,
-      sampleVariance: sampleVariance, makeEmitters: makeEmitters, stepEmitters: stepEmitters, waveFrom: waveFrom, advanceSim: advanceSim, newClock: newClock,
+      pulseJitter: pulseJitter, JITTER: JITTER, veinsTurn: veinsTurn, woodGrain: woodGrain, sampleVariance: sampleVariance, makeEmitters: makeEmitters, stepEmitters: stepEmitters, waveFrom: waveFrom, advanceSim: advanceSim, newClock: newClock,
       icReach: icReach, edgeFactor: edgeFactor, capLive: capLive, magiParams: magiParams,
       GLYPH_POOLS: GLYPH_POOLS, GLYPH_STROKES: GLYPH_STROKES, pickGlyph: pickGlyph, fallbackRuneKey: fallbackRuneKey
     }

@@ -6,7 +6,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var MP = typeof module === 'object' && module.exports ? require('./motion-phases.js') : (typeof MotionPhases !== 'undefined' ? MotionPhases : null);
-  var BGS = ['pcb', 'veins', 'magitech'];
+  var BGS = ['pcb', 'veins', 'magitech', 'wood'];
   var PC_KEYS = ['a', 'b', 'v'];
   var S2 = ['off', 'fade', 'decode'], LAYS = ['grid', 'tight'];
   var MAX_TOKEN = 6000, MAX_JSON = 4500;
