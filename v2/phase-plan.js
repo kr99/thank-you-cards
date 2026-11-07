@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function (MP) {
   'use strict';
   /* strict clock: every effect spans exactly its phase [t0,t1]; card length = sum of phases */
-  var DEFAULT = ['phase:4s', 'lettersRotate', 'slidingLanes', 'phase:1s', 'lightSweep', 'phase:1s', 'tightSpacing', 'phase:1.5s', 'revealMsg2'];
+  var DEFAULT = ['phase:4s', 'lettersRotate', 'slidingLanes', 'phase:1s', 'lightSweep', 'phase:1.5s', 'tightSpacing', 'revealMsg2'];
   function derive(tags) {
     var p = { lanes: null, letters: [], sweepAt: null, sweepEnd: null, tight: null, msg2At: null, msg2End: null, anchor: 0, total: MP.totalDuration(tags) };
     MP.phasesToTimeline(tags).forEach(function (e) {

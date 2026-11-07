@@ -7,13 +7,13 @@ test('default plan: strict-clock phases, lanes in phase 1', () => {
   assert.deepEqual(p.lanes, { t0: 0, T: 4 });
   assert.deepEqual(p.letters, [[0, 4]]);
   assert.equal(p.sweepAt, 4); assert.equal(p.sweepEnd, 5);
-  assert.deepEqual(p.tight, { t0: 5, t1: 6, revertAt: 6 });
-  assert.equal(p.msg2At, 6); assert.equal(p.msg2End, 7.5);
-  assert.equal(p.total, 7.5); assert.equal(p.anchor, 4);
+  assert.deepEqual(p.tight, { t0: 5, t1: 6.5, revertAt: null }); // final phase: tight stays, card ends tight
+  assert.equal(p.msg2At, 5); assert.equal(p.msg2End, 6.5);
+  assert.equal(p.total, 6.5); assert.equal(p.anchor, 4);
 });
 test('stages: one row per effect with its phase span', () => {
   const st = PP.stages(PP.DEFAULT);
-  assert.deepEqual(st.map(s => [s.effect, s.t0, s.t1]), [['lettersRotate', 0, 4], ['slidingLanes', 0, 4], ['lightSweep', 4, 5], ['tightSpacing', 5, 6], ['revealMsg2', 6, 7.5]]);
+  assert.deepEqual(st.map(s => [s.effect, s.t0, s.t1]), [['lettersRotate', 0, 4], ['slidingLanes', 0, 4], ['lightSweep', 4, 5], ['tightSpacing', 5, 6.5], ['revealMsg2', 5, 6.5]]);
   assert.equal(st[0].phase, 0);
 });
 test('setPhaseDur rewrites phase i (0-based), clamped 0.5..10', () => {
@@ -60,8 +60,8 @@ test('windowBounds: bounds relative to a window, clipped to [0,T]', () => {
 });
 test('clockOpts + timeline: default stages land exactly on their phase spans', () => {
   const CT = require('../card-timing.js'), o = PP.clockOpts(PP.derive(PP.DEFAULT), false);
-  assert.deepEqual([o.lockedAt, o.lockedHoldMs, o.cubesFadeMs, o.slideMs, o.secondaryDelayMs, o.secondaryMs], [4000, 0, 1000, 1000, 2000, 1500]);
+  assert.deepEqual([o.lockedAt, o.lockedHoldMs, o.cubesFadeMs, o.slideMs, o.secondaryDelayMs, o.secondaryMs], [4000, 0, 1000, 1500, 1000, 1500]);
   const tl = t => CT.timeline({ ...o, t, tight: true, mode: 'fade', hasSecondary: true, secondaryEarly: true });
   assert.equal(tl(4500).phase, 'cubesFading'); assert.equal(tl(5000).phase, 'sliding');
-  assert.equal(tl(6000).secondaryT, 0); assert.equal(tl(7500).phase, 'done');
+  assert.equal(tl(5000).secondaryT, 0); assert.equal(tl(6000).secondaryT.toFixed(2), '0.67'); assert.equal(tl(6500).phase, 'done'); // msg2 shares the final phase with tight
 });
