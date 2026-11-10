@@ -2,7 +2,7 @@
 
 Decision: **effects return OFFSETS, never absolute values. One fixed-order combine step. No Decorator, no physics engine.**
 
-Parallax: ON HOLD for a brainstorm, see [parallax-brainstorm.md](parallax-brainstorm.md) (being written separately).
+Parallax: vision in [user-intent-parallax-wave-composition.md](user-intent-parallax-wave-composition.md) section 2; options and demos in [parallax-brainstorm.md](parallax-brainstorm.md). Terms: [GLOSSARY](../v2/GLOSSARY.md).
 
 ## Channels and combine rules
 
@@ -20,7 +20,7 @@ Flow: effects -> offsets per die -> combine (fixed order, per table) -> buffers.
 
 | Fact | Cite |
 |---|---|
-| Live timeline plan is PhasePlan: `MPTAGS = PP.DEFAULT.slice()`, PP = window.PhasePlan. chip-plan.js is test-only, not in index.html | app.js:4, app.js:43, index.html:156 |
+| Live timeline plan is PhasePlan: `MPTAGS = PP.DEFAULT.slice()`, PP = window.PhasePlan. chip-plan.js (two-lane model, landed 8782b3d) is not wired into index.html or app.js | app.js:4, app.js:43, index.html:156 |
 | Only accumulating spot: `buf.pos[o3] = x + gdx` (gdx from W.so.dx) | app.js:557, 559 (task said :553; that line is not it) |
 | Position channel contested: slide assigns x/y, tight adds x offset | app.js:549-559 |
 | No z channel: `buf.pos[o3+2] = 0`; vertex shader `w = aPos + wr` | app.js:559, app.js:96 |
@@ -34,15 +34,15 @@ Flow: effects -> offsets per die -> combine (fixed order, per table) -> buffers.
 ## (a) Transient vs persistent
 
 - Transient offsets end at zero and just sum.
-- A lasting rearrangement of dice changes the base layout (stateful). Represent it as a separate **base layout** layer, not as an offset.
+- A lasting rearrangement changes the Base layout (stateful): a separate layer, not an offset.
 
 ## (b) Needs decision
 
 - z channel: add one, or keep everything 2D (dz currently dropped).
-- What wave displaces (position, tilt, roll, or all).
+- Exact wave displacement mix (position, tilt, roll) and amounts; intent below.
 - Rotation-face bookkeeping: a die that rolls lands on a different face; glyph/face state must be tracked.
 - Glyph freeze flag (stop glyph churn while rolling or landed).
 
-## (c) User's WAVE spec (intent)
+## (c) Wave intent
 
-Wave makes dice displace, tilt or roll logically with the displacement, then spring back into position having rolled to another face.
+See Wave in the [GLOSSARY](../v2/GLOSSARY.md).

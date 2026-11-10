@@ -36,6 +36,21 @@ The set of Chips available to drag into the Timeline.
 **Glyph**:
 A character (letter, emoji, rune) shown on a Dice.
 
+**Base layout**:
+Where each Dice rests between effects. Effects move Dice away from it by an **Offset** and back; a lasting rearrangement changes the Base layout itself.
+
+**Offset**:
+A temporary displacement of a Dice from its Base layout, ending at zero.
+
+**Wave**:
+Effect in which a ripple spreads from a point and makes Dice displace, tilt or roll with the displacement, then spring back having rolled to another face.
+
+**Parallax shift**:
+Effect that should feel like the Camera moves while rows or sections of Dice shift, even rotate, and most land in new empty positions; depth is revealed by shadows and refraction.
+
+**Camera**:
+The viewpoint onto the Card; Parallax shift motion is conveyed as Camera motion.
+
 **Sliding rows**:
 Effect in which rows of Dice slide sideways past each other.
 _Avoid_: lanes (clashes with the Message / Sub-message rows of the Timeline)
@@ -47,4 +62,3 @@ _Avoid_: share budget
 ## Flagged ambiguities
 
 - "lanes" meant both Sliding rows (existing code) and the Message / Sub-message rows of the Timeline. Resolved: Timeline rows are the Message and Sub-message rows; Sliding rows is the effect. Code still says "lanes".
-- Wave has a "dice" mode meaning random per-die delay, which clashes with **Dice** (the tiles). Proposed rename: **scatter**. Not yet renamed.
