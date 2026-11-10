@@ -1,2 +1,67 @@
-/* layout-4.css -- STUB. Slot for layout 4; see plans/layouts/README.md (swap contract) and plans/layout-variants-plan.md. */
-@layer layout {}
+/* layout-4.css -- "Lightbox & Palette": card in a dark lightbox, settings = chip rail, open chip floats its fieldset over the lightbox (no reflow).
+   Design: plans/layouts/design-4.md. Contract: plans/layouts/README.md */
+@layer layout {
+  :root {
+    --app-max: 1600px; --settings-w: 380px;
+    --accent: #b8a4ff; --accent-ink: #160b33;
+    --rail-w: 13rem; --flyout-max-h: calc(100dvh - 2 * var(--pad) - 64px);
+    --card-max-h: clamp(160px, 50dvh, 460px);
+  }
+
+  /* narrow default: stacked, chips wrap into a tab strip */
+  .app { grid-template-areas: "switch" "essentials" "card" "settings"; }
+  .layout-switch { grid-area: switch; }
+  .essentials { grid-area: essentials; container: mast / inline-size; }
+  .card-area { grid-area: card; }
+  .settings { grid-area: settings; }
+  .essentials-row { display: grid; grid-template-columns: auto minmax(0, 3fr) minmax(0, 2fr); align-items: end; gap: 10px; }
+  @container mast (max-width: 520px) { .essentials-row { grid-template-columns: minmax(0, 1fr); } }
+
+  .card-area { padding: var(--gap); border-radius: var(--radius);
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--accent) 6%, var(--bg)), var(--bg) 70%); }
+  .settings-sidebar { overflow: visible; --settings-max-h: none; }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 6px; }
+  .settings-section { flex: 1 1 9rem; border: 1px solid var(--line); border-radius: var(--radius); padding-inline: 10px; min-width: 0;
+    &:first-of-type { border: 1px solid var(--line); }
+    &:has(details[open]) { flex-basis: 100%; border-inline-start: 3px solid var(--accent); }
+    & .acc-sum { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & fieldset { min-inline-size: 0; border: 0; padding: 12px 14px; margin: 0; }
+  }
+
+  @media (min-width: 900px) {
+    :root { --card-max-h: clamp(240px, calc(100dvh - 2 * var(--pad) - 11rem), 80dvh); }
+    .app { grid-template-columns: minmax(0, 1fr) var(--rail-w); grid-template-rows: auto 1fr;
+      grid-template-areas: "essentials switch" "card settings"; align-items: start; min-block-size: calc(100dvh - 2 * var(--pad)); }
+    .layout-switch { align-self: center; justify-self: end; }
+    .card-area { align-self: stretch; place-content: center; padding: calc(var(--gap) * 1.5); }
+    #status { text-align: start; }
+    .settings { position: sticky; top: var(--pad); z-index: 3; }
+    .ctrl { display: block; }
+    .settings-section { padding-inline: 0; border: 0; border-top: 1px solid var(--line); position: static;
+      &:first-of-type { border-top: 0; }
+      &:has(details[open]) { border-inline-start: 3px solid var(--accent); }
+      & > details > summary { padding-inline: 10px; }
+
+      /* flyout: the open fieldset floats over the lightbox's right edge; .settings (sticky) is the containing block */
+      & > details[open] > fieldset { position: absolute; inset-block-start: 48px; inset-inline-end: calc(100% + var(--gap));
+        inline-size: min(var(--settings-w), 40vw); max-block-size: var(--flyout-max-h); overflow-y: auto; overscroll-behavior: contain;
+        background: color-mix(in oklab, var(--panel) 82%, transparent); backdrop-filter: blur(10px);
+        border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 12px 40px #0008;
+        transition: opacity .16s, translate .16s;
+        @starting-style { opacity: 0; translate: 8px 0; }
+        &:hover, &:focus-within { z-index: 1; }
+      }
+    }
+    /* lanes: its content is several siblings, so it stays in the rail (in flow) rather than floating */
+    #lanes-panel details.lp[open] { max-block-size: var(--flyout-max-h); overflow-y: auto; }
+    @supports not (backdrop-filter: blur(1px)) {
+      .settings-section > details[open] > fieldset { background: var(--panel); }
+    }
+    @media (prefers-reduced-motion: reduce) { .settings-section > details[open] > fieldset { transition: none; } }
+
+    body.clean .app { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "essentials switch" "card card"; }
+  }
+
+  body.locked .app { grid-template-columns: 1fr; grid-template-areas: "card"; }
+  body.locked .card-area { min-block-size: calc(100dvh - 2 * var(--pad)); place-content: center; }
+}
