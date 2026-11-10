@@ -206,7 +206,7 @@ Message<span class="ta">Thank you, Sam!</span>
 <li>Sliding rows: no Total time (phase duration owns time). Crawl and Blur: no "start after message resolves" checkbox (the phase the chip sits in decides start).</li>
 <li>Default Message lane: phase 4s Letters + Sliding rows; phase 1s Light sweep; phase 1.5s Tight spacing + Reveal sub-message.</li>
 <li>Phases reorder by drag; dropping an effect on empty space creates a new phase.</li>
-<li>One per kind: Sliding rows, Light sweep, Tight spacing, Reveal sub-message chips disabled once placed; Letters can repeat.</li>
+<li>One per kind per lane: every chip is disabled once placed in that lane, except Letters, which can repeat (phases repeat too, up to the cap).</li>
 <li>Empty timeline allowed (card shows its message).</li>
 <li>Chips have a stable 5-char base64url-style id (e.g. "k3Xa9"), shown small on the chip. Chip ids are serialized in the config JSON (5 chars each); chip order and contents matter.</li>
 <li>Wave and Parallax shift marked "not yet functional" (badge) until scheduled. Parallax shift panel settings: pending, <a href="parallax-brainstorm.md">plans/parallax-brainstorm.md</a>.</li>
