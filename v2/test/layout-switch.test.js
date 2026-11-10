@@ -29,3 +29,8 @@ test('no bottom-dock remnants', () => {
   assert.ok(!/position:\s*fixed;\s*left:\s*0/.test(rd('controls.css')));
   assert.ok(!/--dock-h|ResizeObserver\(function \(\) \{ sync/.test(rd('app.js') + rd('controls.css') + rd('layouts/base.css')));
 });
+test('layout-1 css: exists, in @layer layout, never hides essentials', () => {
+  const css = rd('layouts/layout-1.css');
+  assert.ok(/@layer layout\s*\{/.test(css) && css.length > 400);
+  assert.ok(!/(\.essentials|#msg2?|#replay)\b[^{}]*\{[^}]*display:\s*none/.test(css));
+});
