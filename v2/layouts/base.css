@@ -1,0 +1,66 @@
+/* base.css -- structure-agnostic styling shared by every layout. Everything is in @layer base so any layout (@layer layout) wins
+   regardless of specificity. No unlayered CSS anywhere. Colors/sizes come ONLY from the custom properties below; layouts override them.
+   Contract: plans/layouts/README.md */
+@layer base, layout;
+@import url("../controls.css") layer(base);
+
+@layer base {
+  :root {
+    --bg: #070a10; --panel: #0e131c; --line: #243040; --fg: #e8eef6; --muted: #93a1b4;
+    --accent: #6ee7d8; --accent-ink: #04201c; --field: #131b27;
+    --display: "Chakra Petch", system-ui, sans-serif;
+    --body: "IBM Plex Sans", system-ui, sans-serif;
+    --gap: 18px; --pad: 16px; --radius: 6px;
+    --card-max-h: 72dvh;      /* card height cap; card width = min(100%, --card-max-h * --ar) so it follows the text */
+    --settings-w: 360px;      /* sidebar width where a layout uses a column */
+    --settings-max-h: none;
+    --app-max: 980px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); padding: var(--pad); }
+
+  /* shared structure: default flow is stacked (switcher, essentials, card, settings); layouts re-place the grid items */
+  .app { display: grid; gap: var(--gap); max-width: var(--app-max); margin-inline: auto; align-content: start; }
+  .essentials { display: grid; gap: 10px; }
+  .essentials h1 { font: 600 13px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .essentials-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .layout-switch { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font: 600 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .layout-switch button { font: 500 13px var(--body); color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 5px; min-width: 32px; min-height: 32px; cursor: pointer; }
+  .layout-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+  .card-area { display: grid; align-content: start; gap: var(--gap); min-width: 0; }
+  #stage { --ar: 1.75; position: relative; width: min(100%, calc(var(--card-max-h) * var(--ar))); aspect-ratio: var(--ar); margin: 0 auto;
+    background: #05070b; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .18s linear; touch-action: manipulation; }
+  #stage.fading canvas { opacity: 0; }
+  #status { margin: 0; text-align: center; color: var(--muted); font-size: 13px; min-height: 1.5em; }
+  #sec { position: absolute; left: 0; right: 0; bottom: 0; perspective: 700px; pointer-events: none; color: #e8eef6; font: 500 14px var(--body); overflow: hidden; }
+  #sec[hidden] { display: none; }
+  #sec .ln { position: absolute; left: 0; right: 0; }
+  #sec .ch { position: absolute; overflow: hidden; text-align: center; top: 0; white-space: pre; line-height: 1.25; transform-origin: 50% 50%; will-change: transform, opacity; text-shadow: 0 0 12px rgba(110,231,216,.25); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .settings { min-width: 0; }
+  .settings-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 8px; font: 600 14px var(--body); }
+  #settings-close { font: 500 20px/1 var(--body); color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 6px; min-width: 32px; min-height: 32px; cursor: pointer; }
+  .settings-sidebar { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 14px 14px; max-height: var(--settings-max-h); overflow-y: auto; }
+  .settings-section { border-top: 1px solid var(--line); }
+  .settings-section:first-of-type { border-top: 0; }
+  .settings-section > details > summary { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 8px 0; cursor: pointer; list-style: none; }
+  .settings-section > details > summary::-webkit-details-marker { display: none; }
+  .settings-section > details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .settings-section > details[open] > summary .acc-sum { display: none; }
+  .settings-section > details[open] > summary .acc-t::before { content: "\25BE\00a0"; }
+
+  /* state, not layout: closed settings. Essentials, switcher and card stay. */
+  body.clean .settings, body.clean .essentials h1, body.clean #status { display: none; }
+  body.locked .essentials, body.locked .layout-switch { display: none; }
+  #cleanbar { position: fixed; right: 16px; bottom: 16px; z-index: 5; display: none; gap: 8px; }
+  #cleanbar button { min-height: 32px; padding: 4px 10px; font-size: 12px; opacity: .35; }
+  #cleanbar button:hover, #cleanbar button:focus-visible { opacity: 1; }
+  body.clean #cleanbar { display: flex; } body.locked #showctl { display: none; }
+  #replayfloat { display: none; } body.locked #replayfloat { display: inline-block; }
+  @media (prefers-reduced-motion: reduce) { #stage canvas { transition-duration: .2s; } }
+}

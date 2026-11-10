@@ -1,0 +1,10 @@
+/* layout-0.css -- default: card left/center, settings sidebar on the right at >=900px, stacked below. Contract: plans/layouts/README.md */
+@layer layout {
+  :root { --app-max: 1400px; }
+  @media (min-width: 900px) {
+    .app { grid-template-columns: minmax(0, 1fr) var(--settings-w); grid-template-areas: "switch switch" "essentials essentials" "card settings"; align-items: start; }
+    .layout-switch { grid-area: switch; } .essentials { grid-area: essentials; } .card-area { grid-area: card; } .settings { grid-area: settings; }
+    .settings-sidebar { position: sticky; top: var(--pad); --settings-max-h: calc(100dvh - 2 * var(--pad)); }
+    body.clean .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "switch" "essentials" "card"; }
+  }
+}

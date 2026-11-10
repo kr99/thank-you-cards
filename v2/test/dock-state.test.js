@@ -20,12 +20,12 @@ test('build: wood is not circuit, blur off -> 0, share copied', () => {
 test('wiring: accordions, describedby, clamp, exclusive, loaded', () => {
   const html = rd('index.html'), app = rd('app.js'), css = rd('controls.css');
   for (const g of ['message', 'look', 'motion', 'share']) {
-    assert.ok(new RegExp('<details class="acc" data-acc="' + g + '"').test(html), g);
+    assert.ok(new RegExp('<section class="settings-section" data-section="' + g + '"').test(html), g);
     assert.ok(new RegExp('<summary[^>]*aria-describedby="acc-sum-' + g + '"').test(html), g);
     assert.ok(new RegExp('class="acc-sum" id="acc-sum-' + g + '" data-acc="' + g + '"').test(html), g);
   }
   assert.ok(html.indexOf('dock-state.js') > 0 && html.indexOf('dock-summary.js') > 0);
   assert.ok(/line-clamp:\s*2/.test(css));
-  assert.ok(/\.acc\[open\] > summary \.acc-sum\s*\{\s*display:\s*none/.test(css));
-  assert.ok(/DockSummary\.summarize/.test(app) && /DockState\.build/.test(app) && /matchMedia\('\(min-width: 900px\)'\)/.test(app));
+  assert.ok(/details\[open\] > summary \.acc-sum\s*\{\s*display:\s*none/.test(rd('layouts/base.css')));
+  assert.ok(/DockSummary\.summarize/.test(app) && /DockState\.build/.test(app));
 });

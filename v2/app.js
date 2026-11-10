@@ -823,21 +823,14 @@ function saveState() {
 ['input', 'change', 'click'].forEach(function (ev) { document.addEventListener(ev, saveState); });
 $('replayfloat').addEventListener('click', function () { replay(); });   // stays visible when the controls are hidden (also on locked pages)
 $('showctl').addEventListener('click', function () { if (Dock.gearVisible(LOCKED)) setClean(false); });
-$('dockclose').addEventListener('click', function () { setClean(true); $('showctl').focus(); });
+$('settings-close').addEventListener('click', function () { setClean(true); $('showctl').focus(); });
 document.addEventListener('keydown', function (e) {
   var act = Dock.keyAction({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, tag: e.target && e.target.tagName }, !clean, LOCKED);
   if (act === 'toggle') setClean(Dock.toggle(!clean));
   else if (act === 'close') { setClean(true); $('showctl').focus(); }
 });
-/* dock height -> --dock-h (push mode only) so the page is never covered at >=900px */
-(function () {
-  var dk = $('controls');
-  function sync() { document.documentElement.style.setProperty('--dock-h', (!clean && Dock.mode(innerWidth) === 'push') ? dk.offsetHeight + 'px' : '0px'); }
-  if (window.ResizeObserver) new ResizeObserver(function () { sync(); resize(); }).observe(dk);
-  addEventListener('resize', sync); document.addEventListener('click', function () { setTimeout(sync, 0); });
-})();
-/* dock accordions: live collapsed summaries (DockState.build -> DockSummary.summarize); multi-open >=900px, one-at-a-time below */
-var shareChars = null, sumRaf = 0, wide = matchMedia('(min-width: 900px)');
+/* settings sections: live collapsed summaries (DockState.build -> DockSummary.summarize) */
+var shareChars = null, sumRaf = 0;
 function refreshSummaries() {
   if (sumRaf) return;
   sumRaf = requestAnimationFrame(function () {
@@ -856,12 +849,6 @@ function refreshSummaries() {
   });
 }
 ['input', 'change', 'click'].forEach(function (ev) { $('controls').addEventListener(ev, refreshSummaries); });
-Array.prototype.forEach.call(document.querySelectorAll('details.acc'), function (d) {
-  d.addEventListener('toggle', function () {
-    if (!d.open || wide.matches) return;
-    Array.prototype.forEach.call(document.querySelectorAll('details.acc[open]'), function (o) { if (o !== d) o.open = false; });
-  });
-});
 /* JSON settings: the validated config as pretty JSON. It is the same shape window.CARD_CONFIG takes, so a new page can bake it in as presets. */
 function showJson() {
   var cfg = CS.validate(currentCfg());
@@ -904,8 +891,6 @@ if (HAS_POINTER_API && !reduced) {
 
 build(S.text);
 if (window.LanesPanel && $('lanes-panel')) lanesPanel = window.LanesPanel.mount($('lanes-panel'), { values: { R: W.rows, C: W.cols, seed: LV.seed, T: LV.T, K: LV.K, GAP_P: LV.GAP_P }, onChange: onLanesChange, player: lpProxy });
-var spPanel = window.SidePanel && $('sidepanel') ? window.SidePanel.mount($('sidepanel')) : null;
-if (spPanel) { spPanel.addSection('sp-lanes', 'Sliding rows', $('lanes-panel'), { open: true }); }
 play();
 window.__card = {
   S: S, K: K, W: W, run: run, atlas: atlas, bg: bg, stats: rawStats, renderer: renderer, uniforms: cubeU,

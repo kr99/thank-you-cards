@@ -5,8 +5,8 @@ const assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const html = read('index.html'), js = read('app.js');
-const EXEMPT = new Set(['stage', 'gl', 'sec', 'status', 'ctrl', 'controls', 'showctl', 'dockclose', 'replayfloat', 'sidepanel', 'lanes-panel', 'sp-motion']); // stage + clean-mode bar
-const sec = (html.match(/<section id="controls"[\s\S]*?<\/section>/) || [''])[0] + (html.match(/<aside id="sidepanel"[\s\S]*?<\/aside>/) || [''])[0]; // drawer hosts the motion group
+const EXEMPT = new Set(['stage', 'gl', 'sec', 'status', 'ctrl', 'controls', 'showctl', 'settings-close', 'replay', 'msg', 'msg2', 'msgcnt', 'msg2cnt', 'msgnote', 'emonote', 'replayfloat', 'sidepanel', 'lanes-panel', 'sp-motion']); // stage + clean-mode bar
+const sec = (html.match(/<div class="settings"[\s\S]*?<!-- \/settings -->/) || [''])[0];
 const groups = [...sec.matchAll(/<fieldset data-group="([\w-]+)"[^>]*>([\s\S]*?)<\/fieldset>/g)];
 const grouped = groups.map(g => g[2]).join('\n');
 
@@ -28,20 +28,20 @@ test('#controls section exists with fieldset[data-group] groups', () => {
 
 test('every control id app.js references lives inside a fieldset[data-group] in #controls', () => {
   const ids = referencedIds();
-  assert.ok(ids.length > 25, 'extraction sanity: ' + ids.length);
+  assert.ok(ids.length > 20, 'extraction sanity: ' + ids.length);
   for (const id of ids) assert.ok(new RegExp('\\bid="' + id + '"').test(grouped), 'not in a group: ' + id);
 });
 
 test('every interactive element in #controls is grouped', () => {
   const all = [...sec.matchAll(/<(?:button|input|select|textarea)\b[^>]*\bid="([\w-]+)"/g)].map(m => m[1]).filter(i => !EXEMPT.has(i));
-  assert.ok(all.length > 25, 'no controls found');
+  assert.ok(all.length > 20, 'no controls found');
   for (const id of all) assert.ok(new RegExp('\\bid="' + id + '"').test(grouped), 'ungrouped: ' + id);
 });
 
-test('controls.css linked; no inline layout styles in #controls', () => {
-  assert.ok(/<link[^>]+href="controls\.css"/.test(html), 'controls.css not linked');
-  assert.ok(fs.existsSync(path.join(__dirname, '..', 'controls.css')));
-  assert.ok(sec && !/style="[^"]*"/.test(sec), 'inline style in #controls');
+test('base.css imports controls.css; no inline layout styles in settings', () => {
+  assert.ok(/<link[^>]+href="layouts\/base\.css"/.test(html), 'base.css not linked');
+  assert.ok(/controls\.css/.test(fs.readFileSync(path.join(__dirname, '..', 'layouts', 'base.css'), 'utf8')));
+  assert.ok(sec && !/style="[^"]*"/.test(sec), 'inline style in settings');
 });
 
 test('app.js reaches controls by id only (no positional DOM traversal)', () => {
