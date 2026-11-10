@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>Demo B: row torus</title>
+<style>
+body{font:13px sans-serif;background:#222;color:#ddd;margin:12px}
+#card{position:relative;overflow:hidden;background:#345;margin:8px 0;perspective:600px}
+.d{position:absolute;width:48px;height:48px;border-radius:8px;background:#f4efe2;color:#222;font:bold 22px/48px sans-serif;text-align:center}
+label{margin-right:10px}
+</style>
+<div><label>K <input id=K type=range min=0 max=9 value=5></label>
+<label>stagger <input id=stag type=range min=0 max=0.6 step=.05 value=.2></label>
+<label>seed <input id=seed type=number value=1 style="width:50px"></label>
+<label>depth <select id=pre><option>near at bottom<option>seeded shuffle</select></label>
+<label><input type=checkbox id=real checked> real camera (perspective + translateZ)</label>
+<label>cols <input id=cols type=number value=10 min=2 max=12 style="width:40px"></label>
+<label>rows <input id=rows type=number value=5 min=1 max=6 style="width:40px"></label></div>
+<div><button id=replay>Replay</button> <button id=reveal>Reveal (assign + show message)</button>
+<label><input type=checkbox id=ids> show final cell ids</label>
+<label>t <input id=scrub type=range min=0 max=1 step=.01 value=0 style="width:240px"></label></div>
+<div id=card></div>
+<script src="parallax-layout.js"></script>
+<script>
+const $=(i)=>document.getElementById(i), S=56, MSG="THANK YOU FOR COMING ";
+let layout, glyph, plan, revealed;
+const dims=()=>[+$('cols').value,+$('rows').value];
+function depths(){ const rows=dims()[1], r=PL.rng(+$('seed').value);
+  const d=[...Array(rows).keys()].map(i=>rows>1?i/(rows-1):1);
+  if($('pre').value==='near at bottom') return d;
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[d[i],d[j]]=[d[j],d[i]];} return d; }
+function makePlan(){ const [cols,rows]=dims(); return PL.rowTorusPlan({cols,rows,rowDepth:depths(),K:+$('K').value}); }
+function setup(){ const n=dims()[0]*dims()[1]; layout=[...Array(n).keys()]; glyph=Array(n).fill(''); revealed=false; plan=null; draw(null); }
+function reveal(){ glyph=Array(layout.length); layout.forEach((d,c)=>glyph[d]=MSG[c%MSG.length]); revealed=true; draw(null); }
+function draw(t){
+  const [cols,rows]=dims(), card=$('card'), real=$('real').checked;
+  card.style.width=cols*S+'px'; card.style.height=rows*S+'px';
+  const fin=plan?Object.fromEntries(plan.moves.map(m=>[m.die,m.to])):{};
+  const items=t===null?layout.map((d,c)=>({die:d,c,x:0,z:0,blur:0,shadowX:0,shadowY:0}))
+    :PL.offsetsAt(plan,t,{stagger:+$('stag').value}).map((o,i)=>({...o,c:plan.moves[i].from}));
+  const html=[];
+  for(const o of items){ // torus seam: draw extra copies one card-width away while moving
+    for(const w of (t===null?[0]:[-1,0,1])){
+      const x=((o.c%cols)+o.x+w*cols)*S+4; if(x<-S||x>cols*S) continue;
+      const y=Math.floor(o.c/cols)*S+4, tz=real?o.z*40:0, sc=real?1:1+.08*o.z;
+      const id=$('ids').checked?`<small style="font-size:9px">${t===null?o.c:fin[o.die]}</small>`:'';
+      html.push(`<div class=d style="left:${x}px;top:${y}px;filter:blur(${o.blur}px);box-shadow:${o.shadowX}px ${o.shadowY}px 8px #0008;transform:translateZ(${tz}px) scale(${sc})">${revealed?glyph[o.die]:''}${id}</div>`);}}
+  card.innerHTML=html.join('');
+}
+function play(){ plan=makePlan(); PL.checkPlan(layout,plan); const t0=performance.now();
+  (function f(now){ const t=Math.min(1,(now-t0)/2800); $('scrub').value=t; draw(t);
+    if(t<1) requestAnimationFrame(f); else {layout=PL.applyPlan(layout,plan);plan=null;draw(null);} })(t0); }
+$('replay').onclick=()=>{setup();play();}; $('reveal').onclick=reveal;
+$('scrub').oninput=()=>{plan=makePlan();draw(+$('scrub').value);};
+['cols','rows'].forEach(i=>$(i).onchange=setup); setup();
+</script>

@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>Demo A: tier swap</title>
+<style>
+body{font:13px sans-serif;background:#222;color:#ddd;margin:12px}
+#card{position:relative;overflow:hidden;background:#345;margin:8px 0;perspective:600px}
+.d{position:absolute;width:48px;height:48px;border-radius:8px;background:#f4efe2;color:#222;font:bold 22px/48px sans-serif;text-align:center}
+label{margin-right:10px}
+</style>
+<div><label>P <input id=P type=range min=1 max=6 value=4></label>
+<label>phase <input id=phase type=range min=0 max=4 value=0></label>
+<label>yaw <input id=yaw type=range min=0 max=30 value=12></label>
+<label>stagger <input id=stag type=range min=0 max=0.6 step=.05 value=.2></label>
+<label>edge <select id=edge><option>wrap<option>exit</select></label>
+<label>cols <input id=cols type=number value=8 min=2 max=12 style="width:40px"></label>
+<label>rows <input id=rows type=number value=4 min=1 max=6 style="width:40px"></label></div>
+<div><button id=replay>Replay</button> <button id=reveal>Reveal (assign + show message)</button>
+<label><input type=checkbox id=ids> show final cell ids</label>
+<label>t <input id=scrub type=range min=0 max=1 step=.01 value=0 style="width:240px"></label></div>
+<div id=card></div>
+<script src="parallax-layout.js"></script>
+<script>
+const $=(i)=>document.getElementById(i), S=56, MSG="THANK YOU FOR COMING ";
+let layout, glyph, plan, revealed;
+function setup(){
+  const n=+$('cols').value*+$('rows').value;
+  layout=[...Array(n).keys()]; glyph=Array(n).fill(''); revealed=false; plan=null; draw(null);
+}
+function reveal(){ // assign message to dice by their CURRENT cell, then show
+  glyph=Array(layout.length); layout.forEach((d,c)=>glyph[d]=MSG[c%MSG.length]); revealed=true; draw(null);
+}
+function makePlan(){
+  return PL.tierSwapPlan({cols:+$('cols').value,rows:+$('rows').value,period:+$('P').value,phase:+$('phase').value,edge:$('edge').value});
+}
+function draw(t){ // t null = at rest (layout), else plan offsets
+  const cols=+$('cols').value, card=$('card'); card.style.width=cols*S+'px'; card.style.height=$('rows').value*S+'px';
+  let items;
+  if(t===null) items=layout.map((d,c)=>({die:d,c,x:0,y:0,z:0,rotX:0,rotY:0,blur:0,shadowX:0,shadowY:0}));
+  else items=PL.offsetsAt(plan,t,{stagger:+$('stag').value,yaw:+$('yaw').value}).map((o,i)=>{
+    const m=plan.moves[i]; return {...o,c:m.kind==='enter'?m.to:m.from};});
+  card.innerHTML=items.map(o=>{
+    const x=(o.c%cols+o.x)*S+4, y=(Math.floor(o.c/cols)+o.y)*S+4, g=revealed?glyph[o.die]:'';
+    const to=plan?plan.moves.find(m=>m.die===o.die&&m.to!==null).to:o.c;
+    const id=$('ids').checked?`<small style="font-size:9px">${to}</small>`:'';
+    return `<div class=d style="left:${x}px;top:${y}px;filter:blur(${o.blur}px) saturate(${1-.4*(1-o.z)});box-shadow:${o.shadowX}px ${o.shadowY}px 8px #0008;transform:scale(${1+.08*o.z}) rotateY(${o.rotY}deg) rotateX(${o.rotX}deg)">${g}${id}</div>`;}).join('');
+}
+function play(){
+  plan=makePlan(); PL.checkPlan(layout,plan); const t0=performance.now(), dur=3000;
+  (function f(now){ const t=Math.min(1,(now-t0)/dur); $('scrub').value=t; draw(t);
+    if(t<1) requestAnimationFrame(f); else {layout=PL.applyPlan(layout,plan);plan=null;draw(null);} })(t0);
+}
+$('replay').onclick=()=>{setup();play();}; $('reveal').onclick=reveal;
+$('scrub').oninput=()=>{plan=makePlan();draw(+$('scrub').value);};
+$('ids').onchange=()=>draw(plan?+$('scrub').value:null);
+['cols','rows'].forEach(i=>$(i).onchange=setup); setup();
+</script>
