@@ -3,10 +3,55 @@
 <head>
 <meta charset="utf-8">
 <title>Layout decisions</title>
-<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;line-height:1.5}h2{margin-top:1.5em;border-bottom:1px solid #ccc}</style>
+<style>body{font-family:system-ui,sans-serif;max-width:1100px;margin:2em auto;padding:0 1em;line-height:1.5}h2{margin-top:1.5em;border-bottom:1px solid #ccc}</style>
 </head>
 <body>
 <h1>Layout decisions</h1>
+<h2>Layout drawing</h2>
+<pre style="font-family:monospace;overflow-x:auto;white-space:pre">SETTINGS OPEN
++----------------------------------------------------------------------------------------------------------------------+
+|                        +--------------------------------------------------------------------+                        |
+|                        |                                                                    |                        |
+|                        |                         T H A N K   Y O U                          |                        |
+|                        |              (card grows taller as the message grows)              |                        |
+|                        |                                                                    |                        |
+|                        +--------------------------------------------------------------------+                        |
++----------------------------------------------------------------------------------------------------------------------+
+|                                                     [ &gt; Replay ]                                                     |
+|                                                                                                               (gear) |
++---------------------------------------+-----------------------------------------+------------------------------------+
+| TEXT                                  | BACKGROUND                              | SHARE                              |
+| Message                               | theme (o)magitech ( )pcb ( )veins ( )woo| Link label [ Thank you card   ]    |
+| [ Thank you, Sam!             ]       | palette [ Midnight        v ]           | [ Copy link        | v ]           |
+| [                             ]       | line [#] glow [#] accent [#] [Reset]    | [ Copy settings JSON     ]         |
+| Sub-message      effect [Fade v]      | [x] runes  [x] pulses  [x] pulse var.   |                                    |
+| [ For the lovely gift...      ]       | circuit speed [ 0.6 ] [===o===]         |                                    |
+| [                             ]       |                                         |                                    |
+| Random seed [die] [ 48213 ]           |                                         |                                    |
+| [x] Loop    every [ 10 ] s            |                                         |                                    |
++---------------------------------------+-----------------------------------------+------------------------------------+
+| TIMELINE                                                                                                             |
+| palette: [+Phase] [+Fade] [+Decode] [+Letters] [+Cubes rotate] [+Crawl] [+Blur] [+Sliding rows]                      |
+|                                                                                                                      |
+| +- phase ----- [ 2.0 ] s -+   +- phase ----- [ 1.5 ] s -+   +- phase ----- [ 3.0 ] s -+                              |
+| | [::Fade         cfg x] |   | [::Letters      cfg x] |   | [::Sliding rows cfg x] |                                 |
+| | [::Cubes rot.   cfg x] |   | [::Crawl        cfg x] |   |   (drop here)          |                                 |
+| |   (drop here)          |   | [::Blur &lt;*&gt;     cfg x] |   +------------------------+                                 |
+| +------------------------+   +-----------+------------+                                                              |
+|                                          |  selected                                                                 |
+|                          +---------------+------------------------------------------------+                          |
+|                          | BLUR settings                                                  |                          |
+|                          |  amount [ 2.4 ] [====o====] px     [x] start after message resolves |                     |
+|                          +----------------------------------------------------------------+                          |
++----------------------------------------------------------------------------------------------------------------------+
+
+SETTINGS CLOSED (default)
++--------------------------------------+
+|                 CARD                 |
++--------------------------------------+
+|             [ &gt; Replay ]             |
+|                               (gear) |
++--------------------------------------+</pre>
 <p>2026-11-10</p>
 
 <h2>Rejected</h2>
