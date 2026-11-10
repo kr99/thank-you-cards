@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Layout decisions</title>
+<title>Layout decisions — for cubecard-v2</title>
 <style>body{font-family:system-ui,sans-serif;max-width:1100px;margin:2em auto;padding:0 1em;line-height:1.5}h2{margin-top:1.5em;border-bottom:1px solid #ccc}</style>
 </head>
 <body>
-<h1>Layout decisions</h1>
+<h1>Layout decisions — for cubecard-v2</h1>
 <h2>Layout drawing</h2>
 <pre style="font-family:monospace;overflow-x:auto;white-space:pre">SETTINGS OPEN
 +----------------------------------------------------------------------------------------------------------------------+
@@ -23,25 +23,28 @@
 | Message                               | theme (o)magitech ( )pcb ( )veins ( )woo| Link label [ Thank you card   ]    |
 | [ Thank you, Sam!             ]       | palette [ Midnight        v ]           | [ Copy link        | v ]           |
 | [                             ]       | line [#] glow [#] accent [#] [Reset]    | [ Copy settings JSON     ]         |
-| Sub-message      effect [Fade v]      | [x] runes  [x] pulses  [x] pulse var.   |                                    |
-| [ For the lovely gift...      ]       | circuit speed [ 0.6 ] [===o===]         |                                    |
+| 12/160  (warning line, muted)         | [x] runes  [x] pulses  [x] pulse var.   | debug: phase 1 ...                 |
+| Sub-message      effect [Fade v]      | circuit speed [ 0.6 ] [===o===]         |                                    |
+| [ For the lovely gift...      ]       |                                         |                                    |
 | [                             ]       |                                         |                                    |
-| Random seed [die] [ 48213 ]           |                                         |                                    |
+| 34/400                                |                                         |                                    |
+| Random seed [die/lock] [ 48213 ]      |                                         |                                    |
 | [x] Loop    every [ 10 ] s            |                                         |                                    |
 +---------------------------------------+-----------------------------------------+------------------------------------+
 | TIMELINE                                                                                                             |
-| palette: [+Phase] [+Fade] [+Decode] [+Letters] [+Cubes rotate] [+Crawl] [+Blur] [+Sliding rows] [+Wave] [+Parallax shift] [+Light sweep] [+Tight spacing] [+Reveal sub-message]
-|                                                                                                                      |
-| +- phase ----- [ 2.0 ] s -+   +- phase ----- [ 1.5 ] s -+   +- phase ----- [ 3.0 ] s -+                              |
-| | [::Fade         cfg x] |   | [::Letters      cfg x] |   | [::Sliding rows cfg x] |                                 |
-| | [::Cubes rot.   cfg x] |   | [::Crawl        cfg x] |   |   (drop here)          |                                 |
-| |   (drop here)          |   | [::Blur &lt;*&gt;     cfg x] |   +------------------------+                                 |
-| +------------------------+   +-----------+------------+                                                              |
-|                                          |  selected                                                                 |
-|                          +---------------+------------------------------------------------+                          |
-|                          | BLUR settings                                                  |                          |
-|                          |  amount [ 2.4 ] [====o====] px     [x] start after message resolves |                     |
-|                          +----------------------------------------------------------------+                          |
+| palette: [+Phase] [+Letters] [+Cubes rotate] [+Crawl] [+Blur] [+Sliding rows] [+Wave (not yet functional)]           |
+|   [+Parallax shift (not yet functional)] [+Light sweep] [+Tight spacing] [+Reveal sub-message] [+Fade] [+Decode]      |
+| 4/16 tags, 3/6 phases   (one-per-kind chips disabled once placed)                                                     |
+| Message lane:                                                                                                         |
+| +- phase [ 4.0 ] s -------+  +- phase [ 1.0 ] s -+  +- phase [ 1.5 ] s ---------------+                              |
+| | [::Letters k3Xa9 cfg x] |  | [::Light sweep  ] |  | [::Tight spacing cfg x]        |                              |
+| | [::Sliding rows  cfg x] |  +-------------------+  | [::Reveal sub-message cfg x]   |                              |
+| +-------------------------+                          +--------------------------------+                              |
+| Sub-message lane:                                                                                                     |
+| +- phase [ 2.0 ] s -+   (same palette; drop on empty space = new phase)                                              |
+| | (drop here)       |                                                                                               |
+| +-------------------+                                                                                               |
+|                          selected chip -> config panel (below)                                                        |
 +----------------------------------------------------------------------------------------------------------------------+
 
 SETTINGS CLOSED (default)
@@ -83,7 +86,7 @@ SETTINGS CLOSED (default)
 .mk .drop{border:1px dashed #bbb;color:#999;text-align:center;padding:3px}
 .mk .ef.sel{position:relative}
 .mk .ef.sel::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:25px;background:#36c;margin-left:-1px}
-.mk .cfg{border:1px solid #36c;padding:8px;margin-top:0;width:560px}
+.mk .cnt{font-size:11px;color:#777}.mk .chip.dis{opacity:.4;border-style:dashed}.mk .cid{font-size:9px;color:#888;margin-left:4px}.mk .nf{font-size:9px;border:1px solid #c80;color:#c80;border-radius:6px;padding:0 4px;margin-left:4px}.mk .lane{font-weight:700;font-size:12px;color:#555;margin-top:8px}.mk .dbg{font-size:11px;color:#888}.mk textarea{font-size:10px;width:100%;box-sizing:border-box;height:36px}.mk .cfg{border:1px solid #36c;padding:8px;margin-top:0;width:560px}
 </style>
 <div class="mk"><div class="w">
 <h4>SETTINGS OPEN</h4>
@@ -93,9 +96,11 @@ SETTINGS CLOSED (default)
 <div class="cols">
 <div><span class="t">TEXT</span>
 Message<span class="ta">Thank you, Sam!</span>
+<span class="cnt">12/160</span><span class="cnt">warning: some emoji may not render as a single cube</span>
 <span>Sub-message &nbsp; effect <span class="in">Fade &#9662;</span></span>
 <span class="ta">For the lovely gift...</span>
-<span>Random seed <span class="b">&#127922;</span> <span class="in">48213</span></span>
+<span class="cnt">34/400</span>
+<span>Random seed <span class="b">&#127922;&#128274;</span> <span class="in">48213</span></span>
 <span><input type="checkbox" checked disabled> Loop &nbsp; every <span class="in">10</span> s</span></div>
 <div><span class="t">BACKGROUND</span>
 <span>theme <input type="radio" checked disabled>magitech <input type="radio" disabled>pcb <input type="radio" disabled>veins <input type="radio" disabled>wood</span>
@@ -106,22 +111,27 @@ Message<span class="ta">Thank you, Sam!</span>
 <div><span class="t">SHARE</span>
 <span>Link label <span class="in">Thank you card</span></span>
 <span class="split"><span class="b">Copy link</span><span class="b">&#9662;</span></span>
-<span><span class="b">Copy settings JSON</span></span></div>
+<span><span class="b">Copy settings JSON</span></span>
+<span class="dbg">debug: phase 1/3 t=0.8s</span>
+<span class="cnt">clipboard unavailable:</span><textarea readonly>&lt;a href="https://example.com/v2#..."&gt;Thank you card&lt;/a&gt;</textarea></div>
 </div>
 <div class="tl"><span class="t">TIMELINE</span>
-<div>palette: <span class="chip">+ Phase</span><span class="chip">+ Fade</span><span class="chip">+ Decode</span><span class="chip">+ Letters</span><span class="chip">+ Cubes rotate</span><span class="chip">+ Crawl</span><span class="chip">+ Blur</span><span class="chip">+ Sliding rows</span><span class="chip">+ Wave</span><span class="chip">+ Parallax shift</span><span class="chip">+ Light sweep</span><span class="chip">+ Tight spacing</span><span class="chip">+ Reveal sub-message</span></div>
+<div>palette: <span class="chip">+ Phase</span><span class="chip">+ Letters</span><span class="chip">+ Cubes rotate</span><span class="chip">+ Crawl</span><span class="chip">+ Blur</span><span class="chip dis">+ Sliding rows</span><span class="chip">+ Wave<span class="nf">not yet functional</span></span><span class="chip">+ Parallax shift<span class="nf">not yet functional</span></span><span class="chip dis">+ Light sweep</span><span class="chip dis">+ Tight spacing</span><span class="chip dis">+ Reveal sub-message</span><span class="chip">+ Fade</span><span class="chip">+ Decode</span></div>
+<div class="cnt">4/16 tags, 3/6 phases</div>
+<div class="lane">Message lane</div>
 <div class="ph">
-<fieldset><legend>phase <span class="in">2.0</span> s</legend>
-<div class="ef"><span>&#10303; Fade</span><span>&#9881; &#10005;</span></div>
-<div class="ef"><span>&#10303; Cubes rotate</span><span>&#9881; &#10005;</span></div></fieldset>
+<fieldset><legend>phase <span class="in">4.0</span> s</legend>
+<div class="ef"><span>&#10303; Letters<span class="cid">k3Xa9</span></span><span>&#9881; &#10005;</span></div>
+<div class="ef sel"><span>&#10303; Sliding rows<span class="cid">Qw2_z</span></span><span>&#9881; &#10005;</span></div></fieldset>
+<fieldset><legend>phase <span class="in">1.0</span> s</legend>
+<div class="ef"><span>&#10303; Light sweep<span class="cid">p8Lm-</span></span><span>&#9881; &#10005;</span></div></fieldset>
 <fieldset><legend>phase <span class="in">1.5</span> s</legend>
-<div class="ef"><span>&#10303; Letters</span><span>&#9881; &#10005;</span></div>
-<div class="ef"><span>&#10303; Crawl</span><span>&#9881; &#10005;</span></div>
-<div class="ef sel"><span>&#10303; Blur</span><span>&#9881; &#10005;</span></div></fieldset>
-<fieldset><legend>phase <span class="in">3.0</span> s</legend>
-<div class="ef"><span>&#10303; Sliding rows</span><span>&#9881; &#10005;</span></div></fieldset>
+<div class="ef"><span>&#10303; Tight spacing<span class="cid">Zt4Rb</span></span><span>&#9881; &#10005;</span></div>
+<div class="ef"><span>&#10303; Reveal sub-message<span class="cid">a1Ve_</span></span><span>&#9881; &#10005;</span></div></fieldset>
 </div>
-<div class="cfg" style="margin-left:140px;display:flex;flex-direction:column;gap:8px"><span class="t">Blur settings</span><div style="display:flex;flex-direction:column;gap:3px"><span class="t" style="font-weight:600;color:#666;font-size:11px">amount</span><span style="display:flex;align-items:center;gap:6px"><span class="in">2.4</span><span>px</span><span class="sl"><i></i></span></span></div><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" checked disabled style="margin:0">start after message resolves</label></div>
+<div class="lane">Sub-message lane</div>
+<div class="ph"><fieldset><legend>phase <span class="in">2.0</span> s</legend><div class="drop">(drop here)</div></fieldset></div>
+<div class="cfg" style="margin-left:140px;display:flex;flex-direction:column;gap:8px"><span class="t">Sliding rows settings</span><div style="display:flex;flex-direction:column;gap:3px"><span class="t" style="font-weight:600;color:#666;font-size:11px">Gap chance</span><span style="display:flex;align-items:center;gap:6px"><span class="in">0.05</span><span class="sl"><i></i></span></span></div></div>
 </div>
 </div>
 <h4>SETTINGS CLOSED (default)</h4>
@@ -138,15 +148,20 @@ Message<span class="ta">Thank you, Sam!</span>
 <fieldset><legend>Decode settings</legend><div class="none">No options decided yet</div></fieldset>
 <fieldset><legend>Letters settings</legend><div class="none">No options decided yet</div></fieldset>
 <fieldset><legend>Cubes rotate settings</legend><fieldset class="grp"><legend class="lb">Glyph placement</legend><label class="o"><input type="radio" name="gp" checked disabled>on faces</label><label class="o"><input type="radio" name="gp" disabled>inside cube</label></fieldset></fieldset>
-<fieldset><legend>Crawl settings</legend><div class="f"><span class="lb">crawl factor</span><span class="in">1.5</span></div><label class="o"><input type="checkbox" checked disabled>start after message resolves</label></fieldset>
-<fieldset><legend>Blur settings</legend><div class="f"><span class="lb">amount</span><div class="row"><span class="in">2.4</span><span>px</span><span class="sl"><i></i></span></div></div><label class="o"><input type="checkbox" checked disabled>start after message resolves</label></fieldset>
-<fieldset><legend>Sliding rows settings</legend><div class="g2"><div class="f"><span class="lb">Rows</span><span class="in">3</span></div><div class="f"><span class="lb">Columns</span><span class="in">4</span></div><div class="f"><span class="lb">Total time</span><span class="in">3</span></div><div class="f"><span class="lb">Number of shifts</span><span class="in">5</span></div><div class="f"><span class="lb">Gap chance</span><span class="in">2</span></div></div></fieldset>
+<fieldset><legend>Crawl settings</legend><div class="f"><span class="lb">crawl factor</span><span class="in">1.5</span></div></fieldset>
+<fieldset><legend>Blur settings</legend><div class="f"><span class="lb">amount</span><div class="row"><span class="in">2.4</span><span>px</span><span class="sl"><i></i></span></div></div></fieldset>
+<fieldset><legend>Sliding rows settings</legend><div class="g2"><div class="f"><span class="lb">Rows</span><span class="in">3</span></div><div class="f"><span class="lb">Columns</span><span class="in">4</span></div><div class="f"><span class="lb">Number of shifts</span><span class="in">5</span></div><div class="f"><span class="lb">Gap chance</span><span class="in">0.05</span></div></div></fieldset>
 <fieldset><legend>Wave settings</legend><fieldset class="grp"><legend class="lb">Affects</legend><label class="o"><input type="radio" name="wa" checked disabled>droplet ripple</label><label class="o"><input type="radio" name="wa" disabled>dice turning</label><label class="o"><input type="checkbox" checked disabled>blur/unblur wave</label></fieldset><fieldset class="grp"><legend class="lb">Direction</legend><label class="o"><input type="radio" name="wd" checked disabled>inward toward point</label><label class="o"><input type="radio" name="wd" disabled>outward from point</label></fieldset><fieldset class="grp"><legend class="lb">Origin</legend><div class="lb" style="font-weight:400">center by default</div><div class="g2"><div class="f"><span class="lb">x</span><span class="in">0</span></div><div class="f"><span class="lb">y</span><span class="in">0</span></div></div></fieldset><fieldset class="grp"><legend class="lb">Motion</legend><div class="f"><span class="lb">speed</span><div class="row"><span class="in">1</span><span class="sl"><i></i></span></div></div><div class="f"><span class="lb">falloff</span><div class="row"><span class="in">1</span><span class="sl"><i></i></span></div></div></fieldset></fieldset>
-<fieldset><legend>Parallax shift settings</legend><div class="none">No options decided yet</div></fieldset>
+<fieldset><legend>Parallax shift settings</legend><div class="f"><span class="lb">Amplitude (0-1)</span><div class="row"><span class="in">0.5</span><span class="sl"><i></i></span></div></div></fieldset>
 <fieldset><legend>Light sweep settings</legend><div class="none">No options decided yet</div></fieldset>
 <fieldset><legend>Tight spacing settings</legend><div class="none">No options decided yet</div></fieldset>
 <fieldset><legend>Reveal sub-message settings</legend><div class="none">No options decided yet</div></fieldset>
 </div>
+
+<h2>Version</h2>
+<ul>
+<li>Breaking new version on a separate v2 page; no backward compatibility with old share links, no migration.</li>
+</ul>
 
 <h2>Rejected</h2>
 <ul>
@@ -162,7 +177,7 @@ Message<span class="ta">Thank you, Sam!</span>
 <li>Settings button (gear): on the same row as Replay, at the far right end, somewhat grayed out; Replay stays centered. Settings (including Message and Sub-message) are hidden until it is pressed.</li>
 <li>Settings open as columns, all sections visible, unequal widths, below the card. Desktop wide is primary; columns stack in narrow/responsive view (responsive comes later).</li>
 <li>Settings columns: TEXT, BACKGROUND, SHARE. A full-width TIMELINE row spans all columns below them.</li>
-<li>TEXT column: Message, Sub-message (with its effect selector), Random seed, Loop.</li>
+<li>TEXT column: Message, Sub-message (with its effect selector), Random seed, Loop. Character counters ("12/160", "34/400") and message/emoji warnings render under the Message and Sub-message boxes.</li>
 <li>BACKGROUND column: theme, palette, colors, runes, pulses, circuit speed.</li>
 <li>SHARE column: see Share.</li>
 </ul>
@@ -185,12 +200,25 @@ Message<span class="ta">Thank you, Sam!</span>
 <li>Parallax shift is also a timeline effect (backlog item from earlier conversation; radial-wave from that backlog is the Wave effect above).</li>
 <li>Light sweep, Tight spacing and Reveal sub-message are also timeline effects (palette chips).</li>
 <li>Each chip's expanded options are shown in the Chip config panels section.</li>
-<li>Existing caps stay: 16 effects, 6 phases.</li>
+<li>Caps: 16 tags including phases, 6 phases. Counters "n/16 tags, n/6 phases" under the palette; chips disabled at the cap.</li>
+<li>Two lanes, "Message" and "Sub-message", each its own row of phase boxes; same palette in both.</li>
+<li>Palette: + Phase, Letters, Cubes rotate, Crawl, Blur, Sliding rows, Wave, Parallax shift, Light sweep, Tight spacing, Reveal sub-message, Fade, Decode. Sub-message effect select (Off / Fade / Decode) stays in the TEXT column.</li>
+<li>Sliding rows: no Total time (phase duration owns time). Crawl and Blur: no "start after message resolves" checkbox (the phase the chip sits in decides start).</li>
+<li>Default Message lane: phase 4s Letters + Sliding rows; phase 1s Light sweep; phase 1.5s Tight spacing + Reveal sub-message.</li>
+<li>Phases reorder by drag; dropping an effect on empty space creates a new phase.</li>
+<li>One per kind: Sliding rows, Light sweep, Tight spacing, Reveal sub-message chips disabled once placed; Letters can repeat.</li>
+<li>Empty timeline allowed (card shows its message).</li>
+<li>Chips have a stable 5-char base64url-style id (e.g. "k3Xa9"), shown small on the chip. JSON serialization: chip order and contents matter.</li>
+<li>Wave and Parallax shift marked "not yet functional" (badge). Parallax shift config: Amplitude knob 0-1 (number first, then slider).</li>
+<li>Dropped: motion JSON import/export, Add-step select, lanes scrub bar, Play/Pause.</li>
+<li>Sliding rows Gap chance range 0-0.2. Name is "Cubes rotate" everywhere.</li>
 <li>Cubes rotate config has a glyph placement option: on faces / inside cube (replaces the "Link letter and cube rotation" toggle).</li>
 </ul>
 
 <h2>Seed and Loop</h2>
 <ul>
+<li>Master seed also drives the circuit layout; locked = replay does not change the seed; share link stores only the master seed; text seeds go.</li>
+<li>Loop uses new top-level config keys (not under ln.); default gap 10 s.</li>
 <li>One master Random seed (circuit seed retired as a separate control), shown in the TEXT column.</li>
 <li>Regenerate button; die/lock toggle: die = new random seed each time, lock = same seed each time; hover text explains the current mode.</li>
 <li>Each effect derives its own seed from the master seed deterministically (by effect kind + chip id), so reordering effects does not change any effect's result.</li>
@@ -200,11 +228,20 @@ Message<span class="ta">Thank you, Sam!</span>
 <h2>Share</h2>
 <ul>
 <li>Split button: primary action copies an HTML link; the side arrow offers other copy modes (plain URL).</li>
-<li>Link label is a text box, default "Thank you card".</li>
+<li>Link label is a text box, default "Thank you card"; part of share config (persisted, round-trips).</li>
+<li>Copy link copies straight to clipboard; no input field. If clipboard is unavailable, a small compact textarea appears with all content auto-selected.</li>
+<li>Debug readout in SHARE column, small, below the buttons.</li>
 <li>"Copy settings JSON" stays permanently as a test feature.</li>
 <li>URL budget is 8,000 characters; the 2,000-character warning is removed.</li>
 <li>Add a test that serializes a large reasonable config and checks length against 8,000. If it fails, add a translation layer: abbreviated 1-2 letter property names on the wire, expanded to full semantic names at ingest; code itself never abbreviates. Do not build the abbreviations unless the test fails.</li>
 <li>Fix the bug where a sub-message made of long-grapheme emoji (e.g. ZWJ sequences) produces a share link that decodes with no config applied.</li>
+</ul>
+
+<h2>Behavior and housekeeping</h2>
+<ul>
+<li>Gear toggles Settings; keyboard "c" toggles, Esc closes; old close-X goes.</li>
+<li>Recipient view hides gear and Settings; Replay stays.</li>
+<li>Delete dock-summary.js and dock-state.js (no accordions remain).</li>
 </ul>
 
 <h2>Separate work (raised, not part of layout)</h2>
