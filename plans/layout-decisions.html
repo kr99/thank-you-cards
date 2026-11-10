@@ -121,8 +121,7 @@ Message<span class="ta">Thank you, Sam!</span>
 <fieldset><legend>phase <span class="in">3.0</span> s</legend>
 <div class="ef"><span>&#10303; Sliding rows</span><span>&#9881; &#10005;</span></div></fieldset>
 </div>
-<div class="cfg" style="margin-left:140px"><span class="t">Blur settings</span><br>
-amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <input type="checkbox" checked disabled> start after message resolves</div>
+<div class="cfg" style="margin-left:140px;display:flex;flex-direction:column;gap:8px"><span class="t">Blur settings</span><div style="display:flex;flex-direction:column;gap:3px"><span class="t" style="font-weight:600;color:#666;font-size:11px">amount</span><span style="display:flex;align-items:center;gap:6px"><span class="in">2.4</span><span>px</span><span class="sl"><i></i></span></span></div><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" checked disabled style="margin:0">start after message resolves</label></div>
 </div>
 </div>
 <h4>SETTINGS CLOSED (default)</h4>
@@ -133,20 +132,20 @@ amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <in
 </div></div>
 
 <h2>Chip config panels</h2>
-<style>.cp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;font:13px system-ui,sans-serif}.cp fieldset{border:1px solid #36c;padding:8px;margin:0;display:flex;flex-direction:column;gap:6px}.cp .in{display:inline-block;border:1px solid #aaa;background:#fff;padding:2px 6px;min-width:40px;box-sizing:border-box}.cp .sl{display:inline-block;width:110px;height:4px;background:#bbb;border-radius:2px;position:relative;vertical-align:middle}.cp .sl i{position:absolute;left:50%;top:-4px;width:12px;height:12px;border-radius:50%;background:#666}.cp .p:only-child{color:#777}</style>
+<style>.cp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start;font:13px system-ui,sans-serif}.cp>fieldset{border:1px solid #36c;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}.cp>fieldset>legend{font-weight:700;padding:0 4px}.cp .in{display:inline-block;border:1px solid #aaa;background:#fff;padding:2px 6px;min-width:40px;box-sizing:border-box}.cp .sl{flex:1;min-width:40px;height:4px;background:#bbb;border-radius:2px;position:relative}.cp .sl i{position:absolute;left:50%;top:-4px;width:12px;height:12px;border-radius:50%;background:#666}.cp .none{color:#777}.cp .f{display:flex;flex-direction:column;gap:3px}.cp .lb,.cp legend.lb{font-size:11px;font-weight:600;color:#666}.cp .row{display:flex;align-items:center;gap:6px}.cp .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.cp .g2 .in{width:100%}.cp .grp{border:0;border-top:1px solid #ddd;margin:0;padding:8px 0 0;display:flex;flex-direction:column;gap:6px;min-width:0}.cp .grp legend{padding:0 4px 0 0}.cp label.o{display:flex;align-items:center;gap:6px}.cp label.o input{margin:0}</style>
 <div class="cp">
-<fieldset><legend>Fade settings</legend><div class="p">No options decided yet</div></fieldset>
-<fieldset><legend>Decode settings</legend><div class="p">No options decided yet</div></fieldset>
-<fieldset><legend>Letters settings</legend><div class="p">No options decided yet</div></fieldset>
-<fieldset><legend>Cubes rotate settings</legend><div class="p">Glyph placement <input type="radio" checked disabled>on faces <input type="radio" disabled>inside cube</div></fieldset>
-<fieldset><legend>Crawl settings</legend><div class="p">crawl factor <span class="in">1.5</span></div><div class="p"><input type="checkbox" checked disabled> start after message resolves</div></fieldset>
-<fieldset><legend>Blur settings</legend><div class="p">amount <span class="in">2.4</span> <span class="sl"><i></i></span></div> px<div class="p"><input type="checkbox" checked disabled> start after message resolves</div></fieldset>
-<fieldset><legend>Sliding rows settings</legend><div class="p">Rows <span class="in">3</span></div><div class="p">Columns <span class="in">4</span></div><div class="p">total time <span class="in">3</span></div><div class="p">number of shifts <span class="in">5</span></div><div class="p">gap chance <span class="in">2</span></div></fieldset>
-<fieldset><legend>Wave settings</legend><div class="p">affects <input type="radio" checked disabled>droplet ripple <input type="radio" disabled>dice turning</div><div class="p"><input type="checkbox" checked disabled> blur/unblur wave</div><div class="p">direction <input type="radio" checked disabled>inward toward point <input type="radio" disabled>outward from point</div><div class="p">origin point (center by default) x <span class="in">0</span> y <span class="in">0</span></div><div class="p">speed <span class="in">1</span> <span class="sl"><i></i></span></div><div class="p">falloff <span class="in">1</span> <span class="sl"><i></i></span></div></fieldset>
-<fieldset><legend>Parallax shift settings</legend><div class="p">No options decided yet</div></fieldset>
-<fieldset><legend>Light sweep settings</legend><div class="p">No options decided yet</div></fieldset>
-<fieldset><legend>Tight spacing settings</legend><div class="p">No options decided yet</div></fieldset>
-<fieldset><legend>Reveal sub-message settings</legend><div class="p">No options decided yet</div></fieldset>
+<fieldset><legend>Fade settings</legend><div class="none">No options decided yet</div></fieldset>
+<fieldset><legend>Decode settings</legend><div class="none">No options decided yet</div></fieldset>
+<fieldset><legend>Letters settings</legend><div class="none">No options decided yet</div></fieldset>
+<fieldset><legend>Cubes rotate settings</legend><fieldset class="grp"><legend class="lb">Glyph placement</legend><label class="o"><input type="radio" name="gp" checked disabled>on faces</label><label class="o"><input type="radio" name="gp" disabled>inside cube</label></fieldset></fieldset>
+<fieldset><legend>Crawl settings</legend><div class="f"><span class="lb">crawl factor</span><span class="in">1.5</span></div><label class="o"><input type="checkbox" checked disabled>start after message resolves</label></fieldset>
+<fieldset><legend>Blur settings</legend><div class="f"><span class="lb">amount</span><div class="row"><span class="in">2.4</span><span>px</span><span class="sl"><i></i></span></div></div><label class="o"><input type="checkbox" checked disabled>start after message resolves</label></fieldset>
+<fieldset><legend>Sliding rows settings</legend><div class="g2"><div class="f"><span class="lb">Rows</span><span class="in">3</span></div><div class="f"><span class="lb">Columns</span><span class="in">4</span></div><div class="f"><span class="lb">Total time</span><span class="in">3</span></div><div class="f"><span class="lb">Number of shifts</span><span class="in">5</span></div><div class="f"><span class="lb">Gap chance</span><span class="in">2</span></div></div></fieldset>
+<fieldset><legend>Wave settings</legend><fieldset class="grp"><legend class="lb">Affects</legend><label class="o"><input type="radio" name="wa" checked disabled>droplet ripple</label><label class="o"><input type="radio" name="wa" disabled>dice turning</label><label class="o"><input type="checkbox" checked disabled>blur/unblur wave</label></fieldset><fieldset class="grp"><legend class="lb">Direction</legend><label class="o"><input type="radio" name="wd" checked disabled>inward toward point</label><label class="o"><input type="radio" name="wd" disabled>outward from point</label></fieldset><fieldset class="grp"><legend class="lb">Origin</legend><div class="lb" style="font-weight:400">center by default</div><div class="g2"><div class="f"><span class="lb">x</span><span class="in">0</span></div><div class="f"><span class="lb">y</span><span class="in">0</span></div></div></fieldset><fieldset class="grp"><legend class="lb">Motion</legend><div class="f"><span class="lb">speed</span><div class="row"><span class="in">1</span><span class="sl"><i></i></span></div></div><div class="f"><span class="lb">falloff</span><div class="row"><span class="in">1</span><span class="sl"><i></i></span></div></div></fieldset></fieldset>
+<fieldset><legend>Parallax shift settings</legend><div class="none">No options decided yet</div></fieldset>
+<fieldset><legend>Light sweep settings</legend><div class="none">No options decided yet</div></fieldset>
+<fieldset><legend>Tight spacing settings</legend><div class="none">No options decided yet</div></fieldset>
+<fieldset><legend>Reveal sub-message settings</legend><div class="none">No options decided yet</div></fieldset>
 </div>
 
 <h2>Rejected</h2>
