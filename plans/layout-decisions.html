@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Layout decisions</title>
+<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;line-height:1.5}h2{margin-top:1.5em;border-bottom:1px solid #ccc}</style>
+</head>
+<body>
+<h1>Layout decisions</h1>
+<p>2026-11-10</p>
+
+<h2>Rejected</h2>
+<ul>
+<li>Bottom dock rejected.</li>
+<li>Layouts 1-5 (and 0) rejected; all were seen and none matched the request.</li>
+<li>Layout switcher is temporary, only for picking a winner; delete the others once a winner exists.</li>
+</ul>
+
+<h2>Page structure</h2>
+<ul>
+<li>Card is on top and is the main part of the layout. Nothing above it, nothing beside it. Everything else is below.</li>
+<li>Replay: below the card, centered, in its own panel with nothing else, always visible, not part of Settings.</li>
+<li>Settings button: far bottom right, somewhat grayed out. Settings (including Message and Sub-message) are hidden until it is pressed.</li>
+<li>Settings open as columns, all sections visible, unequal widths, below the card. Desktop wide is primary; columns stack in narrow/responsive view (responsive comes later).</li>
+<li>Settings columns: TEXT, BACKGROUND, SHARE. A full-width TIMELINE row spans all columns below them.</li>
+<li>TEXT column: Message, Sub-message (with its effect selector), Random seed, Loop.</li>
+<li>BACKGROUND column: theme, palette, colors, runes, pulses, circuit speed.</li>
+<li>SHARE column: see Share.</li>
+</ul>
+
+<h2>Inputs</h2>
+<ul>
+<li>Every slider has an integer/number entry box to its left (number first, slider second); both are usable and locked together. Number boxes accept decimals where the setting needs them.</li>
+</ul>
+
+<h2>Timeline</h2>
+<ul>
+<li>Phases are boxes shown side by side in a two-dimensional drag-and-drop area (wraps), no phase numbers.</li>
+<li>Phase split concept dropped; the palette item is "+ Phase".</li>
+<li>Effects are dragged in from a palette; items are reordered by drag and drop. No up/down buttons.</li>
+<li>Each effect item has its config button and remove button grouped to its right.</li>
+<li>Each phase box shows its duration on its top border, always visible.</li>
+<li>Config opens in a panel below the timeline, with a visual indicator linking it to the selected chip.</li>
+<li>Cubes rotate, Crawl, Blur and Sliding rows are timeline effects; their knobs live in their config panel.</li>
+<li>Existing caps stay: 16 effects, 6 phases.</li>
+<li>Cubes rotate config has a glyph placement option: on faces / inside cube (replaces the "Link letter and cube rotation" toggle).</li>
+</ul>
+
+<h2>Seed and Loop</h2>
+<ul>
+<li>One master Random seed (circuit seed retired as a separate control), shown in the TEXT column.</li>
+<li>Regenerate button; die/lock toggle: die = new random seed each time, lock = same seed each time; hover text explains the current mode.</li>
+<li>Each effect derives its own seed from the master seed deterministically (by effect kind + chip id), so reordering effects does not change any effect's result.</li>
+<li>Loop checkbox repeats the whole replay. When checked, an "every N s" number field appears (default 10). N is the gap after the replay completes, during which the final message stays visible. Loop does not change the seed.</li>
+</ul>
+
+<h2>Share</h2>
+<ul>
+<li>Split button: primary action copies an HTML link; the side arrow offers other copy modes (plain URL).</li>
+<li>Link label is a text box, default "Thank you card".</li>
+<li>"Copy settings JSON" stays permanently as a test feature.</li>
+<li>URL budget is 8,000 characters; the 2,000-character warning is removed.</li>
+<li>Add a test that serializes a large reasonable config and checks length against 8,000. If it fails, add a translation layer: abbreviated 1-2 letter property names on the wire, expanded to full semantic names at ingest; code itself never abbreviates. Do not build the abbreviations unless the test fails.</li>
+<li>Fix the bug where a sub-message made of long-grapheme emoji (e.g. ZWJ sequences) produces a share link that decodes with no config applied.</li>
+</ul>
+
+<h2>Separate work (raised, not part of layout)</h2>
+<ul>
+<li>Cube rotation bug: cubes rotate partially, jitter, then rotate backwards instead of landing on a new face.</li>
+<li>Cubes: different glyphs on different faces while rotating; in the inside-cube mode, one glyph centered in the cube with refraction and slight haze.</li>
+</ul>
+</body>
+</html>
