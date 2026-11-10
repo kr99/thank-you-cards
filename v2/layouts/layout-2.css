@@ -1,2 +1,49 @@
-/* layout-2.css -- STUB. Slot for layout 2; see plans/layouts/README.md (swap contract) and plans/layout-variants-plan.md. */
-@layer layout {}
+/* layout-2.css -- "Margin Notes": slim breathing settings spine on the left, essentials as the caption under the card.
+   Design: plans/layouts/design-2.md. Contract: plans/layouts/README.md */
+@layer layout {
+  :root {
+    --app-max: 1600px; --settings-w: 380px; --spine-w: 15rem; --caption-max: 960px;
+    --accent: #f2b766; --accent-ink: #2a1a04;
+    --card-max-h: clamp(160px, 45dvh, 420px);
+  }
+  .app { grid-template-areas: "switch" "card" "essentials" "settings"; }
+  .layout-switch { grid-area: switch; } .card-area { grid-area: card; } .essentials { grid-area: essentials; } .settings { grid-area: settings; }
+
+  .essentials { container: caption / inline-size; }
+  .essentials-row {
+    display: grid; align-items: stretch; gap: 10px;
+    grid-template-columns: 1fr; grid-template-areas: "msg" "msg2" "replay";
+    & .msg:not(.small) { grid-area: msg; }
+    & .msg.small { grid-area: msg2; }
+    & #replay { grid-area: replay; min-inline-size: 7rem; font: 600 15px var(--display); letter-spacing: .12em; }
+  }
+  @container caption (width >= 560px) {
+    .essentials-row { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; grid-template-areas: "msg msg2 replay"; }
+  }
+  #replay:focus-visible, .layout-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .settings-sidebar {
+    & .acc-sum { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    &:has(details[open]) details:not([open]) .acc-sum { display: none; }
+    & details[open] { border-inline-start: 3px solid var(--accent); padding-inline-start: 10px; }
+  }
+
+  @media (min-width: 900px) {
+    :root { --card-max-h: clamp(220px, 100dvh - 2 * var(--pad) - 300px, 78dvh); }
+    .app {
+      grid-template-columns: var(--spine-w) minmax(0, 1fr);
+      grid-template-areas: "settings switch" "settings card" "settings essentials";
+      grid-template-rows: auto auto 1fr; align-items: start; column-gap: calc(var(--gap) * 1.5);
+      transition: grid-template-columns .22s ease;
+    }
+    .app:has(.settings-sidebar details[open]) { --spine-w: var(--settings-w); }
+    .settings { position: sticky; top: var(--pad); align-self: start; }
+    .settings-sidebar { --settings-max-h: calc(100dvh - 2 * var(--pad) - 48px); }
+    .layout-switch { justify-self: end; }
+    body.clean { --card-max-h: clamp(240px, 100dvh - 2 * var(--pad) - 260px, 82dvh); }
+    body.clean .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "switch" "card" "essentials"; }
+    body.clean .essentials { inline-size: min(100%, var(--caption-max)); margin-inline: auto; }
+    body.locked .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "card"; grid-template-rows: auto; align-content: center; min-block-size: calc(100dvh - 2 * var(--pad)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .app { transition: none; } }
+}
