@@ -1,0 +1,24 @@
+/* layout-gear.css -- functional layout from plans/layout-decisions.html. Card on top, Replay centered, faint gear far right, settings as columns + full-width timeline. */
+@layer layout {
+  :root { --app-max: 1300px; }
+  .replay-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .replay-row #replay { grid-column: 2; background: none; border: 0; color: var(--fg); font: 600 15px var(--body); cursor: pointer; min-height: 40px; }
+  .replay-row .gear { grid-column: 3; grid-row: 1; justify-self: end; opacity: .35; background: none; border: 0; color: var(--fg); font-size: 22px; min-width: 40px; min-height: 40px; cursor: pointer; }
+  .replay-row .gear:hover, .replay-row .gear:focus-visible { opacity: 1; }
+  #cleanbar { display: contents; position: static; }
+  #cleanbar #replayfloat { display: none; }
+  body.clean #settings-close, body:not(.clean) #cleanbar #showctl, body.locked #settings-close { display: none; }
+  .settings-head, .settings-sidebar { display: none; }
+  .columns { display: grid; grid-template-columns: 1fr 1.25fr .85fr; gap: var(--gap); }
+  .col, .timeline { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--pad); display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .timeline { margin-top: var(--gap); }
+  .col h2, .timeline h2 { font: 600 12px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .timeline h3 { font: 600 12px var(--display); color: var(--muted); margin: 8px 0 0; }
+  .palette { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border-radius: 12px; padding: 2px 10px; min-height: 28px; }
+  .chip:disabled { opacity: .5; border-style: dashed; cursor: not-allowed; }
+  .nf { font-size: 10px; color: #ffcf8a; }
+  [data-needs-logic]:not(.chip):not([hidden]) { outline: 1px dashed #ffcf8a55; outline-offset: 2px; }
+  body.clean .settings { display: none; }
+  @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+}

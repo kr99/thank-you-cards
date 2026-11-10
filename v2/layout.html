@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thank You Card (gear layout)</title>
+<!-- Functional layout per plans/layout-decisions.html. Markup + CSS only; behavior stays in app.js and logic modules. Report: plans/layout-impl-report.md -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="layouts/base.css">
+<link rel="stylesheet" href="layouts/layout-gear.css">
+</head>
+<body>
+<div class="app">
+  <main class="card-area">
+    <div id="stage" role="img" aria-label="Glass cubes spelling the message"><canvas id="gl"></canvas><div id="sec" hidden></div></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <div class="replay-row">
+    <button type="button" id="replay" class="primary">&#9654; Replay</button>
+    <div id="cleanbar"><button type="button" id="replayfloat" aria-label="Replay">Replay</button><button type="button" id="showctl" class="gear" aria-label="Show settings">&#9881;</button></div>
+    <button type="button" id="settings-close" class="gear" aria-label="Hide settings">&#9881;</button>
+  </div>
+  <div class="settings" id="controls" role="region" aria-label="Settings">
+  <form class="ctrl" id="ctrl" autocomplete="off">
+    <div class="columns">
+      <section class="col" aria-labelledby="h-text">
+        <h2 id="h-text">Text</h2>
+        <label class="lbl" for="msg">Message</label>
+        <textarea id="msg" rows="3" maxlength="260" spellcheck="false" autocapitalize="off">YOUR MESSAGE HERE</textarea>
+        <p class="cnt" id="msgcnt" aria-live="polite"></p>
+        <p class="warn" id="msgnote" hidden></p>
+        <p class="warn" id="emonote" hidden></p>
+        <label class="lbl" for="msg2">Sub-message</label>
+        <textarea id="msg2" rows="2" maxlength="1200" spellcheck="false" autocapitalize="off"></textarea>
+        <p class="cnt" id="msg2cnt" aria-live="polite"></p>
+        <select id="mode2" hidden data-needs-logic="submsg-lane"><option value="off" selected>Off</option><option value="fade">Fade</option><option value="decode">Decode</option></select>
+        <div class="row" data-needs-logic="master-seed">
+          <label class="lbl" for="cseed">Random seed (circuit seed for now)</label>
+          <input type="text" id="cseed" value="7" inputmode="numeric" autocomplete="off" spellcheck="false">
+          <button type="button" id="reseed" aria-label="New random seed">&#127922;</button>
+          <button type="button" disabled data-needs-logic="seed-lock" aria-label="Lock seed">&#128274;</button>
+        </div>
+        <div class="row" data-needs-logic="loop-config">
+          <label class="chk"><input type="checkbox" disabled> Loop</label>
+          <label class="chk">every <input type="number" value="10" min="0" disabled> s</label>
+        </div>
+      </section>
+      <section class="col" aria-labelledby="h-bg">
+        <h2 id="h-bg">Background</h2>
+        <div class="seg" role="radiogroup" aria-label="Theme">
+          <label id="bgopt-magitech"><input type="radio" name="bg" id="bg-magitech" value="magitech"><span>Magitech</span></label>
+          <label><input type="radio" name="bg" id="bg-pcb" value="pcb" checked><span>PCB</span></label>
+          <label><input type="radio" name="bg" id="bg-veins" value="veins"><span>Veins</span></label>
+          <label><input type="radio" name="bg" id="bg-wood" value="wood"><span>Wood</span></label>
+        </div>
+        <div id="palwrap" hidden>
+          <label class="lbl" for="pal">Palette</label>
+          <select id="pal"></select>
+          <span class="lbl">Colors</span>
+          <input type="color" id="pc-a" aria-label="Line color"><input type="color" id="pc-b" aria-label="Glow color"><input type="color" id="pc-v" aria-label="Accent color"><button type="button" id="pc-reset">Reset</button>
+        </div>
+        <button type="button" class="sw" id="t-runes" role="switch" aria-checked="true"><span class="dot"></span>Runes</button>
+        <button type="button" class="sw" id="t-cpulse" role="switch" aria-checked="true"><span class="dot"></span>Click and hover pulses</button>
+        <button type="button" class="sw" id="t-pvar" role="switch" aria-checked="true"><span class="dot"></span>Pulse variation</button>
+        <div><label class="lbl" for="spd">Circuit speed <output id="spd-o" for="spd"></output></label><input type="range" id="spd" min="0.05" max="2" step="0.05" value="0.6"></div>
+        <p class="note" id="ccnote" hidden></p>
+      </section>
+      <section class="col" aria-labelledby="h-share">
+        <h2 id="h-share">Share</h2>
+        <div class="row" data-needs-logic="share-label"><label class="lbl" for="linklabel">Link label</label><input type="text" id="linklabel" value="Thank you card" disabled></div>
+        <div class="row">
+          <button type="button" id="copyqlink" data-needs-logic="share-html-link">Copy share link</button>
+          <button type="button" id="copylink">Copy JSON settings</button>
+        </div>
+        <p id="linkout" hidden aria-live="polite" tabindex="0"></p>
+        <p class="warn" id="linkwarn" hidden></p>
+        <p class="note" id="linknote" hidden>Paste this JSON to Claude to build a new card with these settings preset.</p>
+        <p id="debug" hidden></p>
+      </section>
+    </div>
+    <section class="timeline" aria-labelledby="h-tl">
+      <h2 id="h-tl">Timeline</h2>
+      <div class="palette" aria-label="Effect palette">
+        <button type="button" class="chip" disabled data-needs-logic="palette-dnd">+ Phase</button>
+        <button type="button" class="chip" disabled data-needs-logic="palette-dnd">+ Letters</button>
+        <button type="button" class="chip" disabled data-needs-logic="effects-as-chips">+ Cubes rotate</button>
+        <button type="button" class="chip" disabled data-needs-logic="effects-as-chips">+ Crawl</button>
+        <button type="button" class="chip" disabled data-needs-logic="effects-as-chips">+ Blur</button>
+        <button type="button" class="chip" disabled data-needs-logic="wave-schedule">+ Wave <small class="nf">not yet functional</small></button>
+        <button type="button" class="chip" disabled data-needs-logic="parallax-schedule">+ Parallax shift <small class="nf">not yet functional</small></button>
+        <button type="button" class="chip" disabled data-needs-logic="submsg-lane">+ Fade</button>
+        <button type="button" class="chip" disabled data-needs-logic="submsg-lane">+ Decode</button>
+      </div>
+      <p class="cnt" data-needs-logic="tag-counters">n/16 tags, n/6 phases (not counted yet)</p>
+      <h3>Message</h3>
+      <div id="motionpicklist"></div>
+      <h3>Sub-message</h3>
+      <p class="note" data-needs-logic="two-lanes">Second lane not available yet.</p>
+      <div id="lanes-panel"></div>
+      <details class="interim" data-needs-logic="effects-as-chips"><summary>Cubes, Crawl, Blur (still global settings, not chips)</summary>
+        <button type="button" class="chain" id="t-link" aria-pressed="true" aria-label="Link letter and cube rotation" title="Link letter and cube rotation">Link</button>
+        <button type="button" class="sw" id="t-cubes" role="switch" aria-checked="false"><span class="dot"></span>Cubes rotate</button>
+        <button type="button" class="sw" id="t-crawl" role="switch" aria-checked="true"><span class="dot"></span>Crawl</button>
+        <label class="lbl" for="crawlK">Crawl factor</label><input type="number" id="crawlK" min="0.001" max="1" step="any" value="0.01" inputmode="decimal">
+        <button type="button" class="sw" id="t-blur" role="switch" aria-checked="true"><span class="dot"></span>Blur</button>
+        <label class="lbl" for="blurPx">Blur amount <output id="blurPx-o" for="blurPx"></output></label><input type="range" id="blurPx" min="0" max="6" step="0.1" value="1.5">
+      </details>
+    </section>
+    <span hidden data-needs-logic="dock-summaries"><i id="acc-sum-message"></i><i id="acc-sum-look"></i><i id="acc-sum-motion"></i><i id="acc-sum-share"></i></span>
+  </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="dock.js"></script>
+<script src="dock-summary.js"></script>
+<script src="dock-state.js"></script>
+<script src="config.js"></script>
+<script src="glyph-engine.js"></script>
+<script src="circuit-bg.js"></script>
+<script src="slide-lanes.js"></script>
+<script src="plan-lanes.js"></script>
+<script src="card-text.js"></script>
+<script src="card-fit.js"></script>
+<script src="text-layer.js"></script>
+<script src="bg-layer.js"></script>
+<script src="card-timing.js"></script>
+<script src="motion-phases.js"></script>
+<script src="motion-picklist.js"></script>
+<script src="phase-plan.js"></script>
+<script src="card-share.js"></script>
+<script src="card-values.js"></script>
+<script src="lanes4.js"></script>
+<script src="lanes-frame4.js"></script>
+<script src="slot-letters.js"></script>
+<script src="lanes-player.js"></script>
+<script src="lanes-panel.js"></script>
+<script src="app.js"></script>
+</body>
