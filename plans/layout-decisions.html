@@ -232,7 +232,7 @@ Message<span class="ta">Thank you, Sam!</span>
 <li>Copy link copies straight to clipboard; no input field. If clipboard is unavailable, a small compact textarea appears with all content auto-selected.</li>
 <li>Debug readout in SHARE column, small, below the buttons.</li>
 <li>"Copy settings JSON" stays permanently as a test feature.</li>
-<li>URL budget is 8,000 characters; the 2,000-character warning is removed.</li>
+<li>Link limit (config URL size limit) is 8,000 characters; the 2,000-character warning is removed.</li>
 <li>Add a test that serializes a large reasonable config and checks length against 8,000. If it fails, add a translation layer: abbreviated 1-2 letter property names on the wire, expanded to full semantic names at ingest; code itself never abbreviates. Do not build the abbreviations unless the test fails.</li>
 <li>Fix the bug where a sub-message made of long-grapheme emoji (e.g. ZWJ sequences) produces a share link that decodes with no config applied.</li>
 </ul>
