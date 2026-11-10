@@ -17,8 +17,7 @@
 |                        |                                                                    |                        |
 |                        +--------------------------------------------------------------------+                        |
 +----------------------------------------------------------------------------------------------------------------------+
-|                                                     [ &gt; Replay ]                                                     |
-|                                                                                                               (gear) |
+|                                                     [ &gt; Replay ] (gear)                                              |
 +---------------------------------------+-----------------------------------------+------------------------------------+
 | TEXT                                  | BACKGROUND                              | SHARE                              |
 | Message                               | theme (o)magitech ( )pcb ( )veins ( )woo| Link label [ Thank you card   ]    |
@@ -49,8 +48,7 @@ SETTINGS CLOSED (default)
 +--------------------------------------+
 |                 CARD                 |
 +--------------------------------------+
-|             [ &gt; Replay ]             |
-|                               (gear) |
+|             [ &gt; Replay ] (gear)      |
 +--------------------------------------+</pre>
 <p>2026-11-10</p>
 <h2>Layout mockup (static)</h2>
@@ -61,9 +59,10 @@ SETTINGS CLOSED (default)
 .mk .scr{border:1px solid #bbb;background:#fff;padding:16px;position:relative}
 .mk .card{width:700px;max-width:100%;box-sizing:border-box;margin:0 auto;border:1px solid #999;padding:36px 12px;text-align:center;letter-spacing:.3em;font-size:20px}
 .mk .card small{display:block;letter-spacing:0;font-size:12px;color:#777;margin-top:8px}
-.mk .rp{width:240px;margin:14px auto 0;border:1px solid #ccc;padding:8px;text-align:center}
+.mk .rp{margin:14px 0 0;text-align:center}
+.mk .rw{position:relative;display:inline-block}
 .mk .b{display:inline-block;border:1px solid #888;border-radius:3px;padding:3px 10px;background:#f3f3f3;white-space:nowrap}
-.mk .gear{text-align:right;opacity:.35;font-size:20px;margin-top:6px}
+.mk .gear{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:8px;opacity:.35;font-size:20px}
 .mk .cols{display:grid;grid-template-columns:1fr 1.25fr .85fr;border:1px solid #ccc;margin-top:6px}
 .mk .cols>div{padding:10px;border-right:1px solid #ddd;display:flex;flex-direction:column;gap:7px}
 .mk .cols>div:last-child{border:0}
@@ -76,21 +75,21 @@ SETTINGS CLOSED (default)
 .mk .split{display:inline-flex}.mk .split .b:first-child{border-radius:3px 0 0 3px}.mk .split .b:last-child{border-radius:0 3px 3px 0;border-left:0;padding:3px 6px}
 .mk .tl{border:1px solid #ccc;margin-top:6px;padding:10px}
 .mk .chip{display:inline-block;border:1px solid #bbb;border-radius:10px;padding:1px 9px;margin:2px;background:#f6f6f6}
-.mk .ph{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;align-items:flex-start}
+.mk .ph{margin-bottom:18px;display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;align-items:flex-start}
 .mk fieldset{margin:0;border:1px solid #999;padding:6px;width:230px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px}
 .mk legend{padding:0 4px}
 .mk .ef{display:flex;justify-content:space-between;border:1px solid #bbb;border-radius:4px;padding:3px 6px;background:#fff}
 .mk .ef.sel{border:2px solid #36c;background:#e8effd}
 .mk .drop{border:1px dashed #bbb;color:#999;text-align:center;padding:3px}
-.mk .con{width:2px;height:18px;background:#36c;margin-left:calc(230px + 16px + 115px)}
+.mk .ef.sel{position:relative}
+.mk .ef.sel::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:25px;background:#36c;margin-left:-1px}
 .mk .cfg{border:1px solid #36c;padding:8px;margin-top:0;width:560px}
 </style>
 <div class="mk"><div class="w">
 <h4>SETTINGS OPEN</h4>
 <div class="scr">
 <div class="card">THANK YOU<small>card grows taller as the message grows</small></div>
-<div class="rp"><span class="b">&#9654; Replay</span></div>
-<div class="gear">&#9881;</div>
+<div class="rp"><span class="rw"><span class="b">&#9654; Replay</span><span class="gear">&#9881;</span></span></div>
 <div class="cols">
 <div><span class="t">TEXT</span>
 Message<span class="ta">Thank you, Sam!</span>
@@ -122,7 +121,6 @@ Message<span class="ta">Thank you, Sam!</span>
 <fieldset><legend>phase <span class="in">3.0</span> s</legend>
 <div class="ef"><span>&#10303; Sliding rows</span><span>&#9881; &#10005;</span></div></fieldset>
 </div>
-<div class="con" style="margin-left:calc(230px + 16px + 115px)"></div>
 <div class="cfg" style="margin-left:140px"><span class="t">Blur settings</span><br>
 amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <input type="checkbox" checked disabled> start after message resolves</div>
 </div>
@@ -130,8 +128,7 @@ amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <in
 <h4>SETTINGS CLOSED (default)</h4>
 <div class="scr" style="width:760px">
 <div class="card">THANK YOU<small>card grows taller as the message grows</small></div>
-<div class="rp"><span class="b">&#9654; Replay</span></div>
-<div class="gear">&#9881;</div>
+<div class="rp"><span class="rw"><span class="b">&#9654; Replay</span><span class="gear">&#9881;</span></span></div>
 </div>
 </div></div>
 
@@ -145,8 +142,8 @@ amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <in
 <h2>Page structure</h2>
 <ul>
 <li>Card is on top and is the main part of the layout. Nothing above it, nothing beside it. Everything else is below.</li>
-<li>Replay: below the card, centered, in its own panel with nothing else, always visible, not part of Settings.</li>
-<li>Settings button: far bottom right, somewhat grayed out. Settings (including Message and Sub-message) are hidden until it is pressed.</li>
+<li>Replay: below the card, centered, no box around it, always visible, not part of Settings.</li>
+<li>Settings button: directly to the right of Replay, somewhat grayed out. Settings (including Message and Sub-message) are hidden until it is pressed.</li>
 <li>Settings open as columns, all sections visible, unequal widths, below the card. Desktop wide is primary; columns stack in narrow/responsive view (responsive comes later).</li>
 <li>Settings columns: TEXT, BACKGROUND, SHARE. A full-width TIMELINE row spans all columns below them.</li>
 <li>TEXT column: Message, Sub-message (with its effect selector), Random seed, Loop.</li>
