@@ -12,13 +12,15 @@ New page alongside layouts 0-5 (unchanged, switcher/dock files kept). Same scrip
 - Test: `test/layout-gear.test.js` (all app.js ids present). Suite 230 pass.
 
 ## 2. needs-logic items (`data-needs-logic`)
+Note: chip/lane logic landed in 8782b3d (`v2/chip-plan.js`); UI wiring is pending for the chip rows below.
+
 | id | design feature | why blocked | existing file:line | suggested logic change |
 |---|---|---|---|---|
-| effects-as-chips | Dice rotate/Crawl/Blur as chips w/ panels | logic landed 8782b3d (v2/chip-plan.js), UI wiring pending: app.js still reads global S flags | card-share.js:14,16; app.js:37,654-656,709-710 | wire plan into app; derive S flags from plan |
+| effects-as-chips | Dice rotate/Crawl/Blur as chips w/ panels | app.js still reads global S flags | card-share.js:14,16; app.js:37,654-656,709-710 | wire plan into app; derive S flags from plan |
 | palette-dnd | drag palette -> phase boxes, 2-D reorder, remove/config btns, "+ Phase" | picklist is select+list w/ up/down | motion-picklist.js:21,25-30 (ADD_OPTIONS, movePure) | pure `insertAt/moveTo(tags,...)` + chip ids in MP |
-| two-lanes | Message / Sub-message lanes | logic landed 8782b3d (v2/chip-plan.js), UI wiring pending | app.js:43 (still PhasePlan) | wire ChipPlan into app |
-| submsg-lane | Fade/Decode chips, drop mode2 select | data model: logic landed 8782b3d (v2/chip-plan.js), UI wiring pending; mode2 is still a setting | app.js:729-730; card-values.js | read sub lane instead of mode2 |
-| tag-counters | n/16 tags, n/6 phases, one-per-kind disable | caps and `canAdd`/`counts` landed 8782b3d; UI counters pending | v2/chip-plan.js | bind counters/disable to `counts`/`canAdd` |
+| two-lanes | Message / Sub-message lanes | UI wiring pending | see [composition-contract](composition-contract.md) (live plan) | wire ChipPlan into app |
+| submsg-lane | Fade/Decode chips, drop mode2 select | mode2 is still a setting | app.js:729-730; card-values.js | read sub lane instead of mode2 |
+| tag-counters | n/16 tags, n/6 phases, one-per-kind disable | caps and `canAdd`/`counts` exist; UI counters pending | v2/chip-plan.js | bind counters/disable to `counts`/`canAdd` |
 | wave-schedule | Wave chip + panel | grammar only, unscheduled | phase-plan.js:3; motion-picklist.js:13-17 | schedule in PhasePlan; unify radialWave |
 | parallax-schedule | Parallax chip | same | motion-picklist.js:12 | same |
 | master-seed | one seed, drives circuit+effects | cseed (bg) and LV.seed (lanes) separate | app.js:6,714-718; lanes-panel.js:11 | single seed + derive(kind,id) |

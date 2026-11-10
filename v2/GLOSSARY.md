@@ -22,7 +22,7 @@ The main text the Card displays.
 Secondary text revealed after the Message.
 
 **Timeline**:
-The ordered plan of Phases and Chips that decides what the Card does over time. Has one row for Message and one for Sub-message.
+The ordered plan of Phases and Chips that decides what the Card does over time. Has one lane for Message and one for Sub-message.
 
 **Phase**:
 A timed box in the Timeline; Chips placed in it run together for its duration.
@@ -53,7 +53,7 @@ The viewpoint onto the Card; Parallax shift motion is conveyed as Camera motion.
 
 **Sliding rows**:
 Effect in which rows of Dice slide sideways past each other.
-_Avoid_: lanes (clashes with the Message / Sub-message rows of the Timeline)
+_Avoid_: lanes (clashes with the Message / Sub-message lanes of the Timeline)
 
 **Link limit**:
 The maximum size of a shareable URL carrying the Card's configuration.
@@ -61,4 +61,4 @@ _Avoid_: share budget
 
 ## Flagged ambiguities
 
-- "lanes" meant both Sliding rows (existing code) and the Message / Sub-message rows of the Timeline. Resolved: Timeline rows are the Message and Sub-message rows; Sliding rows is the effect. Code still says "lanes".
+- "lanes" meant both Sliding rows (existing code) and the Message / Sub-message lanes of the Timeline. Resolved: Timeline lanes are Message and Sub-message; Sliding rows is the effect. Existing Sliding-rows code still says "lanes".

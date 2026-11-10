@@ -34,7 +34,7 @@ Flow: effects -> offsets per die -> combine (fixed order, per table) -> buffers.
 ## (a) Transient vs persistent
 
 - Transient offsets end at zero and just sum.
-- A lasting rearrangement changes the Base layout (stateful): a separate layer, not an offset.
+- Base layout and Offset: see [GLOSSARY](../v2/GLOSSARY.md). Contract rule: a lasting rearrangement is stateful, a separate layer, not an offset.
 
 ## (b) Needs decision
 

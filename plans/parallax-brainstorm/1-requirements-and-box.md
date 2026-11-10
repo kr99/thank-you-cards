@@ -9,7 +9,7 @@ Tags: **[Q]** = user quote/paraphrase, **[I]** = my inference.
 |---|---|---|
 | R1 | Feels like the **camera moves** (L or R overall) | Q |
 | R2 | Rows / row-sections / columns shift dice up/down, possibly rotating | Q |
-| R3 | Most dice **land in a new empty position** (lasting rearrangement, i.e. new BASE LAYOUT) | Q |
+| R3 | Most dice **land in a new empty position** (lasting rearrangement, i.e. new BASE LAYOUT: [I] inference) | Q (bold part only) |
 | R4 | Glyphs may **freeze** during the move: "rearranging meaningfully" | Q |
 | R5 | Depth is **surprising** | Q |
 | R6 | All motion camera-based; shadows + refraction imply dice were at different heights all along | Q |
