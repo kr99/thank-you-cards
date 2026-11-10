@@ -30,7 +30,7 @@
 | [x] Loop    every [ 10 ] s            |                                         |                                    |
 +---------------------------------------+-----------------------------------------+------------------------------------+
 | TIMELINE                                                                                                             |
-| palette: [+Phase] [+Fade] [+Decode] [+Letters] [+Cubes rotate] [+Crawl] [+Blur] [+Sliding rows]                      |
+| palette: [+Phase] [+Fade] [+Decode] [+Letters] [+Cubes rotate] [+Crawl] [+Blur] [+Sliding rows] [+Wave] [+Parallax shift]
 |                                                                                                                      |
 | +- phase ----- [ 2.0 ] s -+   +- phase ----- [ 1.5 ] s -+   +- phase ----- [ 3.0 ] s -+                              |
 | | [::Fade         cfg x] |   | [::Letters      cfg x] |   | [::Sliding rows cfg x] |                                 |
@@ -109,7 +109,7 @@ Message<span class="ta">Thank you, Sam!</span>
 <span><span class="b">Copy settings JSON</span></span></div>
 </div>
 <div class="tl"><span class="t">TIMELINE</span>
-<div>palette: <span class="chip">+ Phase</span><span class="chip">+ Fade</span><span class="chip">+ Decode</span><span class="chip">+ Letters</span><span class="chip">+ Cubes rotate</span><span class="chip">+ Crawl</span><span class="chip">+ Blur</span><span class="chip">+ Sliding rows</span></div>
+<div>palette: <span class="chip">+ Phase</span><span class="chip">+ Fade</span><span class="chip">+ Decode</span><span class="chip">+ Letters</span><span class="chip">+ Cubes rotate</span><span class="chip">+ Crawl</span><span class="chip">+ Blur</span><span class="chip">+ Sliding rows</span><span class="chip">+ Wave</span><span class="chip">+ Parallax shift</span></div>
 <div class="ph">
 <fieldset><legend>phase <span class="in">2.0</span> s</legend>
 <div class="ef"><span>&#10303; Fade</span><span>&#9881; &#10005;</span></div>
@@ -165,6 +165,8 @@ amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <in
 <li>Each phase box shows its duration on its top border, always visible.</li>
 <li>Config opens in a panel below the timeline, with a visual indicator linking it to the selected chip.</li>
 <li>Cubes rotate, Crawl, Blur and Sliding rows are timeline effects; their knobs live in their config panel.</li>
+<li>Wave is one effect (it replaces separate droplet-wave and dice-wave chips). Its config panel offers: what the wave affects (droplet ripple / dice turning, radiating out in a direction), blur/unblur wave option, direction (travels inward toward the point, or outward from it), and origin point (default center, adjustable off center). The wave travels as if through water.</li>
+<li>Parallax shift is also a timeline effect (backlog item from earlier conversation; radial-wave from that backlog is the Wave effect above).</li>
 <li>Existing caps stay: 16 effects, 6 phases.</li>
 <li>Cubes rotate config has a glyph placement option: on faces / inside cube (replaces the "Link letter and cube rotation" toggle).</li>
 </ul>
