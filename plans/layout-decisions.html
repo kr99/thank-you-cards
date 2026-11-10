@@ -30,7 +30,7 @@
 | [x] Loop    every [ 10 ] s            |                                         |                                    |
 +---------------------------------------+-----------------------------------------+------------------------------------+
 | TIMELINE                                                                                                             |
-| palette: [+Phase] [+Fade] [+Decode] [+Letters] [+Cubes rotate] [+Crawl] [+Blur] [+Sliding rows] [+Wave] [+Parallax shift]
+| palette: [+Phase] [+Fade] [+Decode] [+Letters] [+Cubes rotate] [+Crawl] [+Blur] [+Sliding rows] [+Wave] [+Parallax shift] [+Light sweep] [+Tight spacing] [+Reveal sub-message]
 |                                                                                                                      |
 | +- phase ----- [ 2.0 ] s -+   +- phase ----- [ 1.5 ] s -+   +- phase ----- [ 3.0 ] s -+                              |
 | | [::Fade         cfg x] |   | [::Letters      cfg x] |   | [::Sliding rows cfg x] |                                 |
@@ -109,7 +109,7 @@ Message<span class="ta">Thank you, Sam!</span>
 <span><span class="b">Copy settings JSON</span></span></div>
 </div>
 <div class="tl"><span class="t">TIMELINE</span>
-<div>palette: <span class="chip">+ Phase</span><span class="chip">+ Fade</span><span class="chip">+ Decode</span><span class="chip">+ Letters</span><span class="chip">+ Cubes rotate</span><span class="chip">+ Crawl</span><span class="chip">+ Blur</span><span class="chip">+ Sliding rows</span><span class="chip">+ Wave</span><span class="chip">+ Parallax shift</span></div>
+<div>palette: <span class="chip">+ Phase</span><span class="chip">+ Fade</span><span class="chip">+ Decode</span><span class="chip">+ Letters</span><span class="chip">+ Cubes rotate</span><span class="chip">+ Crawl</span><span class="chip">+ Blur</span><span class="chip">+ Sliding rows</span><span class="chip">+ Wave</span><span class="chip">+ Parallax shift</span><span class="chip">+ Light sweep</span><span class="chip">+ Tight spacing</span><span class="chip">+ Reveal sub-message</span></div>
 <div class="ph">
 <fieldset><legend>phase <span class="in">2.0</span> s</legend>
 <div class="ef"><span>&#10303; Fade</span><span>&#9881; &#10005;</span></div>
@@ -131,6 +131,23 @@ amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <in
 <div class="rp"><span class="b">&#9654; Replay</span><span class="gear">&#9881;</span></div>
 </div>
 </div></div>
+
+<h2>Chip config panels</h2>
+<style>.cp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;font:13px system-ui,sans-serif}.cp fieldset{border:1px solid #36c;padding:8px;margin:0;display:flex;flex-direction:column;gap:6px}.cp .in{display:inline-block;border:1px solid #aaa;background:#fff;padding:2px 6px;min-width:40px;box-sizing:border-box}.cp .sl{display:inline-block;width:110px;height:4px;background:#bbb;border-radius:2px;position:relative;vertical-align:middle}.cp .sl i{position:absolute;left:50%;top:-4px;width:12px;height:12px;border-radius:50%;background:#666}.cp .p:only-child{color:#777}</style>
+<div class="cp">
+<fieldset><legend>Fade settings</legend><div class="p">No options decided yet</div></fieldset>
+<fieldset><legend>Decode settings</legend><div class="p">No options decided yet</div></fieldset>
+<fieldset><legend>Letters settings</legend><div class="p">No options decided yet</div></fieldset>
+<fieldset><legend>Cubes rotate settings</legend><div class="p">Glyph placement <input type="radio" checked disabled>on faces <input type="radio" disabled>inside cube</div></fieldset>
+<fieldset><legend>Crawl settings</legend><div class="p">crawl factor <span class="in">1.5</span></div><div class="p"><input type="checkbox" checked disabled> start after message resolves</div></fieldset>
+<fieldset><legend>Blur settings</legend><div class="p">amount <span class="in">2.4</span> <span class="sl"><i></i></span></div> px<div class="p"><input type="checkbox" checked disabled> start after message resolves</div></fieldset>
+<fieldset><legend>Sliding rows settings</legend><div class="p">Rows <span class="in">3</span></div><div class="p">Columns <span class="in">4</span></div><div class="p">total time <span class="in">3</span></div><div class="p">number of shifts <span class="in">5</span></div><div class="p">gap chance <span class="in">2</span></div></fieldset>
+<fieldset><legend>Wave settings</legend><div class="p">affects <input type="radio" checked disabled>droplet ripple <input type="radio" disabled>dice turning</div><div class="p"><input type="checkbox" checked disabled> blur/unblur wave</div><div class="p">direction <input type="radio" checked disabled>inward toward point <input type="radio" disabled>outward from point</div><div class="p">origin point (center by default) x <span class="in">0</span> y <span class="in">0</span></div><div class="p">speed <span class="in">1</span> <span class="sl"><i></i></span></div><div class="p">falloff <span class="in">1</span> <span class="sl"><i></i></span></div></fieldset>
+<fieldset><legend>Parallax shift settings</legend><div class="p">No options decided yet</div></fieldset>
+<fieldset><legend>Light sweep settings</legend><div class="p">No options decided yet</div></fieldset>
+<fieldset><legend>Tight spacing settings</legend><div class="p">No options decided yet</div></fieldset>
+<fieldset><legend>Reveal sub-message settings</legend><div class="p">No options decided yet</div></fieldset>
+</div>
 
 <h2>Rejected</h2>
 <ul>
@@ -165,8 +182,10 @@ amount <span class="in">2.4</span> <span class="sl"><i></i></span> px &nbsp; <in
 <li>Each phase box shows its duration on its top border, always visible.</li>
 <li>Config opens in a panel below the timeline, with a visual indicator linking it to the selected chip.</li>
 <li>Cubes rotate, Crawl, Blur and Sliding rows are timeline effects; their knobs live in their config panel.</li>
-<li>Wave is one effect (it replaces separate droplet-wave and dice-wave chips). Its config panel offers: what the wave affects (droplet ripple / dice turning, radiating out in a direction), blur/unblur wave option, direction (travels inward toward the point, or outward from it), and origin point (default center, adjustable off center). The wave travels as if through water.</li>
+<li>Wave is one effect (it replaces separate droplet-wave and dice-wave chips). Its config panel offers: what the wave affects (droplet ripple / dice turning, radiating out in a direction), blur/unblur wave option, direction (travels inward toward the point, or outward from it), and origin point (default center, adjustable off center), speed and falloff knobs. The wave travels as if through water.</li>
 <li>Parallax shift is also a timeline effect (backlog item from earlier conversation; radial-wave from that backlog is the Wave effect above).</li>
+<li>Light sweep, Tight spacing and Reveal sub-message are also timeline effects (palette chips).</li>
+<li>Each chip's expanded options are shown in the Chip config panels section.</li>
 <li>Existing caps stay: 16 effects, 6 phases.</li>
 <li>Cubes rotate config has a glyph placement option: on faces / inside cube (replaces the "Link letter and cube rotation" toggle).</li>
 </ul>
