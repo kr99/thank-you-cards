@@ -1,3 +1,5 @@
+> RETIRED to backlog: see [backlog-user-features-2026-11-07.md](backlog-user-features-2026-11-07.md) (section "Parallax (retired 2026-11-10)").
+
 # Parallax shift brainstorm (index)
 
 Source of truth for user intent: [user-intent-parallax-wave-composition.md](user-intent-parallax-wave-composition.md) §2. Method: requirements → Zwicky box → SCAMPER → converge → score → demos → issues.

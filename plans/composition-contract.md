@@ -38,7 +38,7 @@ Flow: effects -> offsets per die -> combine (fixed order, per table) -> buffers.
 
 ## (b) Needs decision
 
-- z channel: add one, or keep everything 2D (dz currently dropped).
+- z channel: add one, or keep everything 2D (dz currently dropped). (parallax-driven; parallax RETIRED, see [backlog](backlog-user-features-2026-11-07.md))
 - Exact wave displacement mix (position, tilt, roll) and amounts; intent below.
 - Rotation-face bookkeeping: a die that rolls lands on a different face; glyph/face state must be tracked.
 - Glyph freeze flag (stop glyph churn while rolling or landed).
