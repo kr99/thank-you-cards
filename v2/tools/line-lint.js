@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const TIERS = [
-  ['superInsistentWarn', 300, (m) => m.replace(/^w+/, (t) => t.toUpperCase()) + ' !!! SPLIT THIS FILE NOW'],
+  ['superInsistentWarn', 300, (m) => m.replace(/^\w+/, (t) => t.toUpperCase()) + ' !!! SPLIT THIS FILE NOW'],
   ['insistentWarn', 200, (m) => `${m} -- VERY HIGH, split it`],
   ['warn', 100, (m) => m],
 ];
