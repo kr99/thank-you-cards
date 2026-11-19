@@ -200,7 +200,7 @@ describe('drag', () => {
     setup([c('aaaaa', 'blur', 'm', 2, 1)]);
     fireEvent.pointerDown(screen.getByTestId('bar-aaaaa'), { clientX: 2 * PX });
     fireEvent.pointerMove(window, { clientX: 5.3 * PX, altKey: true });
-    expect(screen.getByTestId('chip-aaaaa').style.left).toBeCloseTo(5.3 * PX, 0);
+    expect(parseFloat(screen.getByTestId('chip-aaaaa').style.left)).toBeCloseTo(5.3 * PX, 0);
     fireEvent.pointerUp(window, { clientX: 5.3 * PX, altKey: true });
   });
   it('snap applies only within threshold of another Chip edge, and is shown live', () => {
@@ -210,7 +210,7 @@ describe('drag', () => {
     expect(screen.getByTestId('chip-aaaaa').style.left).toBe(6 * PX + 'px'); // start 5.9 snaps to bbbbb start 6
     expect(screen.getByTestId('chip-aaaaa')).toHaveAttribute('data-snapped', 'true');
     fireEvent.pointerMove(window, { clientX: 4.5 * PX });
-    expect(screen.getByTestId('chip-aaaaa').style.left).toBeCloseTo(4.5 * PX, 0);
+    expect(parseFloat(screen.getByTestId('chip-aaaaa').style.left)).toBeCloseTo(4.5 * PX, 0);
     expect(screen.getByTestId('chip-aaaaa')).not.toHaveAttribute('data-snapped');
     fireEvent.pointerUp(window, { clientX: 4.5 * PX });
   });
@@ -348,7 +348,8 @@ describe('palette drag-in (Round 6)', () => {
   const dt = () => ({ data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; }, effectAllowed: '', dropEffect: '' });
   const dropKind = (lane, kind, targetTestId, clientX) => {
     const d = dt();
-    fireEvent.dragStart(screen.getByTestId(`palette-btn-${kind}`), { dataTransfer: d });
+    const laneRoot = within(screen.getByTestId(`timeline-${lane}`));
+    fireEvent.dragStart(laneRoot.getByTestId(`palette-btn-${kind}`), { dataTransfer: d });
     fireEvent.drop(within(screen.getByTestId(`timeline-${lane}`)).getByTestId(targetTestId), { dataTransfer: d, clientX: clientX * PX });
   };
   it('palette drag-in onto append zone adds a Chip on the drop Lane timeline', () => {
