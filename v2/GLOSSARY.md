@@ -91,6 +91,6 @@ _Avoid_: share budget
 
 ## Flagged ambiguities
 
-- OPEN: Track per Effect per Lane, or one Track per Effect shared across both Lanes? (DESIGN.md `ONE_PER_KIND_SCOPE`)
-- OPEN: can one Track hold several Chips in sequence, or one Chip per Track?
+- RESOLVED (round 6): one Track per Effect per Lane. Each Lane is its own timeline (own Ruler, Playhead, Palette, Append zone). `ONE_PER_KIND_SCOPE = 'lane'`. Same Effect may sit once in each Lane.
+- RESOLVED (round 6): one Track holds several Chips in sequence (same-Effect Chips share their Lane's Track).
 - "lanes" meant both Sliding rows (existing code) and the Message / Sub-message lanes of the Timeline. Resolved: Timeline lanes are Message and Sub-message; Sliding rows is the effect. Existing Sliding-rows code still says "lanes".
