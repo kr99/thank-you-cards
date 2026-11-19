@@ -114,4 +114,32 @@ import * as R from './timeline-rules.js';
     return best === null ? time : best.t;
   }
 
-export { newId, add, remove, moveStart, dragStartEdge, dragEndEdge, typeStart, previewRebase, rebase, sortByStart, endOfStream, cardTotal, snap };
+  /**
+   * Pointer drag step. sec = pointer seconds now, sec0 = pointer seconds at grab. Snaps to other Chips' edges and 0 unless alt.
+   * @param {object[]} orig timeline at grab @param {string} id @param {'bar'|'handle-start'|'handle-end'} part
+   * @param {number} sec @param {number} sec0 @param {boolean} alt
+   * @returns {{timeline:object[], snapped:boolean}}
+   */
+  function dragChip(orig, id, part, sec, sec0, alt) {
+    var chip = orig.find(function (x) { return x.id === id; });
+    if (!chip) return { timeline: orig, snapped: false };
+    var targets = [0].concat(orig.filter(function (x) { return x.id !== id; })
+      .reduce(function (acc, x) { return acc.concat([x.start, x.start + x.duration]); }, []));
+    var dt = sec - sec0;
+    var sn = function (t) { return alt ? t : snap(t, targets); };
+    var hit = function (t) { return sn(t) !== t; };
+    if (part === 'handle-start') {
+      var s0 = chip.start + dt;
+      return { timeline: dragStartEdge(orig, id, sn(s0)), snapped: hit(s0) };
+    }
+    if (part === 'handle-end') {
+      var e0 = chip.start + chip.duration + dt;
+      return { timeline: dragEndEdge(orig, id, sn(e0)), snapped: hit(e0) };
+    }
+    var s = chip.start + dt, e = s + chip.duration;
+    var ds = sn(s) - s, de = sn(e) - e;
+    var shift = ds !== 0 ? ds : de;
+    return { timeline: moveStart(orig, id, s + shift), snapped: hit(s) || hit(e) };
+  }
+
+export { newId, add, remove, moveStart, dragStartEdge, dragEndEdge, typeStart, previewRebase, rebase, sortByStart, endOfStream, cardTotal, snap, dragChip };
