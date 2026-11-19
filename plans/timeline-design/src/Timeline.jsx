@@ -8,6 +8,12 @@ const px = v => `${v * PX}px`;
 const NEW_DURATION = 1;
 const DND_TYPE = 'text/plain';
 const LANE_NAME = { m: 'Message', s: 'Sub-message' };
+const NOTICE_MS = 3000;
+// Effect being dragged from a palette. Cross-Lane drags need it on dragover, where dataTransfer data is unreadable.
+let draggedKind = null;
+const rejectText = (kind, reason) => (reason === 'one-per-kind'
+  ? `${kind[0].toUpperCase()}${kind.slice(1)} already in this lane`
+  : `${kind} can't go here (${reason})`);
 
 // One Track per Effect, first-appearance order on the sorted lane timeline.
 const tracksOf = timeline => [...new Set(timeline.map(x => x.kind))];
@@ -21,6 +27,8 @@ export function Timeline({ lane, timeline, allChips = timeline, onChange, playhe
   const [draft, setDraft] = useState({});
   const [rebase, setRebase] = useState(null);
   const [snapId, setSnapId] = useState(null);
+  const [invalidKind, setInvalidKind] = useState(null); // Track hovered by a drag it would reject
+  const [notice, setNotice] = useState(null);           // inline message after a rejected drop
   const drag = useRef(null);
   const live = useRef({});
   live.current = { onChange };
@@ -63,19 +71,38 @@ export function Timeline({ lane, timeline, allChips = timeline, onChange, playhe
   };
 
   // Single add path for palette clicks and palette drag-ins. Lane is this component's lane only.
+  const checkDrop = (kind, start) => (Number.isNaN(start)
+    ? { ok: false, reason: 'bad-start' }
+    : R.canPlace(allChips, { kind, lane, start, duration: NEW_DURATION }));
   const insertKind = (kind, start) => {
-    const chip = { kind, lane, start, duration: NEW_DURATION };
-    if (Number.isNaN(start) || !R.canPlace(allChips, chip).ok) return;
-    onChange(T.add(timeline, chip));
+    if (!checkDrop(kind, start).ok) return false;
+    onChange(T.add(timeline, { kind, lane, start, duration: NEW_DURATION }));
+    return true;
   };
   const endStart = () => T.endOfStream(timeline);
   const localX = e => (e.clientX - e.currentTarget.getBoundingClientRect().left) / PX;
   const dropKind = start => e => {
     e.preventDefault();
     const kind = e.dataTransfer.getData(DND_TYPE);
-    if (R.KINDS.includes(kind)) insertKind(kind, start(e));
+    draggedKind = null;
+    setInvalidKind(null);
+    if (!R.KINDS.includes(kind)) return;
+    const at = start(e);
+    if (!insertKind(kind, at)) setNotice(rejectText(kind, checkDrop(kind, at).reason));
   };
+  // Refuse (no preventDefault = no-drop cursor) and mark the Track when the dragged Effect cannot land here.
+  const trackDragOver = kind => e => {
+    const ok = draggedKind === null || checkDrop(draggedKind, localX(e)).ok;
+    if (ok) e.preventDefault();
+    setInvalidKind(ok ? null : kind);
+  };
+  const trackDragLeave = kind => () => setInvalidKind(k => (k === kind ? null : k));
   const allowDrop = e => e.preventDefault();
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const atCap = allChips.length >= R.MAX_CHIPS;
   const preview = rebase && T.previewRebase(timeline, rebase.id, rebase.start);
@@ -98,7 +125,8 @@ export function Timeline({ lane, timeline, allChips = timeline, onChange, playhe
           const check = R.canPlace(allChips, { kind, lane, start: endStart(), duration: NEW_DURATION });
           return (
             <button key={kind} data-testid={`palette-btn-${kind}`} draggable={check.ok}
-              onDragStart={e => e.dataTransfer.setData(DND_TYPE, kind)}
+              onDragStart={e => { draggedKind = kind; e.dataTransfer.setData(DND_TYPE, kind); }}
+              onDragEnd={() => { draggedKind = null; }}
               className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs hover:border-sky-400 disabled:opacity-40"
               disabled={!check.ok} title={check.ok ? undefined : check.reason} onClick={() => insertKind(kind, endStart())}>
               add {kind}
@@ -106,6 +134,7 @@ export function Timeline({ lane, timeline, allChips = timeline, onChange, playhe
           );
         })}
       </div>
+      {notice && <p role="status" className="text-xs text-rose-600">{notice}</p>}
 
       <div className="relative overflow-x-auto pl-28">
         <div className="relative min-w-full">
@@ -120,8 +149,9 @@ export function Timeline({ lane, timeline, allChips = timeline, onChange, playhe
           {tracksOf(timeline).map(kind => {
             const chips = timeline.filter(x => x.kind === kind);
             return (
-              <div key={kind} data-testid={`track-${kind}`} className="relative my-1 min-h-10"
-                onDragOver={allowDrop} onDrop={dropKind(e => localX(e))}>
+              <div key={kind} data-testid={`track-${kind}`} data-invalid={invalidKind === kind ? 'true' : undefined}
+                className={`relative my-1 min-h-10 ${invalidKind === kind ? 'cursor-no-drop rounded-md ring-1 ring-rose-400 bg-rose-50/60' : ''}`}
+                onDragOver={trackDragOver(kind)} onDragLeave={trackDragLeave(kind)} onDrop={dropKind(e => localX(e))}>
                 <div className="absolute -left-28 top-0 flex flex-col gap-0.5">
                   {chips.map(c => (
                     <input key={c.id} data-testid={`start-${c.id}`} aria-label={`start ${c.id}`}

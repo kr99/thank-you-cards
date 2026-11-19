@@ -380,4 +380,19 @@ describe('palette drag-in (Round 6)', () => {
     dropKind('m', 'blur', 'append-zone', 4);
     expect(spy).not.toHaveBeenCalled();
   });
+  it('rejected drop on a Track shows an inline status message and changes nothing', () => {
+    const spy = vi.fn();
+    render(<Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 0, 1)]} spy={spy} />);
+    dropKind('m', 'blur', 'track-blur', 3);
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('Blur already in this lane');
+  });
+  it('dragging a rejected Effect over its Track marks the Track invalid and does not accept the drop', () => {
+    render(<><Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 0, 1)]} spy={noop} />
+      <Harness lane="s" initial={[]} spy={noop} /></>);
+    fireEvent.dragStart(within(screen.getByTestId('timeline-s')).getByTestId('palette-btn-blur'), { dataTransfer: dt() });
+    const accepted = fireEvent.dragOver(screen.getByTestId('track-blur'), { dataTransfer: dt(), clientX: 3 * PX });
+    expect(accepted).toBe(true); // preventDefault not called = no-drop cursor
+    expect(screen.getByTestId('track-blur')).toHaveAttribute('data-invalid', 'true');
+  });
 });
