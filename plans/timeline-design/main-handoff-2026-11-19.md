@@ -1,0 +1,46 @@
+# main-handoff-2026-11-19 — timeline: player + component
+
+Supersedes: `plans/main-handoff-2026-11-05.md` (stale).
+Decisions: [state-map.md](state-map.md) CONFIRMED block = source of truth. Glossary: `v2/GLOSSARY.md`.
+User prompts verbatim: `C:\Users\kimba\.claude\projects\C--projects-thank-you-cards\e6e17395-1152-4258-be25-a6c54306c071.jsonl`
+
+## Done
+| commit | what |
+|---|---|
+| 871f942 | decisions confirmed (snap 0.25s, no zoom) |
+| bf40547 | timeline.js + timeline-rules.js (+ snap()) |
+| 2d49171 | snap.test.js real tests |
+Status: `node --test plans/timeline-design/*.test.js` → 45 pass / 0 fail / 23 todo. `cd v2 && node --test test/*.test.js` → 242 pass.
+
+## Remaining — 2 parallel slices
+**S1 player** (node:test, no deps)
+1. test-writer: `player.test.js` 23 todo → real tests (names terse: `<verb> <part> <from→to> / <result>`). Commit. Tests now LOCKED.
+2. implementer (different agent): pure player; input = exact timeline data object, fake clock. Reuse/extend `v2/lanes-player.js` `createPlayer` if it fits. Must not edit locked tests.
+
+**S2 component** (React island, Vite, shadcn chrome, vitest + RTL + happy-dom)
+1. scaffold: package.json/Vite/vitest in island dir only; other ~25 classic `<script>` tags untouched; GH Actions Pages deploy (`base: '/<repo>/'`).
+2. test-writer: `component.stub.test.jsx` 28 it.todo → real tests. Lock.
+3. implementer: thin component; pointer math stays in pure timeline fns (snap/drag/resize), component only wires.
+
+## Rules
+- Test writer ≠ implementer; locked tests not edited. Test/decision conflict → stop, report.
+- Commit after every agent round. Minimum viable model (haiku trivial, sonnet impl).
+- Replies ≤150 words; details via file path or command.
+- Orchestrator hands off at ~110k context: update this file, terminate.
+
+## Resume (new manager session)
+An orchestrator (Sonnet, background) was launched 2026-11-19 on S1+S2; its report goes to the old session only.
+1. `git log --oneline -15` + this file's Done/Status → what landed.
+2. Re-run both test commands above (+ vitest if scaffolded).
+3. Orchestrator still running? Check the Code tab sidebar/linked sessions first; don't launch a duplicate until it is confirmed stopped.
+4. Resume: spawn a new orchestrator (skill `kr-orchestrator`) pointing at this file. Expect agent-contract hook to reject first Agent call; retry exact input.
+
+## Open
+- Unknown author of pre-existing `snap()` + snap tests in working tree (now committed). Check other sessions/autocommit watcher before assuming.
+- Untracked `plans/layouts/design-1..5.md`, 8 `worktree-agent-*` branches: not this scope.
+
+## Resume 2026-11-19 (round 2) — state found
+- Landed: 667d6c8 player tests LOCKED; df858af component scaffold.
+- BROKEN: `node --test plans/timeline-design/*.test.js` → `require is not defined in ES module scope` (scaffold package.json `"type":"module"`). Fix first, prefer scaffold-side (e.g. vite/vitest configs → .mjs, drop type:module); don't edit locked tests.
+- `.github/workflows/pages.yml`: 5 actions still tag-pinned → pin to full SHA (look up via `gh api`), version in comment.
+- Remaining: S1.2 player impl; S2.2 component tests (lock); S2.3 component impl.
