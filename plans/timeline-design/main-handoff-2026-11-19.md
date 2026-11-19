@@ -62,3 +62,12 @@ An orchestrator (Sonnet, background) was launched 2026-11-19 on S1+S2; its repor
 - ESM fix: timeline.js/timeline-rules.js/player.js now ESM named exports; timeline.js also `export default` (self-import) only for locked component.test.jsx; vite.config.mjs `umd-as-esm` plugin wraps classic v2/motion-phases.js.
 - Verified: node --test 68/0, vitest 28/0, vite build ok, v2 242/0, dev server (5201) renders with main.jsx mount, 0 console errors.
 - Open: tests still `require` (works via Node 24 require(esm)); ESM test conversion + `"type":"module"` + dropping default export pending user-approved commit.
+
+## Round 4 (2026-11-19) — next manager start here
+- ab21080 tests ESM + type:module + default export dropped (no assertion changes). ecc2413 browser run 2: [browser-test-2026-11-19-r2.md](browser-test-2026-11-19-r2.md) 6 pass / 2 unit-only. node 68/0, vitest 28/0, v2 242/0, vite build ok.
+- Chrome GIF (logic only, unstyled): ~/Downloads/timeline-demo-2026-11-19.gif. Dev server: `.claude/launch.json` "timeline" :5179.
+- User verdict: "this is a text interface, not a ui. I want the actual ui". Rule now: user may change assertions if intent kept ("compatible, modern ts/js, that all works coherently, PERIOD").
+- FOUND design: `plans/layout-decisions.html` (approved 2026-11-10, "go with it": transcript 58c1a8fa-2803-4138-812c-9bbbf16c6572.jsonl line 119) + gantt change in same msg: one ROW PER CHIP, aligned editable start box at row left, slider track, chip slides on it, right padding for "after" drops; each lane's message input LEFT of its lane; palette of +chip buttons (max 16); negative start → rebase confirm. Card on top (Replay, gear → settings drawer TEXT|BACKGROUND|SHARE; Loop lives there).
+- USER DECISION (this session): "Gantt + keep playhead" → approved gantt rows AND keep ruler + playhead + play/pause.
+- Current Timeline.jsx = row per LANE, 0 className → restructure + style (Tailwind/shadcn installed). component.test.jsx testids may change (keep intent).
+- Next: (1) test-writer updates component tests for gantt rows; (2) implementer builds styled UI; (3) browser verify + Chrome GIF of styled UI; then old Next items (remove-chip, CI node tests, MEDIUMs).
