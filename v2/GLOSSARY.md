@@ -22,16 +22,46 @@ The main text the Card displays.
 Secondary text revealed after the Message.
 
 **Timeline**:
-The ordered plan of Phases and Chips that decides what the Card does over time. Has one lane for Message and one for Sub-message.
+The data: the list of Chips (`chip[]`) that decides what the Card does over time. Contrast Timeline view.
 
-**Phase**:
-A timed box in the Timeline; Chips placed in it run together for its duration.
+**Timeline view**:
+The editor UI that shows and edits the Timeline: Lanes, Tracks, Ruler, Playhead, Append zone.
+_Avoid_: gantt (not a true representation)
+
+**Lane**:
+Message or Sub-message (`lane: 'm'|'s'`). Each Lane's text input sits left of it.
+
+**Track**:
+One horizontal row of the Timeline view; one per Effect (Chips of the same Effect are forced onto the same Track).
+_Avoid_: row (clashes with Sliding rows)
+
+**Effect**:
+What a Chip does (code: `kind`), e.g. fade, crawl. The Palette lists Effects.
+_Avoid_: chip type, kind (in UI text)
 
 **Chip**:
-One effect item dragged from the Palette into a Phase; has its own options and a stable short id.
+One Effect placed on a Track, with its own start, duration, options and stable short id. Edges: **start handle**, **end handle**.
+
+**Start field**:
+The editable start-time box at the left of each Track, all aligned.
+
+**Ruler** / **Playhead**:
+Time scale across the top / the line showing current play time.
+
+**Rebase**:
+Typing a negative start: after confirmation, all Chips shift later so the typed Chip starts at 0. UI wording: "shift all later".
+
+**Reveal**:
+The point the Message is revealed (`revealAt`); position-changing Effects must end by it.
+
+**Append zone**:
+Empty space past the last Chip at the right edge; drop a Chip there to add it after everything else.
+_Aliases (auto-correct to Append zone)_: tail, after zone, empty space at right edge, right padding, pad, runway, overhang, drop space
 
 **Palette**:
-The set of Chips available to drag into the Timeline.
+The set of Effects available to drag into the Timeline view.
+
+_Retired_: **Phase** (timed box holding Chips). Phases are gone; every Chip has its own start and duration.
 
 **Glyph**:
 A character (letter, emoji, rune) shown on a Dice.
@@ -61,4 +91,6 @@ _Avoid_: share budget
 
 ## Flagged ambiguities
 
+- OPEN: Track per Effect per Lane, or one Track per Effect shared across both Lanes? (DESIGN.md `ONE_PER_KIND_SCOPE`)
+- OPEN: can one Track hold several Chips in sequence, or one Chip per Track?
 - "lanes" meant both Sliding rows (existing code) and the Message / Sub-message lanes of the Timeline. Resolved: Timeline lanes are Message and Sub-message; Sliding rows is the effect. Existing Sliding-rows code still says "lanes".
