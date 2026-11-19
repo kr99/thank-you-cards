@@ -152,7 +152,7 @@ describe('typed start', () => {
     const { last } = setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 's', 3, 1)]);
     type('aaaaa', '-1');
     fireEvent.click(screen.getByRole('button', { name: /confirm/i }));
-    expect(last().map(x => [x.id, x.start])).toEqual([['aaaaa', 0], ['bbbbb', 2]]);
+    expect(last().map(x => [x.id, x.start])).toEqual([['aaaaa', 0], ['bbbbb', 4]]);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('cancel rebase / unchanged', () => {

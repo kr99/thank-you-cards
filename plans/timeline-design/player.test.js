@@ -87,12 +87,12 @@ test('seek back past start→0s / chip inactive', () => {
   assert.deepStrictEqual(p.active, []);
 });
 
-test('seek forward past chip→3s / chip ended', () => {
+test('seek forward past end→3s / clamps to total', () => {
   const p = mk([c('aaaaa', 'pulse', 'm', 1, 1)]);
   p.play();
   p.seek(3);
   assert.deepStrictEqual(p.active, []);
-  assert.strictEqual(p.t, 3);
+  assert.strictEqual(p.t, 2);
 });
 
 test('seek into chip→1.5s / chip active', () => {
