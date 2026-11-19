@@ -3,7 +3,10 @@
    import { Timeline, PX_PER_SEC } from './src/Timeline.jsx'   // fixed scale, no zoom; lane rows start at x=0
    <Timeline timeline onChange(tl) playhead playState('stopped'|'playing'|'paused'|'ended'|'hold') loop
              onPlay onPause onSeek(t) onLoopChange(bool) />   // controlled; onChange fires live during drags
-   Gantt structure (Round 5): one Track per Effect, shared by both Lanes; several Chips of one Effect sit in sequence on it.
+   Round 6: each Lane is its own timeline. <Timeline lane="m"|"s" timeline={laneChips} .../> renders root testid timeline-<lane>;
+     its ruler, playhead, palette, append-zone are scoped to that root. One Track per Effect per Lane; several Chips of one Effect sit in sequence on it.
+     Palette add creates a Chip with lane = props.lane and calls onChange with that Lane's chips only.
+     Drop-in: a palette button dragged onto a Track or the append-zone of a Lane adds a Chip on that Lane (testid palette-btn-<kind>, drag start via dragStart event).
    testids: track-<kind> (one row per Effect on the timeline), start-<id> (Start field, left of the row, aligned),
      slider-<kind> (slider track inside the row), chip-<id> (left/width px = start/duration*PX, inside its slider),
      bar-<id> (move grab), handle-start-<id>, handle-end-<id> (inside chip), ruler, playhead (left = playhead*PX),
@@ -22,9 +25,9 @@ import * as R from './timeline-rules.js';
 const c = (id, kind, lane, start, duration) => ({ id, kind, lane, start, duration });
 const noop = () => {};
 
-function Harness({ initial, spy, ...rest }) {
+function Harness({ initial, spy, lane = 'm', ...rest }) {
   const [tl, setTl] = useState(initial);
-  return <Tl timeline={tl} onChange={n => { spy(n); setTl(n); }} playhead={0} playState="stopped" loop={false}
+  return <Tl lane={lane} timeline={tl} onChange={n => { spy(n); setTl(n); }} playhead={0} playState="stopped" loop={false}
     onPlay={noop} onPause={noop} onSeek={noop} onLoopChange={noop} {...rest} />;
 }
 function setup(initial, rest = {}) {
@@ -39,7 +42,7 @@ const drag = (part, id, from, to, mods = {}) => {
 };
 const byId = (tl, id) => tl.find(x => x.id === id);
 // 16 chips, one Effect (lettersRotate is REPEATABLE): one Track holding 16 Chips in sequence.
-const full = () => Array.from({ length: 16 }, (_, i) => c('id' + String(i).padStart(3, '0'), 'lettersRotate', i < 8 ? 'm' : 's', i, 1));
+const full = () => Array.from({ length: 16 }, (_, i) => c('id' + String(i).padStart(3, '0'), 'lettersRotate', 'm', i, 1));
 
 describe('Timeline rows', () => {
   it('render 0 chips / empty-row prompt', () => {
@@ -57,9 +60,15 @@ describe('Timeline rows', () => {
     expect(screen.getByTestId('start-aaaaa')).toBeInTheDocument();
     expect(screen.getByTestId('bar-aaaaa')).toBeInTheDocument();
   });
-  it('Append zone / drop target after the latest end across both Lanes', () => {
-    setup([c('aaaaa', 'blur', 'm', 1, 2), c('bbbbb', 'fade', 's', 0, 5)]);
-    expect(screen.getByTestId('append-zone').style.left).toBe(5 * PX + 'px');
+  it('Append zone / drop target after the latest end of its own Lane', () => {
+    setup([c('aaaaa', 'blur', 'm', 1, 2), c('ccccc', 'fade', 'm', 0, 1)]);
+    expect(screen.getByTestId('append-zone').style.left).toBe(3 * PX + 'px');
+  });
+  it('Append zone ignores the other Lane (own timeline)', () => {
+    render(<><Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 1, 2)]} spy={noop} />
+      <Harness lane="s" initial={[c('bbbbb', 'fade', 's', 0, 5)]} spy={noop} /></>);
+    expect(within(screen.getByTestId('timeline-m')).getByTestId('append-zone').style.left).toBe(3 * PX + 'px');
+    expect(within(screen.getByTestId('timeline-s')).getByTestId('append-zone').style.left).toBe(5 * PX + 'px');
   });
   it('16 chips / palette disabled', () => {
     setup(full());
@@ -75,11 +84,22 @@ describe('Timeline rows', () => {
 });
 
 describe('gantt structure', () => {
-  it('one Track per Effect, shared across both Lanes', () => {
-    setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'blur', 's', 3, 1), c('ccccc', 'fade', 'm', 1, 1)]);
-    const tracks = screen.getAllByTestId(/^track-/);
-    expect(tracks.map(t => t.dataset.testid)).toEqual(['track-blur', 'track-fade']);
-    expect(within(screen.getByTestId('track-blur')).getByTestId('chip-bbbbb')).toBeInTheDocument();
+  it('one Track per Effect per Lane (each Lane its own timeline)', () => {
+    render(<><Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 0, 1), c('ccccc', 'fade', 'm', 1, 1), c('ddddd', 'blur', 'm', 3, 1)]} spy={noop} />
+      <Harness lane="s" initial={[c('bbbbb', 'blur', 's', 3, 1)]} spy={noop} /></>);
+    const m = within(screen.getByTestId('timeline-m')).getAllByTestId(/^track-/).map(t => t.dataset.testid);
+    const s = within(screen.getByTestId('timeline-s')).getAllByTestId(/^track-/).map(t => t.dataset.testid);
+    expect(m).toEqual(['track-blur', 'track-fade']);
+    expect(s).toEqual(['track-blur']);
+    expect(within(screen.getByTestId('timeline-s')).getByTestId('chip-bbbbb')).toBeInTheDocument();
+  });
+  it('same Effect in both Lanes is allowed: separate timelines, separate Tracks', () => {
+    render(<><Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 0, 1)]} spy={noop} />
+      <Harness lane="s" initial={[c('bbbbb', 'blur', 's', 0, 1)]} spy={noop} /></>);
+    expect(screen.getAllByTestId('track-blur')).toHaveLength(2);
+    expect(screen.getAllByTestId('ruler')).toHaveLength(2);
+    expect(screen.getAllByTestId('playhead')).toHaveLength(2);
+    expect(screen.getAllByTestId('palette')).toHaveLength(2);
   });
   it('same-Effect Chips sit in sequence on one Track', () => {
     setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'blur', 's', 3, 1)]);
@@ -131,7 +151,7 @@ describe('drag', () => {
     expect(byId(last(), 'aaaaa').start).toBe(0);
   });
   it('drag end-edge near fade end 5s / snaps', () => {
-    const { last } = setup([c('aaaaa', 'blur', 'm', 1, 3), c('bbbbb', 'fade', 's', 1, 4)]);
+    const { last } = setup([c('aaaaa', 'blur', 'm', 1, 3), c('bbbbb', 'fade', 'm', 1, 4)]);
     drag('handle-end', 'aaaaa', 4, 5.1);
     const a = byId(last(), 'aaaaa');
     expect(a.start + a.duration).toBe(5);
@@ -147,17 +167,52 @@ describe('drag', () => {
     expect(byId(last(), 'aaaaa').start).toBeCloseTo(0.2);
   });
   it('drag past reveal / stops at reveal', () => {
-    const { last } = setup([c('aaaaa', 'slidingLanes', 'm', 1, 2), c('bbbbb', 'decode', 's', 5, 1)]);
+    const { last } = setup([c('aaaaa', 'slidingLanes', 'm', 1, 2), c('bbbbb', 'decode', 'm', 5, 1)]);
     drag('handle-end', 'aaaaa', 3, 8);
     const a = byId(last(), 'aaaaa');
     expect(a.start + a.duration).toBe(5);
   });
   it('release / Chips on the Track re-sorted by start', () => {
-    const { last } = setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'blur', 's', 3, 1)]);
+    const { last } = setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'blur', 'm', 3, 1)]);
     drag('bar', 'aaaaa', 0.5, 6.5);
     expect(last().map(x => x.id)).toEqual(['bbbbb', 'aaaaa']);
     const ids = within(screen.getByTestId('slider-blur')).getAllByTestId(/^chip-/).map(e => e.dataset.testid);
     expect(ids).toEqual(['chip-bbbbb', 'chip-aaaaa']);
+  });
+  it('drag keeps row: dragged Chip stays on its Track, left and right', () => {
+    const { last } = setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 'm', 0, 1)]);
+    drag('bar', 'aaaaa', 2, 6);
+    expect(byId(last(), 'aaaaa').kind).toBe('blur');
+    expect(within(screen.getByTestId('track-blur')).getByTestId('chip-aaaaa')).toBeInTheDocument();
+    drag('bar', 'aaaaa', 6, 0.5);
+    expect(byId(last(), 'aaaaa').kind).toBe('blur');
+    expect(within(screen.getByTestId('track-blur')).getByTestId('chip-aaaaa')).toBeInTheDocument();
+  });
+  it('drag keeps row during the drag, before pointerup', () => {
+    setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 'm', 0, 1)]);
+    fireEvent.pointerDown(screen.getByTestId('bar-aaaaa'), { clientX: 2 * PX });
+    fireEvent.pointerMove(window, { clientX: 0.2 * PX });
+    expect(within(screen.getByTestId('track-blur')).getByTestId('chip-aaaaa')).toBeInTheDocument();
+    expect(within(screen.getByTestId('track-fade')).queryByTestId('chip-aaaaa')).toBeNull();
+    fireEvent.pointerUp(window, { clientX: 0.2 * PX });
+  });
+  it('live drag: chip left follows pointer on move, before release', () => {
+    setup([c('aaaaa', 'blur', 'm', 2, 1)]);
+    fireEvent.pointerDown(screen.getByTestId('bar-aaaaa'), { clientX: 2 * PX });
+    fireEvent.pointerMove(window, { clientX: 5.3 * PX, altKey: true });
+    expect(screen.getByTestId('chip-aaaaa').style.left).toBeCloseTo(5.3 * PX, 0);
+    fireEvent.pointerUp(window, { clientX: 5.3 * PX, altKey: true });
+  });
+  it('snap applies only within threshold of another Chip edge, and is shown live', () => {
+    setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'blur', 'm', 6, 1)]);
+    fireEvent.pointerDown(screen.getByTestId('bar-aaaaa'), { clientX: 2 * PX });
+    fireEvent.pointerMove(window, { clientX: 5.9 * PX });
+    expect(screen.getByTestId('chip-aaaaa').style.left).toBe(6 * PX + 'px'); // start 5.9 snaps to bbbbb start 6
+    expect(screen.getByTestId('chip-aaaaa')).toHaveAttribute('data-snapped', 'true');
+    fireEvent.pointerMove(window, { clientX: 4.5 * PX });
+    expect(screen.getByTestId('chip-aaaaa').style.left).toBeCloseTo(4.5 * PX, 0);
+    expect(screen.getByTestId('chip-aaaaa')).not.toHaveAttribute('data-snapped');
+    fireEvent.pointerUp(window, { clientX: 4.5 * PX });
   });
   it('Esc during drag / reverts', () => {
     const init = [c('aaaaa', 'blur', 'm', 4, 2)];
@@ -185,13 +240,13 @@ describe('typed start', () => {
     expect(chip('aaaaa').style.left).toBe(2 * PX + 'px');
   });
   it('type start -1s / rebase preview', () => {
-    const { spy } = setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 's', 3, 1)]);
+    const { spy } = setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 'm', 3, 1)]);
     type('aaaaa', '-1');
     expect(screen.getByRole('dialog')).toHaveTextContent('1');
     expect(spy).not.toHaveBeenCalled();
   });
   it('confirm rebase / all chips shift', () => {
-    const { last } = setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 's', 3, 1)]);
+    const { last } = setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 'm', 3, 1)]);
     type('aaaaa', '-1');
     fireEvent.click(screen.getByRole('button', { name: /confirm/i }));
     expect(last().map(x => [x.id, x.start])).toEqual([['aaaaa', 0], ['bbbbb', 4]]);
@@ -277,6 +332,49 @@ describe('player controls', () => {
     expect(b).toBeDisabled();
     expect(b).toHaveAttribute('title', 'one-per-kind');
     fireEvent.click(b);
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it('add blur on lane s is allowed while lane m has blur (own timeline)', () => {
+    const spyS = vi.fn();
+    render(<><Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 0, 1)]} spy={noop} />
+      <Harness lane="s" initial={[]} spy={spyS} /></>);
+    fireEvent.click(within(screen.getByTestId('timeline-s')).getByRole('button', { name: 'add blur' }));
+    expect(spyS).toHaveBeenCalledTimes(1);
+    expect(spyS.mock.calls[0][0].at(-1)).toMatchObject({ kind: 'blur', lane: 's' });
+  });
+});
+
+describe('palette drag-in (Round 6)', () => {
+  const dt = () => ({ data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; }, effectAllowed: '', dropEffect: '' });
+  const dropKind = (lane, kind, targetTestId, clientX) => {
+    const d = dt();
+    fireEvent.dragStart(screen.getByTestId(`palette-btn-${kind}`), { dataTransfer: d });
+    fireEvent.drop(within(screen.getByTestId(`timeline-${lane}`)).getByTestId(targetTestId), { dataTransfer: d, clientX: clientX * PX });
+  };
+  it('palette drag-in onto append zone adds a Chip on the drop Lane timeline', () => {
+    const spyS = vi.fn();
+    render(<><Harness lane="m" initial={[]} spy={noop} /><Harness lane="s" initial={[]} spy={spyS} /></>);
+    dropKind('s', 'blur', 'append-zone', 2);
+    expect(spyS).toHaveBeenCalledTimes(1);
+    expect(spyS.mock.calls[0][0]).toEqual([expect.objectContaining({ kind: 'blur', lane: 's', start: 0, duration: expect.any(Number) })]); // Append zone = after endOfStream(s) = 0
+  });
+  it('palette drag-in never lands on the other Lane timeline', () => {
+    const spyM = vi.fn();
+    render(<><Harness lane="m" initial={[]} spy={spyM} /><Harness lane="s" initial={[]} spy={noop} /></>);
+    dropKind('s', 'fade', 'append-zone', 1);
+    expect(spyM).not.toHaveBeenCalled();
+  });
+  it('palette drag-in onto a Track adds a Chip of that Effect', () => {
+    const spy = vi.fn();
+    render(<Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 0, 1)]} spy={spy} />);
+    dropKind('m', 'fade', 'track-blur', 3);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0].find(x => x.kind === 'fade')).toMatchObject({ lane: 'm', start: 3 });
+  });
+  it('palette drag-in refused when the Effect is already on that Lane (one-per-kind)', () => {
+    const spy = vi.fn();
+    render(<Harness lane="m" initial={[c('aaaaa', 'blur', 'm', 0, 1)]} spy={spy} />);
+    dropKind('m', 'blur', 'append-zone', 4);
     expect(spy).not.toHaveBeenCalled();
   });
 });

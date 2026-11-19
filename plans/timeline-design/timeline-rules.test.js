@@ -19,7 +19,7 @@ test('one-per-kind: lettersRotate may repeat in the same lane', () => {
   const tl = [c('aaaaa', 'lettersRotate', 'm', 0, 1)];
   assert.deepStrictEqual(R.canPlace(tl, { kind: 'lettersRotate', lane: 'm', start: 0.5, duration: 1 }), { ok: true });
 });
-test('Q1: one Effect may sit once per Lane, so both Lanes share its Track (scope lane)', () => {
+test('Q1: one Track per Effect per Lane; the same Effect may sit in the other Lane (own timeline)', () => {
   assert.strictEqual(R.ONE_PER_KIND_SCOPE, 'lane');
   const tl = [c('aaaaa', 'blur', 'm', 0, 1)];
   assert.deepStrictEqual(R.canPlace(tl, { kind: 'blur', lane: 's', start: 1, duration: 1 }), { ok: true });
