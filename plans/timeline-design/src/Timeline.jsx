@@ -6,6 +6,7 @@ export const PX_PER_SEC = 80;
 const PX = PX_PER_SEC;
 const px = v => `${v * PX}px`;
 const NEW_DURATION = 1;
+const GUTTER = 'pl-28'; // Start field gutter, left of the canvas origin (x=0)
 
 // Pure-fn wiring: pointer seconds -> timeline via timeline.js ops. No geometry rules here.
 function applyDrag(d, sec, alt) {
@@ -22,6 +23,9 @@ function applyDrag(d, sec, alt) {
   const shift = ds !== 0 ? ds : de;
   return T.moveStart(orig, id, s + shift);
 }
+
+// One Track per Effect, first-appearance order on the sorted timeline.
+const tracksOf = timeline => [...new Set(timeline.map(x => x.kind))];
 
 export function Timeline({ timeline, onChange, playhead, playState, loop, onPlay, onPause, onSeek, onLoopChange }) {
   const [draft, setDraft] = useState({});
@@ -65,57 +69,90 @@ export function Timeline({ timeline, onChange, playhead, playState, loop, onPlay
 
   const atCap = timeline.length >= R.MAX_CHIPS;
   const preview = rebase && T.previewRebase(timeline, rebase.id, rebase.start);
+  // Palette adds land on lane 'm' (see report: Lane 's' unreachable from palette).
+  const addChip = kind => {
+    const chip = { kind, lane: 'm', start: T.endOfStream(timeline), duration: NEW_DURATION };
+    onChange(T.add(timeline, chip));
+  };
 
   return (
-    <div>
-      <div data-testid="controls" data-state={playState}>
-        <button onClick={onPlay}>play</button>
-        <button onClick={onPause}>pause</button>
-        <button aria-pressed={loop} onClick={() => onLoopChange(!loop)}>loop</button>
+    <div className="flex flex-col gap-3 p-4 font-sans text-sm text-slate-800">
+      <div data-testid="controls" data-state={playState} className="flex items-center gap-2">
+        <button className="rounded bg-slate-800 px-3 py-1 text-white" onClick={onPlay}>play</button>
+        <button className="rounded bg-slate-200 px-3 py-1" onClick={onPause}>pause</button>
+        <button className={`rounded px-3 py-1 ${loop ? 'bg-amber-400' : 'bg-slate-200'}`} aria-pressed={loop} onClick={() => onLoopChange(!loop)}>loop</button>
+        {atCap && <p className="ml-3 text-rose-600">max 16 chips</p>}
       </div>
-      {atCap && <p>max 16 chips</p>}
-      <div style={{ position: 'relative' }}>
-        <div data-testid="ruler" style={{ height: 16 }}
-          onPointerDown={e => onSeek((e.clientX - e.currentTarget.getBoundingClientRect().left) / PX)} />
-        <div data-testid="playhead" style={{ position: 'absolute', top: 0, bottom: 0, width: 1, background: 'red', left: `${playhead * PX}px` }} />
-        {R.LANES.map(lane => {
-          const chips = timeline.filter(x => x.lane === lane);
+
+      <div data-testid="palette" className="flex flex-wrap gap-1">
+        {R.KINDS.map(kind => {
+          const check = R.canPlace(timeline, { kind, lane: 'm', start: T.endOfStream(timeline), duration: NEW_DURATION });
           return (
-            <div key={lane} data-testid={`row-${lane}`} style={{ position: 'relative', minHeight: 40 }}>
-              {chips.length === 0 && <span>add a chip</span>}
-              {chips.map(c => (
-                <div key={c.id} data-testid={`chip-${c.id}`} style={{ position: 'absolute', left: px(c.start), width: px(c.duration) }}>
-                  <div data-testid={`handle-start-${c.id}`} onPointerDown={grab('handle-start', c.id)} style={{ cursor: 'ew-resize' }}>|</div>
-                  <div data-testid={`bar-${c.id}`} onPointerDown={grab('bar', c.id)}>{c.kind}</div>
-                  <div data-testid={`handle-end-${c.id}`} onPointerDown={grab('handle-end', c.id)} style={{ cursor: 'ew-resize' }}>|</div>
-                  <input aria-label={`start ${c.id}`} value={draft[c.id] ?? String(c.start)}
-                    onChange={e => setDraft(d => ({ ...d, [c.id]: e.target.value }))}
-                    onBlur={() => clearDraft(c.id)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') commitStart(c.id, e.currentTarget.value);
-                      else if (e.key === 'Escape') clearDraft(c.id);
-                    }} />
-                </div>
-              ))}
-              <div data-testid={`pad-${lane}`} style={{ position: 'absolute', left: px(T.endOfStream(timeline, lane)) }}>
-                {R.KINDS.map(kind => {
-                  const chip = { kind, lane, start: T.endOfStream(timeline, lane), duration: NEW_DURATION };
-                  const check = R.canPlace(timeline, chip);
-                  return (
-                    <button key={kind} disabled={!check.ok} title={check.ok ? undefined : check.reason}
-                      onClick={() => onChange(T.add(timeline, chip))}>add {kind}</button>
-                  );
-                })}
-              </div>
-            </div>
+            <button key={kind} className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40"
+              disabled={!check.ok} title={check.ok ? undefined : check.reason} onClick={() => addChip(kind)}>
+              add {kind}
+            </button>
           );
         })}
       </div>
+
+      <div className={`relative overflow-x-auto ${GUTTER}`}>
+        <div className="relative">
+          <div data-testid="ruler" className="h-5 cursor-pointer border-b border-slate-300"
+            style={{ backgroundImage: 'linear-gradient(to right, #94a3b8 1px, transparent 1px)', backgroundSize: `${PX}px 100%` }}
+            onPointerDown={e => onSeek((e.clientX - e.currentTarget.getBoundingClientRect().left) / PX)} />
+          <div data-testid="playhead" className="pointer-events-none absolute inset-y-0 w-px bg-red-500"
+            style={{ left: px(playhead) }} />
+
+          {timeline.length === 0 && <p className="py-4 text-slate-500">add a chip</p>}
+
+          {tracksOf(timeline).map(kind => {
+            const chips = timeline.filter(x => x.kind === kind);
+            return (
+              <div key={kind} data-testid={`track-${kind}`} className="relative my-1 h-14">
+                {chips.map(c => (
+                  <div key={c.id} className={`absolute -left-28 flex items-center ${c.lane === 'm' ? 'top-1' : 'top-7'}`}>
+                    <input data-testid={`start-${c.id}`} aria-label={`start ${c.id}`}
+                      className="w-20 rounded border border-slate-300 px-1 text-right"
+                      value={draft[c.id] ?? String(c.start)}
+                      onChange={e => setDraft(d => ({ ...d, [c.id]: e.target.value }))}
+                      onBlur={() => clearDraft(c.id)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') commitStart(c.id, e.currentTarget.value);
+                        else if (e.key === 'Escape') clearDraft(c.id);
+                      }} />
+                  </div>
+                ))}
+                <div data-testid={`slider-${kind}`} className="relative h-full rounded bg-slate-100">
+                  {chips.map(c => (
+                    <div key={c.id} data-testid={`chip-${c.id}`} title={`${c.kind} ${c.lane}`}
+                      className={`absolute flex h-5 items-center rounded bg-sky-500 text-white ${c.lane === 'm' ? 'top-1' : 'top-7'}`}
+                      style={{ left: px(c.start), width: px(c.duration) }}>
+                      <div data-testid={`handle-start-${c.id}`} onPointerDown={grab('handle-start', c.id)}
+                        className="h-full w-2 cursor-ew-resize bg-sky-700" />
+                      <div data-testid={`bar-${c.id}`} onPointerDown={grab('bar', c.id)}
+                        className="h-full flex-1 cursor-grab truncate px-1 leading-5">{c.kind}</div>
+                      <div data-testid={`handle-end-${c.id}`} onPointerDown={grab('handle-end', c.id)}
+                        className="h-full w-2 cursor-ew-resize bg-sky-700" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+
+          <div data-testid="append-zone" className="pointer-events-none absolute inset-y-0 w-16 border-l border-dashed border-slate-400"
+            style={{ left: px(T.cardTotal(timeline)) }} />
+        </div>
+      </div>
+
       {rebase && (
-        <div role="dialog">
-          <p>shift all chips by {preview.shift}s</p>
-          <button onClick={() => { onChange(preview.timeline); setRebase(null); }}>confirm</button>
-          <button onClick={() => setRebase(null)}>cancel</button>
+        <div role="dialog" className="rounded border border-amber-400 bg-amber-50 p-3">
+          <p>shift all later by {preview.shift}s</p>
+          <div className="mt-2 flex gap-2">
+            <button className="rounded bg-slate-800 px-3 py-1 text-white" onClick={() => { onChange(preview.timeline); setRebase(null); }}>confirm</button>
+            <button className="rounded bg-slate-200 px-3 py-1" onClick={() => setRebase(null)}>cancel</button>
+          </div>
         </div>
       )}
     </div>
