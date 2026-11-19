@@ -44,3 +44,11 @@ An orchestrator (Sonnet, background) was launched 2026-11-19 on S1+S2; its repor
 - BROKEN: `node --test plans/timeline-design/*.test.js` → `require is not defined in ES module scope` (scaffold package.json `"type":"module"`). Fix first, prefer scaffold-side (e.g. vite/vitest configs → .mjs, drop type:module); don't edit locked tests.
 - `.github/workflows/pages.yml`: 5 actions still tag-pinned → pin to full SHA (look up via `gh api`), version in comment.
 - Remaining: S1.2 player impl; S2.2 component tests (lock); S2.3 component impl.
+
+## Round 2 result (orchestrator, STOPPED on test conflicts)
+- e9a1b74 ESM fix; e8c0230 SHA-pinned actions; 2dba230 component tests locked (28).
+- WIP (uncommitted-by-agents, committed as wip): player.js (67 pass/1 fail), src/Timeline.jsx + vitest.setup.js cleanup (27/1).
+- CONFLICT 1: player.test.js:95 "seek forward past chip→3s" expects t=3, total=2; contradicts "seek past end→99s clamps cardTotal". Fix test (3→2?) or decide.
+- CONFLICT 2: component.test.jsx:155 "confirm rebase" expects b 3→2 after -1; previewRebase (shift=-start) gives b=4. Fix test or model.
+- component.test.jsx contract (props/testids) was invented by test writer: review.
+- Untracked plans/timeline-design/.vitest/ (gitignored now).
