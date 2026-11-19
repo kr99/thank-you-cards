@@ -52,3 +52,9 @@ An orchestrator (Sonnet, background) was launched 2026-11-19 on S1+S2; its repor
 - CONFLICT 2: component.test.jsx:155 "confirm rebase" expects b 3→2 after -1; previewRebase (shift=-start) gives b=4. Fix test or model.
 - component.test.jsx contract (props/testids) was invented by test writer: review.
 - Untracked plans/timeline-design/.vitest/ (gitignored now).
+
+## Round 3 (2026-11-19) — next manager start here
+- 52c0e24: 2 locked tests fixed (user-approved): seek clamps to total; rebase shifts all +1. node:test 68/68, vitest 28/28.
+- Review: review-2026-11-19.md (0C/2H/5M/10L). HIGH: no remove-chip UI; pages.yml CI runs vitest only (add node --test).
+- Browser test BLOCKED: browser-test-2026-11-19.md. Vite dev serves timeline.js/timeline-rules.js/player.js (UMD/CJS) as ESM → no default export. src/main.jsx mount edit is UNCOMMITTED.
+- Next: (1) fix dev-server CJS interop (vite.config.mjs CJS handling or ESM conversion; keep node --test passing), commit main.jsx mount; (2) re-run browser test; (3) remove-chip: test-writer then implementer; (4) CI gate node tests; (5) MEDIUMs.
