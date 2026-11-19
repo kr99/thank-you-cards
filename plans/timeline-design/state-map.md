@@ -2,11 +2,12 @@
 
 Terms: [GLOSSARY](../../v2/GLOSSARY.md). Model: [DESIGN](DESIGN.md). Cover: `T`=timeline.test.js, `R`=timeline-rules.test.js, `L`=v2/test/lanes-player.test.js, NEW = stub (snap/player/component).
 
-## ASSUMED (user has not answered)
-- snap ON to other chips' start/end and 0s; ~8px tolerance; Alt disables. (Brief says "snap=no": conflict, confirm.)
-- one-per-kind per lane; revealMsg2 is a reveal point, card-wide (earliest either lane).
-- drop parallaxShift from UNAVAILABLE_AFTER_REVEAL; keep tightSpacing.
-- keep 5-char ids. React = island on Vite; vitest for component tests only, node:test for the rest.
+## CONFIRMED (user)
+- Snap ON: targets = other chips' start/end + 0s; tolerance 0.25s (seconds, not px); Alt disables. Supersedes brief's "snap=no" (../timeline-gantt-brief.md).
+- NO zoom: fixed px/sec scale. Zoom: out of scope (no px->sec-by-zoom edge cases).
+- One-per-kind per lane. revealMsg2 = reveal point, card-wide. parallaxShift dropped from UNAVAILABLE_AFTER_REVEAL; tightSpacing kept. Ids stay 5 chars.
+- Stack: React island built by Vite, deployed via GitHub Actions to Pages; vitest for component tests only, node:test for model/player.
+- Player: seek earlier from ended stays paused; play at end restarts 0; replace timeline mid-play clamps t; big tick fires each event once in start order.
 
 ## Chip states
 ```
@@ -28,7 +29,7 @@ snapped = overlay on any dragging-* (target within tol, Alt up)
 | dragging-move | reveal chip earlier | stops at latest position-kind end | R |
 | dragging-* | near target within tol | snapped | NEW |
 | snapped | Alt held | free, no snap | NEW |
-| snapped | leave tol | free | NEW |
+| snapped | leave tol (0.25s) | free | NEW |
 | dragging-* | release | idle, sorted by start | T |
 | idle | type start >= 0 | = moveStart | T |
 | idle | type start < 0 | throws needs-rebase -> confirm | T |
@@ -77,7 +78,9 @@ any -seek-> seeking -> prior state
 | playing | seek forward | skipped chips ended, active resumed | NEW |
 | any | seek past end | clamp total | L (lanes) |
 | ended | play | restart t=0 | NEW |
-| ended | seek earlier | stays ended? ASSUMED paused at t | NEW |
+| playing | replace timeline mid-play | t clamped to new total | NEW |
+| playing | big tick spans many events | each fires once, start order | NEW |
+| ended | seek earlier | stays paused at t | NEW |
 | loop | end | hold, then restart | L (lanes) |
 | loop+hold 0 | end | immediate restart | L (lanes) |
 | loop+hold | seek in hold | run | L (lanes) |

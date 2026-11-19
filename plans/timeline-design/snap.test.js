@@ -14,5 +14,5 @@ test.todo('snap no targets / unchanged');
 test.todo('snap alt held / unchanged');
 test.todo('snap own edges excluded / ignores self');
 test.todo('snap negative time near 0s / 0s');
-test.todo('snap px tol 8 at zoom / seconds tol scales');
+test.todo('snap tol 0.25s (seconds; no zoom)');
 test.todo('snap result inside reveal clamp / clamp wins');
