@@ -1,7 +1,7 @@
 'use strict';
 /* Spec for timeline-rules.js and the reveal clamp inside timeline.js ops. LOCKED for the implementer. */
-const test = require('node:test'), assert = require('node:assert');
-const TL = require('./timeline.js'), R = require('./timeline-rules.js');
+import test from 'node:test'; import assert from 'node:assert';
+import * as TL from './timeline.js'; import * as R from './timeline-rules.js';
 const c = (id, kind, lane, start, duration) => ({ id, kind, lane, start, duration });
 const get = (tl, id) => tl.find(x => x.id === id);
 const REVEAL = R.REVEAL_KINDS[0];

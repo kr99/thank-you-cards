@@ -115,5 +115,3 @@ import * as R from './timeline-rules.js';
   }
 
 export { newId, add, remove, moveStart, dragStartEdge, dragEndEdge, typeStart, previewRebase, rebase, sortByStart, endOfStream, cardTotal, snap };
-import * as self from './timeline.js';
-export default self; // ponytail: only for locked component.test.jsx default import; drop after test ESM conversion

@@ -1,7 +1,7 @@
 'use strict';
 /* snap(time, targets, tolSec=0.25): pure. targets = chip starts/ends (excluding the dragged chip), 0, endOfStream. */
-const test = require('node:test'), assert = require('node:assert');
-const TL = require('./timeline.js');
+import test from 'node:test'; import assert from 'node:assert';
+import * as TL from './timeline.js';
 const c = (id, kind, lane, start, duration) => ({ id, kind, lane, start, duration });
 const end = x => x.start + x.duration;
 

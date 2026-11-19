@@ -4,8 +4,8 @@
      t, state, total }. events: {type:'start'|'end', id, t} in start order.
    state: 'stopped' | 'playing' | 'paused' | 'ended' | 'hold'. Fake clock: only tick(ms) advances time.
    Impl path: ./player.js (not written yet; MODULE_NOT_FOUND is the expected RED reason). */
-const test = require('node:test'), assert = require('node:assert');
-const { createChipPlayer } = require('./player.js');
+import test from 'node:test'; import assert from 'node:assert';
+import { createChipPlayer } from './player.js';
 const c = (id, kind, lane, start, duration) => ({ id, kind, lane, start, duration });
 const mk = (timeline, opts) => createChipPlayer(Object.assign({ timeline }, opts));
 const ids = evs => evs.map(e => `${e.type}:${e.id}`);

@@ -12,7 +12,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { Timeline as Tl, PX_PER_SEC as PX } from './src/Timeline.jsx';
-import T from './timeline.js';
+import * as T from './timeline.js';
 
 const c = (id, kind, lane, start, duration) => ({ id, kind, lane, start, duration });
 const noop = () => {};
