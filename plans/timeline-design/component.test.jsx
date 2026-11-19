@@ -350,7 +350,9 @@ describe('palette drag-in (Round 6)', () => {
     const d = dt();
     const laneRoot = within(screen.getByTestId(`timeline-${lane}`));
     fireEvent.dragStart(laneRoot.getByTestId(`palette-btn-${kind}`), { dataTransfer: d });
-    fireEvent.drop(within(screen.getByTestId(`timeline-${lane}`)).getByTestId(targetTestId), { dataTransfer: d, clientX: clientX * PX });
+    // happy-dom v21: DragEvent is aliased to Event, so fireEvent.drop drops clientX from its init. Build the event with clientX set explicitly.
+    const dropEvt = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: d, clientX: clientX * PX });
+    fireEvent(within(screen.getByTestId(`timeline-${lane}`)).getByTestId(targetTestId), dropEvt);
   };
   it('palette drag-in onto append zone adds a Chip on the drop Lane timeline', () => {
     const spyS = vi.fn();
