@@ -3,16 +3,21 @@
    import { Timeline, PX_PER_SEC } from './src/Timeline.jsx'   // fixed scale, no zoom; lane rows start at x=0
    <Timeline timeline onChange(tl) playhead playState('stopped'|'playing'|'paused'|'ended'|'hold') loop
              onPlay onPause onSeek(t) onLoopChange(bool) />   // controlled; onChange fires live during drags
-   testids: row-<lane>, pad-<lane> (left = endOfStream(lane)*PX), chip-<id> (left/width px = start/duration*PX),
-     bar-<id> (move grab), handle-start-<id>, handle-end-<id>, ruler, playhead (left = playhead*PX), controls (data-state=playState)
-   labels: input "start <id>"; buttons "play", "pause", "loop" (aria-pressed), "add <kind>" in row-<lane> (title=reason when disabled),
-     dialog (rebase) with "confirm" / "cancel"; empty prompt /add a chip/i; cap message /max 16 chips/i.
+   Gantt structure (Round 5): one Track per Effect, shared by both Lanes; several Chips of one Effect sit in sequence on it.
+   testids: track-<kind> (one row per Effect on the timeline), start-<id> (Start field, left of the row, aligned),
+     slider-<kind> (slider track inside the row), chip-<id> (left/width px = start/duration*PX, inside its slider),
+     bar-<id> (move grab), handle-start-<id>, handle-end-<id> (inside chip), ruler, playhead (left = playhead*PX),
+     controls (data-state=playState), palette (+Effect buttons, one per KINDS entry, max 16 chips),
+     append-zone (left = cardTotal*PX, right of everything; drop target "after").
+   labels: input "start <id>" (same node as start-<id>); buttons "play", "pause", "loop" (aria-pressed), "add <kind>" in palette
+     (title=reason when disabled), dialog (rebase) with "confirm" / "cancel"; empty prompt /add a chip/i; cap message /max 16 chips/i.
    Pointer events: pointerdown on handle/bar, pointermove + pointerup on window; clientX / PX_PER_SEC = seconds; altKey = no snap; Escape = revert. */
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { Timeline as Tl, PX_PER_SEC as PX } from './src/Timeline.jsx';
 import * as T from './timeline.js';
+import * as R from './timeline-rules.js';
 
 const c = (id, kind, lane, start, duration) => ({ id, kind, lane, start, duration });
 const noop = () => {};
@@ -33,7 +38,8 @@ const drag = (part, id, from, to, mods = {}) => {
   fireEvent.pointerUp(window, { clientX: to * PX, ...mods });
 };
 const byId = (tl, id) => tl.find(x => x.id === id);
-const full = () => Array.from({ length: 16 }, (_, i) => c('id' + String(i).padStart(3, '0'), i % 2 ? 'fade' : 'blur', i < 8 ? 'm' : 's', i, 1));
+// 16 chips, one Effect (lettersRotate is REPEATABLE): one Track holding 16 Chips in sequence.
+const full = () => Array.from({ length: 16 }, (_, i) => c('id' + String(i).padStart(3, '0'), 'lettersRotate', i < 8 ? 'm' : 's', i, 1));
 
 describe('Timeline rows', () => {
   it('render 0 chips / empty-row prompt', () => {
@@ -41,29 +47,65 @@ describe('Timeline rows', () => {
     expect(screen.getAllByText(/add a chip/i).length).toBeGreaterThan(0);
     expect(screen.queryByTestId(/^chip-/)).toBeNull();
   });
-  it('render chip / start box + bar', () => {
+  it('render chip / start field + bar on its Track slider', () => {
     setup([c('aaaaa', 'blur', 'm', 2, 3)]);
-    const chip = within(screen.getByTestId('row-m')).getByTestId('chip-aaaaa');
+    const slider = within(screen.getByTestId('track-blur')).getByTestId('slider-blur');
+    const chip = within(slider).getByTestId('chip-aaaaa');
     expect(chip.style.left).toBe(2 * PX + 'px');
     expect(chip.style.width).toBe(3 * PX + 'px');
     expect(screen.getByLabelText('start aaaaa').value).toBe('2');
+    expect(screen.getByTestId('start-aaaaa')).toBeInTheDocument();
     expect(screen.getByTestId('bar-aaaaa')).toBeInTheDocument();
   });
-  it('right padding / drop target after end', () => {
+  it('Append zone / drop target after the latest end across both Lanes', () => {
     setup([c('aaaaa', 'blur', 'm', 1, 2), c('bbbbb', 'fade', 's', 0, 5)]);
-    expect(screen.getByTestId('pad-m').style.left).toBe(3 * PX + 'px');
-    expect(screen.getByTestId('pad-s').style.left).toBe(5 * PX + 'px');
+    expect(screen.getByTestId('append-zone').style.left).toBe(5 * PX + 'px');
   });
   it('16 chips / palette disabled', () => {
     setup(full());
-    const adds = within(screen.getByTestId('row-m')).getAllByRole('button', { name: /^add / });
+    const adds = within(screen.getByTestId('palette')).getAllByRole('button', { name: /^add / });
     adds.forEach(b => expect(b).toBeDisabled());
   });
   it('blocked kind / disabled with reason', () => {
     setup([c('aaaaa', 'decode', 'm', 2, 1)]); // new chip would start at 3 > reveal 2
-    const b = within(screen.getByTestId('row-m')).getByRole('button', { name: 'add slidingLanes' });
+    const b = within(screen.getByTestId('palette')).getByRole('button', { name: 'add slidingLanes' });
     expect(b).toBeDisabled();
     expect(b).toHaveAttribute('title', 'after-reveal');
+  });
+});
+
+describe('gantt structure', () => {
+  it('one Track per Effect, shared across both Lanes', () => {
+    setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'blur', 's', 3, 1), c('ccccc', 'fade', 'm', 1, 1)]);
+    const tracks = screen.getAllByTestId(/^track-/);
+    expect(tracks.map(t => t.dataset.testid)).toEqual(['track-blur', 'track-fade']);
+    expect(within(screen.getByTestId('track-blur')).getByTestId('chip-bbbbb')).toBeInTheDocument();
+  });
+  it('same-Effect Chips sit in sequence on one Track', () => {
+    setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'blur', 's', 3, 1)]);
+    const chips = within(screen.getByTestId('slider-blur')).getAllByTestId(/^chip-/);
+    expect(chips.map(e => e.dataset.testid)).toEqual(['chip-aaaaa', 'chip-bbbbb']);
+  });
+  it('Start field sits inside its Track row, aligned at row left', () => {
+    setup([c('aaaaa', 'blur', 'm', 2, 1), c('bbbbb', 'fade', 's', 0, 1)]);
+    expect(within(screen.getByTestId('track-blur')).getByTestId('start-aaaaa')).toBeInTheDocument();
+    expect(within(screen.getByTestId('track-fade')).getByTestId('start-bbbbb')).toBeInTheDocument();
+  });
+  it('Chip has start and end handles inside its slider', () => {
+    setup([c('aaaaa', 'blur', 'm', 2, 1)]);
+    const chip = within(screen.getByTestId('slider-blur')).getByTestId('chip-aaaaa');
+    expect(within(chip).getByTestId('handle-start-aaaaa')).toBeInTheDocument();
+    expect(within(chip).getByTestId('handle-end-aaaaa')).toBeInTheDocument();
+  });
+  it('Ruler and Playhead render', () => {
+    setup([]);
+    expect(screen.getByTestId('ruler')).toBeInTheDocument();
+    expect(screen.getByTestId('playhead')).toBeInTheDocument();
+  });
+  it('Palette lists one +Effect button per Effect', () => {
+    setup([]);
+    const adds = within(screen.getByTestId('palette')).getAllByRole('button', { name: /^add / });
+    expect(adds).toHaveLength(R.KINDS.length);
   });
 });
 
@@ -110,11 +152,11 @@ describe('drag', () => {
     const a = byId(last(), 'aaaaa');
     expect(a.start + a.duration).toBe(5);
   });
-  it('release / rows sorted by start', () => {
-    const { last } = setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'fade', 'm', 3, 1)]);
+  it('release / Chips on the Track re-sorted by start', () => {
+    const { last } = setup([c('aaaaa', 'blur', 'm', 0, 1), c('bbbbb', 'blur', 's', 3, 1)]);
     drag('bar', 'aaaaa', 0.5, 6.5);
     expect(last().map(x => x.id)).toEqual(['bbbbb', 'aaaaa']);
-    const ids = within(screen.getByTestId('row-m')).getAllByTestId(/^chip-/).map(e => e.dataset.testid);
+    const ids = within(screen.getByTestId('slider-blur')).getAllByTestId(/^chip-/).map(e => e.dataset.testid);
     expect(ids).toEqual(['chip-bbbbb', 'chip-aaaaa']);
   });
   it('Esc during drag / reverts', () => {
@@ -226,12 +268,12 @@ describe('player controls', () => {
   it('add 17th chip / refused, message', () => {
     const { spy } = setup(full());
     expect(screen.getByText(/max 16 chips/i)).toBeInTheDocument();
-    fireEvent.click(within(screen.getByTestId('row-m')).getByRole('button', { name: 'add crawl' }));
+    fireEvent.click(within(screen.getByTestId('palette')).getByRole('button', { name: 'add crawl' }));
     expect(spy).not.toHaveBeenCalled();
   });
   it('add second blur same lane / refused', () => {
     const { spy } = setup([c('aaaaa', 'blur', 'm', 0, 1)]);
-    const b = within(screen.getByTestId('row-m')).getByRole('button', { name: 'add blur' });
+    const b = within(screen.getByTestId('palette')).getByRole('button', { name: 'add blur' });
     expect(b).toBeDisabled();
     expect(b).toHaveAttribute('title', 'one-per-kind');
     fireEvent.click(b);
