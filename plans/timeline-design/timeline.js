@@ -1,11 +1,7 @@
 /* timeline.js: Timeline (gantt) edit ops. Pure, immutable: every op returns a NEW timeline sorted by start (stable on ties).
-   Unknown id -> the input timeline is returned unchanged. No snapping. UMD: Timeline.
+   Unknown id -> the input timeline is returned unchanged. No snapping. ESM.
    Rules (one-per-kind, caps, reveal) live in timeline-rules.js. Design: plans/timeline-design/DESIGN.md. STUB: signatures only. */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./timeline-rules.js'));
-  else root.Timeline = factory(root.TimelineRules);
-})(typeof self !== 'undefined' ? self : this, function (R) {
-  'use strict';
+import * as R from './timeline-rules.js';
   var ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
   var ID_LEN = 5;
   var SNAP_TOL_SEC = 0.25;
@@ -118,7 +114,6 @@
     return best === null ? time : best.t;
   }
 
-  return { newId: newId, add: add, remove: remove, moveStart: moveStart, dragStartEdge: dragStartEdge, dragEndEdge: dragEndEdge,
-    typeStart: typeStart, previewRebase: previewRebase, rebase: rebase, sortByStart: sortByStart,
-    endOfStream: endOfStream, cardTotal: cardTotal, snap: snap };
-});
+export { newId, add, remove, moveStart, dragStartEdge, dragEndEdge, typeStart, previewRebase, rebase, sortByStart, endOfStream, cardTotal, snap };
+import * as self from './timeline.js';
+export default self; // ponytail: only for locked component.test.jsx default import; drop after test ESM conversion

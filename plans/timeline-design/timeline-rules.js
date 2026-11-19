@@ -1,11 +1,7 @@
-/* timeline-rules.js: placement rules for the Timeline (gantt) model. Pure, no DOM. UMD: TimelineRules.
+/* timeline-rules.js: placement rules for the Timeline (gantt) model. Pure, no DOM. ESM.
    chip = {id, kind, lane: 'm'|'s', start: s >= 0, duration: s >= MIN_DURATION}; timeline = chip[] (sorted by start).
    Design: plans/timeline-design/DESIGN.md. STUB: signatures only. */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../v2/motion-phases.js'));
-  else root.TimelineRules = factory(root.MotionPhases);
-})(typeof self !== 'undefined' ? self : this, function (MP) {
-  'use strict';
+import MP from '../../v2/motion-phases.js';
   var LANES = ['m', 's'];
   var KINDS = MP.EFFECTS.slice();              // 'phase' is gone: every chip has its own start + duration
   var MAX_CHIPS = 16;                          // total over both lanes (Link limit; was ChipPlan MAX_TAGS)
@@ -77,7 +73,4 @@
     return out;
   }
 
-  return { LANES: LANES, KINDS: KINDS, MAX_CHIPS: MAX_CHIPS, MIN_DURATION: MIN_DURATION, REPEATABLE: REPEATABLE,
-    ONE_PER_KIND_SCOPE: ONE_PER_KIND_SCOPE, REVEAL_KINDS: REVEAL_KINDS, UNAVAILABLE_AFTER_REVEAL: UNAVAILABLE_AFTER_REVEAL,
-    revealAt: revealAt, canPlace: canPlace, clampForReveal: clampForReveal };
-});
+export { LANES, KINDS, MAX_CHIPS, MIN_DURATION, REPEATABLE, ONE_PER_KIND_SCOPE, REVEAL_KINDS, UNAVAILABLE_AFTER_REVEAL, revealAt, canPlace, clampForReveal };

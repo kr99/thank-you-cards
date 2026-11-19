@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import T from '../timeline.js';
-import R from '../timeline-rules.js';
+import * as T from '../timeline.js';
+import * as R from '../timeline-rules.js';
 
 export const PX_PER_SEC = 80;
 const PX = PX_PER_SEC;

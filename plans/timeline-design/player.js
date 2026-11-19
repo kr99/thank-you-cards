@@ -1,5 +1,4 @@
-'use strict';
-/* Pure chip player. Only tick(ms) advances time. UMD-free CJS. See player.test.js for contract. */
+/* Pure chip player. Only tick(ms) advances time. ESM. See player.test.js for contract. */
 const buildEvents = tl => tl.flatMap(c => [
   { type: 'start', id: c.id, t: c.start, o: 1 },
   { type: 'end', id: c.id, t: c.start + c.duration, o: 0 },
@@ -51,4 +50,4 @@ function createChipPlayer({ timeline = [], loop = false, loopHold = 2 } = {}) {
     },
   };
 }
-module.exports = { createChipPlayer };
+export { createChipPlayer };

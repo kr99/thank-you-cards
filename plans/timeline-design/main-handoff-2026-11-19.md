@@ -58,3 +58,7 @@ An orchestrator (Sonnet, background) was launched 2026-11-19 on S1+S2; its repor
 - Review: review-2026-11-19.md (0C/2H/5M/10L). HIGH: no remove-chip UI; pages.yml CI runs vitest only (add node --test).
 - Browser test BLOCKED: browser-test-2026-11-19.md. Vite dev serves timeline.js/timeline-rules.js/player.js (UMD/CJS) as ESM → no default export. src/main.jsx mount edit is UNCOMMITTED.
 - Next: (1) fix dev-server CJS interop (vite.config.mjs CJS handling or ESM conversion; keep node --test passing), commit main.jsx mount; (2) re-run browser test; (3) remove-chip: test-writer then implementer; (4) CI gate node tests; (5) MEDIUMs.
+
+- ESM fix: timeline.js/timeline-rules.js/player.js now ESM named exports; timeline.js also `export default` (self-import) only for locked component.test.jsx; vite.config.mjs `umd-as-esm` plugin wraps classic v2/motion-phases.js.
+- Verified: node --test 68/0, vitest 28/0, vite build ok, v2 242/0, dev server (5201) renders with main.jsx mount, 0 console errors.
+- Open: tests still `require` (works via Node 24 require(esm)); ESM test conversion + `"type":"module"` + dropping default export pending user-approved commit.
