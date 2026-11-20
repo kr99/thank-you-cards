@@ -10,9 +10,9 @@ const revealed = () => [c('aaaaa', 'slidingLanes', 'm', 1, 2), c('rrrrr', REVEAL
 const reason = (tl, chip) => R.canPlace(tl, chip).reason;
 
 test('one-per-kind: a second chip of a kind is rejected in its scope', () => {
-  const tl = [c('aaaaa', 'blur', 'm', 0, 1)];
-  assert.strictEqual(reason(tl, { kind: 'blur', lane: 'm', start: 3, duration: 1 }), 'one-per-kind');
-  const other = R.canPlace(tl, { kind: 'blur', lane: 's', start: 3, duration: 1 });
+  const tl = [c('aaaaa', 'blurBg', 'm', 0, 1)];
+  assert.strictEqual(reason(tl, { kind: 'blurBg', lane: 'm', start: 3, duration: 1 }), 'one-per-kind');
+  const other = R.canPlace(tl, { kind: 'blurBg', lane: 's', start: 3, duration: 1 });
   assert.deepStrictEqual(other, R.ONE_PER_KIND_SCOPE === 'lane' ? { ok: true } : { ok: false, reason: 'one-per-kind' });
 });
 test('one-per-kind: lettersRotate may repeat in the same lane', () => {
@@ -21,21 +21,21 @@ test('one-per-kind: lettersRotate may repeat in the same lane', () => {
 });
 test('Q1: one Track per Effect per Lane; the same Effect may sit in the other Lane (own timeline)', () => {
   assert.strictEqual(R.ONE_PER_KIND_SCOPE, 'lane');
-  const tl = [c('aaaaa', 'blur', 'm', 0, 1)];
-  assert.deepStrictEqual(R.canPlace(tl, { kind: 'blur', lane: 's', start: 1, duration: 1 }), { ok: true });
+  const tl = [c('aaaaa', 'blurBg', 'm', 0, 1)];
+  assert.deepStrictEqual(R.canPlace(tl, { kind: 'blurBg', lane: 's', start: 1, duration: 1 }), { ok: true });
 });
 test('a chip already on the timeline does not collide with itself when moved', () => {
-  const tl = [c('aaaaa', 'blur', 'm', 0, 1)];
-  assert.deepStrictEqual(R.canPlace(tl, c('aaaaa', 'blur', 'm', 4, 1)), { ok: true });
+  const tl = [c('aaaaa', 'blurBg', 'm', 0, 1)];
+  assert.deepStrictEqual(R.canPlace(tl, c('aaaaa', 'blurBg', 'm', 4, 1)), { ok: true });
 });
 test('bad lane, bad kind and the total chips cap are rejected', () => {
-  assert.strictEqual(reason([], { kind: 'blur', lane: 'x', start: 0, duration: 1 }), 'bad-lane');
+  assert.strictEqual(reason([], { kind: 'blurBg', lane: 'x', start: 0, duration: 1 }), 'bad-lane');
   assert.strictEqual(reason([], { kind: 'phase', lane: 'm', start: 0, duration: 1 }), 'bad-kind');
   const full = Array.from({ length: R.MAX_CHIPS }, (_, i) => c('l' + String(i).padStart(4, '0'), 'lettersRotate', i % 2 ? 's' : 'm', i, 1));
-  assert.strictEqual(reason(full, { kind: 'blur', lane: 'm', start: 0, duration: 1 }), 'chips-cap');
+  assert.strictEqual(reason(full, { kind: 'blurBg', lane: 'm', start: 0, duration: 1 }), 'chips-cap');
 });
 test('add throws Error(reason) when a rule fails', () => {
-  assert.throws(() => TL.add([c('aaaaa', 'blur', 'm', 0, 1)], { kind: 'blur', lane: 'm', start: 2, duration: 1 }), /one-per-kind/);
+  assert.throws(() => TL.add([c('aaaaa', 'blurBg', 'm', 0, 1)], { kind: 'blurBg', lane: 'm', start: 2, duration: 1 }), /one-per-kind/);
 });
 test('revealAt is the earliest reveal chip start across both lanes, null when none', () => {
   assert.strictEqual(R.revealAt([]), null);

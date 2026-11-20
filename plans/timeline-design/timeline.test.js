@@ -6,7 +6,7 @@ const c = (id, kind, lane, start, duration) => ({ id, kind, lane, start, duratio
 const get = (tl, id) => tl.find(x => x.id === id);
 const end = x => x.start + x.duration;
 const freeze = o => { Object.values(o).forEach(v => v && typeof v === 'object' && freeze(v)); return Object.freeze(o); };
-const base = () => [c('aaaaa', 'lettersRotate', 'm', 0, 2), c('bbbbb', 'blur', 'm', 1, 3), c('ccccc', 'crawl', 's', 4, 2)];
+const base = () => [c('aaaaa', 'lettersRotate', 'm', 0, 2), c('bbbbb', 'blurBg', 'm', 1, 3), c('ccccc', 'crawl', 's', 4, 2)];
 
 test('moveStart changes start and keeps duration', () => {
   const tl = base();
@@ -22,7 +22,7 @@ test('dragStartEdge keeps end fixed', () => {
 });
 test('dragStartEdge cannot shrink below MIN_DURATION and clamps start at 0', () => {
   assert.strictEqual(get(TL.dragStartEdge(base(), 'bbbbb', 3.9), 'bbbbb').duration, R.MIN_DURATION);
-  assert.deepStrictEqual(get(TL.dragStartEdge(base(), 'bbbbb', -2), 'bbbbb'), c('bbbbb', 'blur', 'm', 0, 4));
+  assert.deepStrictEqual(get(TL.dragStartEdge(base(), 'bbbbb', -2), 'bbbbb'), c('bbbbb', 'blurBg', 'm', 0, 4));
 });
 test('dragEndEdge keeps start fixed', () => {
   const out = TL.dragEndEdge(base(), 'bbbbb', 6);
@@ -48,7 +48,7 @@ test('rebase equals the previewed timeline', () => {
 test('ops return chips sorted by start, stable on ties', () => {
   const out = TL.moveStart(base(), 'ccccc', 1);
   assert.deepStrictEqual(out.map(x => x.id), ['aaaaa', 'bbbbb', 'ccccc']);
-  assert.deepStrictEqual(TL.sortByStart([c('x2', 'blur', 'm', 1, 1), c('x1', 'crawl', 'm', 1, 1), c('x0', 'fade', 'm', 0, 1)]).map(x => x.id), ['x0', 'x2', 'x1']);
+  assert.deepStrictEqual(TL.sortByStart([c('x2', 'blurBg', 'm', 1, 1), c('x1', 'crawl', 'm', 1, 1), c('x0', 'fade', 'm', 0, 1)]).map(x => x.id), ['x0', 'x2', 'x1']);
 });
 test('overlapping chips of different kinds are allowed', () => {
   const out = TL.add(base(), { kind: 'fade', lane: 'm', start: 1.5, duration: 2 }, () => 0.5);

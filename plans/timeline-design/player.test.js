@@ -11,7 +11,7 @@ const mk = (timeline, opts) => createChipPlayer(Object.assign({ timeline }, opts
 const ids = evs => evs.map(e => `${e.type}:${e.id}`);
 
 test('schedule 2 chips start-end→events / sorted by time', () => {
-  const p = mk([c('aaaaa', 'pulse', 'm', 1, 1), c('bbbbb', 'blur', 's', 0.5, 1)]);
+  const p = mk([c('aaaaa', 'pulse', 'm', 1, 1), c('bbbbb', 'blurBg', 's', 0.5, 1)]);
   p.play();
   const evs = p.tick(3000);
   assert.deepStrictEqual(evs.map(e => e.t), [0.5, 1, 1.5, 2]);
@@ -31,20 +31,20 @@ test('tick past chip end→1s→2s / effect ends', () => {
 });
 
 test('two chips end same tick / both end', () => {
-  const p = mk([c('aaaaa', 'pulse', 'm', 0, 1), c('bbbbb', 'blur', 's', 0, 1)]);
+  const p = mk([c('aaaaa', 'pulse', 'm', 0, 1), c('bbbbb', 'blurBg', 's', 0, 1)]);
   p.play();
   p.tick(500);
   assert.deepStrictEqual(ids(p.tick(500)), ['end:aaaaa', 'end:bbbbb']);
 });
 
 test('two chips start same tick / start order kept', () => {
-  const p = mk([c('bbbbb', 'blur', 's', 1, 2), c('aaaaa', 'pulse', 'm', 1, 2)]);
+  const p = mk([c('bbbbb', 'blurBg', 's', 1, 2), c('aaaaa', 'pulse', 'm', 1, 2)]);
   p.play();
   assert.deepStrictEqual(ids(p.tick(1000)).slice(0, 2), ['start:aaaaa', 'start:bbbbb']);
 });
 
 test('overlap lanes m+s / both active', () => {
-  const p = mk([c('aaaaa', 'pulse', 'm', 0, 4), c('bbbbb', 'blur', 's', 1, 4)]);
+  const p = mk([c('aaaaa', 'pulse', 'm', 0, 4), c('bbbbb', 'blurBg', 's', 1, 4)]);
   p.play();
   p.tick(2000);
   assert.deepStrictEqual(p.active.slice().sort(), ['aaaaa', 'bbbbb']);
@@ -72,7 +72,7 @@ test('tick 0ms→play / no events', () => {
 });
 
 test('big tick spans chips→single tick / all events fire once in start order', () => {
-  const p = mk([c('aaaaa', 'pulse', 'm', 0, 1), c('bbbbb', 'blur', 's', 2, 1), c('ccccc', 'slide', 'm', 4, 1)]);
+  const p = mk([c('aaaaa', 'pulse', 'm', 0, 1), c('bbbbb', 'blurBg', 's', 2, 1), c('ccccc', 'slide', 'm', 4, 1)]);
   p.play();
   const evs = p.tick(10000);
   assert.deepStrictEqual(ids(evs), ['start:aaaaa', 'end:aaaaa', 'start:bbbbb', 'end:bbbbb', 'start:ccccc', 'end:ccccc']);
@@ -172,6 +172,6 @@ test('replace timeline mid-play→shorter total / clamps t', () => {
 });
 
 test('total cardTotal→m lane 3s + s lane 5s / both lanes', () => {
-  const p = mk([c('aaaaa', 'pulse', 'm', 0, 3), c('bbbbb', 'blur', 's', 2, 3)]);
+  const p = mk([c('aaaaa', 'pulse', 'm', 0, 3), c('bbbbb', 'blurBg', 's', 2, 3)]);
   assert.strictEqual(p.total, 5);
 });

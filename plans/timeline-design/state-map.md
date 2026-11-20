@@ -33,7 +33,7 @@ snapped = overlay on any dragging-* (target within tol, Alt up)
 | dragging-* | release | idle, sorted by start | T |
 | idle | type start >= 0 | = moveStart | T |
 | idle | type start < 0 | throws needs-rebase -> confirm | T |
-| typed-edit | Esc / blur unchanged | idle, no change | NEW |
+| typed-edit | Esc / blurBg unchanged | idle, no change | NEW |
 
 ## Timeline states
 | State | Event | Result | Cover |

@@ -8,7 +8,7 @@ import * as T from '../timeline.js';
 const SAMPLE = [
   { id: 'a', kind: 'fade', lane: 'm', start: 0, duration: 2 },
   { id: 'b', kind: 'crawl', lane: 'm', start: 3, duration: 2 },
-  { id: 'c', kind: 'blur', lane: 's', start: 1, duration: 2 },
+  { id: 'c', kind: 'blurBg', lane: 's', start: 1, duration: 2 },
 ];
 const LANES = ['m', 's'];
 

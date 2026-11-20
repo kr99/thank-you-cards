@@ -57,7 +57,7 @@ Earlier: "Dice have NO assigned message until the reveal phase, 'reveal' is real
 | parallaxShift | yes (flagged) | "most land in new empty positions"; retired anyway |
 | radialWave | no (flagged) | displaces then springs back (Offset); rolls face. "x/y/face" quote may want it in |
 | cubesRotate | no (flagged) | face change, not x/y. Same "face" question |
-| lettersRotate, lightSweep, crawl, blur, fade | no | no x/y change |
+| lettersRotate, lightSweep, crawl, blurBg, fade | no | no x/y change |
 | decode, revealMsg2 | reveal chips (`REVEAL_KINDS`) | the reveal is itself a chip |
 
 Changing the answer = edit one array in `timeline-rules.js`; tests iterate the table.

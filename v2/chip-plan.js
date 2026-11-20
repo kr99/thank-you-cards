@@ -1,5 +1,5 @@
 /* chip-plan.js: pure two-lane chip model (no DOM). UMD: ChipPlan.
-   plan = {m:[tag..], s:[tag..]} (m = Message lane, s = Sub-message lane). tag = '<id5>:<spec>', spec = MotionPhases tag ('phase:2s', 'blur;px=2').
+   plan = {m:[tag..], s:[tag..]} (m = Message lane, s = Sub-message lane). tag = '<id5>:<spec>', spec = MotionPhases tag ('phase:2s', 'blurBg;px=2').
    Rules: ids 5 chars [A-Za-z0-9_-], unique; one chip per kind per lane (lettersRotate and phases repeat); <= 6 phases per lane (implicit leading phase counts); <= 16 tags total.
    All functions return new plans; the input is never mutated. */
 (function (root, factory) {
@@ -10,7 +10,7 @@
   var LANES = ['m', 's'], MAX_TAGS = 16, MAX_PHASES = 6, ID_LEN = 5, REPEATABLE = ['lettersRotate'];
   var ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', ID_RE = /^[A-Za-z0-9_-]{5}$/;
   var KINDS = ['phase'].concat(MP.EFFECTS);
-  var DEFAULT_PARAMS = { crawl: { k: 0.01 }, blur: { px: 1.5 } };  // settings() fallbacks; the spec stays bare until edited
+  var DEFAULT_PARAMS = { crawl: { k: 0.01 }, blurBg: { px: 1.5 } };  // settings() fallbacks; the spec stays bare until edited
   var EMPTY = { m: [], s: [] };
 
   function newId(rng) {
@@ -105,7 +105,7 @@
       var s = find1(kind); if (!s) return null;
       var m = new RegExp(';' + key + '=([-\\d.]+)').exec(s); return m ? +m[1] : DEFAULT_PARAMS[kind][key];
     }
-    return { cubes: !!find1('cubesRotate'), crawl: !!find1('crawl'), crawlK: get('crawl', 'k'), blur: !!find1('blur'), blurPx: get('blur', 'px') };
+    return { cubes: !!find1('cubesRotate'), crawl: !!find1('crawl'), crawlK: get('crawl', 'k'), blur: !!find1('blurBg'), blurPx: get('blurBg', 'px') };
   }
 
   var DEFAULT = { m: ['d0000:phase:4s', 'd0001:lettersRotate', 'd0002:slidingLanes', 'd0003:phase:1s', 'd0004:lightSweep', 'd0005:phase:1.5s', 'd0006:tightSpacing', 'd0007:revealMsg2'], s: [] };

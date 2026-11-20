@@ -66,8 +66,8 @@ test('clockOpts + timeline: default stages land exactly on their phase spans', (
   assert.equal(tl(5000).secondaryT, 0); assert.equal(tl(6000).secondaryT.toFixed(2), '0.67'); assert.equal(tl(6500).phase, 'done'); // msg2 shares the final phase with tight
 });
 test('derive: cubesRotate/crawl/blur are scheduled effects (not global settings)', () => {
-  const p = PP.derive(['phase:2s', 'blur;px=2', 'phase:1s', 'cubesRotate', 'crawl;k=0.2']);
-  assert.deepEqual(p.blur, { t0: 0, t1: 2, params: { px: 2 } });
+  const p = PP.derive(['phase:2s', 'blurBg;px=2', 'phase:1s', 'cubesRotate', 'crawl;k=0.2']);
+  assert.deepEqual(p.blurBg,{ t0: 0, t1: 2, params: { px: 2 } });
   assert.deepEqual([p.cubes.t0, p.cubes.t1, p.crawl.t0, p.crawl.params.k], [2, 3, 2, 0.2]);
   assert.equal(PP.derive([]).cubes, null);
 });

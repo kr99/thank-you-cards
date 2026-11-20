@@ -8,9 +8,9 @@
   'use strict';
   /* strict clock: every effect spans exactly its phase [t0,t1]; card length = sum of phases */
   var DEFAULT = ['phase:4s', 'lettersRotate', 'slidingLanes', 'phase:1s', 'lightSweep', 'phase:1.5s', 'tightSpacing', 'revealMsg2'];
-  var SPANNED = { cubesRotate: 'cubes', crawl: 'crawl', blur: 'blur' };  // effect chips -> derive() field (replace the old global S.cubes/crawl/blur)
+  var SPANNED = { cubesRotate: 'cubes', crawl: 'crawl', blurBg: 'blurBg' };  // effect chips -> derive() field (replace the old global S.cubes/crawl/blur)
   function derive(tags) {
-    var p = { lanes: null, letters: [], sweepAt: null, sweepEnd: null, tight: null, msg2At: null, msg2End: null, cubes: null, crawl: null, blur: null, anchor: 0, total: MP.totalDuration(tags) };
+    var p = { lanes: null, letters: [], sweepAt: null, sweepEnd: null, tight: null, msg2At: null, msg2End: null, cubes: null, crawl: null, blurBg: null, anchor: 0, total: MP.totalDuration(tags) };
     MP.phasesToTimeline(tags).forEach(function (e) {
       if (e.effect === 'lettersRotate') p.letters.push([e.t0, e.t1]);
       else if (e.effect === 'slidingLanes' && !p.lanes) p.lanes = { t0: e.t0, T: e.t1 - e.t0 };

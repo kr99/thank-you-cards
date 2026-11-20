@@ -20,7 +20,7 @@ test('snap alt held / unchanged', () => {
 });
 test('snap own edges excluded / ignores self', () => {
   // Caller builds targets from other chips only; dragged chip at 4 must not pull 4.1 back to 4.
-  const others = [c('zzzzz', 'blur', 'm', 0, 2)];
+  const others = [c('zzzzz', 'blurBg', 'm', 0, 2)];
   const targets = others.flatMap(x => [x.start, end(x)]);
   assert.strictEqual(TL.snap(4.1, targets), 4.1);
 });

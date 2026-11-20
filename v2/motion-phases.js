@@ -5,13 +5,13 @@
   else root.MotionPhases = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var EFFECTS = ['lettersRotate', 'slidingLanes', 'lightSweep', 'tightSpacing', 'revealMsg2', 'parallaxShift', 'radialWave', 'cubesRotate', 'crawl', 'blur', 'fade', 'decode'];
+  var EFFECTS = ['lettersRotate', 'slidingLanes', 'lightSweep', 'tightSpacing', 'revealMsg2', 'parallaxShift', 'radialWave', 'cubesRotate', 'crawl', 'blurBg', 'fade', 'decode'];
   /* param spec per effect: key -> [lo, hi]; key order is canonical output order */
   var PARAMS = {
     parallaxShift: { amp: [0, 1] },
     radialWave: { x: [-10, 10], y: [-10, 10], v: [0.1, 4] },
     crawl: { k: [0.001, 1] },
-    blur: { px: [0, 6] }
+    blurBg: { px: [0, 6] }
   };
   var MAX_PHASES = 6, MAX_TAGS = 16, DUR_LO = 0.5, DUR_HI = 10, IMPLICIT_DUR = 3;
   var PHASE_RE = /^phase:(-?\d+(?:\.\d+)?)s?$/, NUM_RE = /^-?\d+(?:\.\d+)?$/;

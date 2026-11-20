@@ -18,8 +18,8 @@ test('DEFAULT: valid, two lanes, ids unique, derives like old default', () => {
   assert.equal(CP.derive(d).m.total, 6.5);
 });
 test('normalize: drops invalid, regenerates bad/dup ids, one-per-kind, letters repeat', () => {
-  const p = CP.normalize({ m: ['abcde:phase:2s', 'abcde:lettersRotate', 'zzzzz:lettersRotate', 'bad:blur', 'x1x1x:nope', 'q1q1q:blur', 'w2w2w:blur;px=99'], s: 'junk' }, seq(0.1, 0.2, 0.3, 0.4, 0.5));
-  assert.deepEqual(specs(p, 'm'), ['phase:2s', 'lettersRotate', 'lettersRotate', 'blur']);
+  const p = CP.normalize({ m: ['abcde:phase:2s', 'abcde:lettersRotate', 'zzzzz:lettersRotate', 'bad:blurBg', 'x1x1x:nope', 'q1q1q:blurBg', 'w2w2w:blurBg;px=99'], s: 'junk' }, seq(0.1, 0.2, 0.3, 0.4, 0.5));
+  assert.deepEqual(specs(p, 'm'), ['phase:2s', 'lettersRotate', 'lettersRotate', 'blurBg']);
   assert.equal(new Set(ids(p, 'm')).size, 4);
   assert.ok(ids(p, 'm').every(i => /^[A-Za-z0-9_-]{5}$/.test(i)));
   assert.deepEqual(p.s, []);
@@ -45,7 +45,7 @@ test('caps: 6 phases per lane (implicit leading phase counts), 16 tags total', (
   assert.equal(big.m.length + big.s.length, 16);
 });
 test('canAdd: bad lane/kind', () => {
-  assert.equal(CP.canAdd(CP.EMPTY, 'x', 'blur').reason, 'bad-lane');
+  assert.equal(CP.canAdd(CP.EMPTY, 'x', 'blurBg').reason, 'bad-lane');
   assert.equal(CP.canAdd(CP.EMPTY, 'm', 'zap').reason, 'bad-kind');
 });
 test('add: inserts at index, returns new plan (immutable), id fresh', () => {
@@ -59,15 +59,15 @@ test('remove / move / setParams', () => {
   const id = ids(CP.DEFAULT, 'm')[1];
   assert.equal(CP.remove(CP.DEFAULT, id).m.length, CP.DEFAULT.m.length - 1);
   assert.equal(CP.remove(CP.DEFAULT, 'nope0'), CP.DEFAULT);
-  let p = CP.add(CP.EMPTY, 'm', 'blur'); const b = ids(p, 'm')[0];
-  p = CP.setParams(p, b, { px: 2.5 }); assert.deepEqual(specs(p, 'm'), ['blur;px=2.5']);
-  p = CP.move(p, b, 's', 0); assert.deepEqual([p.m.length, specs(p, 's')], [0, ['blur;px=2.5']]);
-  let q = CP.add(CP.add(CP.EMPTY, 'm', 'blur'), 's', 'blur');
+  let p = CP.add(CP.EMPTY, 'm', 'blurBg'); const b = ids(p, 'm')[0];
+  p = CP.setParams(p, b, { px: 2.5 }); assert.deepEqual(specs(p, 'm'), ['blurBg;px=2.5']);
+  p = CP.move(p, b, 's', 0); assert.deepEqual([p.m.length, specs(p, 's')], [0, ['blurBg;px=2.5']]);
+  let q = CP.add(CP.add(CP.EMPTY, 'm', 'blurBg'), 's', 'blurBg');
   assert.equal(CP.move(q, ids(q, 'm')[0], 's', 0), q); // would break one-per-kind
 });
 test('effects become chips: settings(plan) replaces global cubes/crawl/blur', () => {
   assert.deepEqual(CP.settings(CP.EMPTY), { cubes: false, crawl: false, crawlK: null, blur: false, blurPx: null });
-  let p = CP.add(CP.add(CP.add(CP.EMPTY, 'm', 'cubesRotate'), 'm', 'crawl'), 'm', 'blur');
+  let p = CP.add(CP.add(CP.add(CP.EMPTY, 'm', 'cubesRotate'), 'm', 'crawl'), 'm', 'blurBg');
   p = CP.setParams(p, ids(p, 'm')[1], { k: 0.2 });
   assert.deepEqual(CP.settings(p), { cubes: true, crawl: true, crawlK: 0.2, blur: true, blurPx: 1.5 });
 });
@@ -75,6 +75,6 @@ test('derive: per-lane clock; cubes/crawl/blur spans scheduled by phase', () => 
   const p = { m: ['aaaaa:phase:2s', 'bbbbb:crawl', 'ccccc:phase:3s', 'ddddd:cubesRotate'], s: ['eeeee:phase:1s', 'fffff:revealMsg2'] };
   const d = CP.derive(CP.normalize(p));
   assert.deepEqual([d.m.crawl.t0, d.m.crawl.t1, d.m.cubes.t0, d.m.cubes.t1], [0, 2, 2, 5]);
-  assert.equal(d.m.blur, null);
+  assert.equal(d.m.blurBg, null);
   assert.equal(d.s.msg2At, 0); assert.equal(d.s.total, 1);
 });
