@@ -33,6 +33,10 @@ Then: write state-model ADR superseding 0005; update tests (tightSpacing after f
 ## Linter done: 50eee6e
 `node scripts/adr-lint.mjs [--counts]`; self-test `node --test scripts/adr-lint.test.mjs`. 657 violations baseline: plans/adr-lint-baseline.md. Decide: v2 share key 'cubes' (rename breaks links, ADR 0003); TERM-PHASE noise (add glossary "motion phase"?); verify zero-count rules aren't under-matching; ordering checks await state-model ADR.
 
+## Decisions (session 2, 2026-11-19)
+- v2 share key `cubes` → rename to `dice`, no compat. v2 unreleased, already breaking; ADR 0003 no-migration holds.
+- TERM-PHASE: OPEN (proposed: glossary "motion phase", narrow rule to retired Phase boxes).
+
 ## Other open
 - Demo GIF never captured (gif_creator records only on computer/navigate actions).
 - Snap ADR 0014 matches code.
