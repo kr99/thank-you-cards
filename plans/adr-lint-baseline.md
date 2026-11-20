@@ -4,6 +4,7 @@ Run: `node scripts/adr-lint.mjs` (exit 1 on violation). Per-rule: `node scripts/
 Self-test: `node --test scripts/adr-lint.test.mjs` (23/23 pass).
 Scope: `v2/**` (not `v2/tools/`) code files (js, jsx, mjs, cjs, html, css) + `docs/adr/*.md` names and Status. v1 (supported, own folder) and `plans/` (incl. temporary timeline-design) are exempt.
 Session 3 change (user 2026-11-20): `plans/timeline-design/` removed from scope. Before 658, after 608 (-50).
+Session 4: docs/adr renamed 0014-snapping to a semantic label (608 -> 607); docs/adr now 0 violations.
 
 | Rule | ADR | Violations |
 |---|---|---|
@@ -20,9 +21,9 @@ Session 3 change (user 2026-11-20): `plans/timeline-design/` removed from scope.
 | EFFECT-UNKNOWN | effect-states | 58 |
 | LINE-300 | 0013 | 4 |
 | ADR-NAME-SEMANTIC | 0013 | 0 |
-| ADR-NAME-GENERIC | 0014 | 1 |
+| ADR-NAME-GENERIC | 0014 | 0 |
 | ADR-NUMBER-UNIQUE | index | 0 |
 | ADR-STATUS | index | 0 |
-| **Total** | | **608** |
+| **Total** | | **607** |
 
 Refactor to-do = this table. Zero-count rules are only as good as their patterns; see edge cases in the lint commit message and `scripts/adr-lint/rules.mjs`.

@@ -1,6 +1,6 @@
 # Dragging a Chip keeps its Track, moves live with the pointer, and shows drop rejection
 
-Status: accepted (user, 2026-11-19). Refines [0009](0009-one-row-per-chip-gantt.md) and [0014](0014-snapping.md).
+Status: accepted (user, 2026-11-19). Refines [0009](0009-one-row-per-chip-gantt.md) and [0014](0014-snap-magnet-0-25s-to-chip-edges-and-zero.md).
 
 Decision:
 - Dragging a Chip left or right never moves it to another Track ("I don't really like how if I drag something left, it shifts up"). Re-sorting by start happens within the Track on release.
