@@ -53,3 +53,59 @@ Session short IDs: 06cc=06cc7555, 0b86=0b86ffde, b8b7=b8b7b06a, abc0=abc0d1bd, b
 - Original "previous convo" where cubes->dice was decided (4059:316 says "in a previous convo"). Searched keywords across all top-level jsonl; no hit yet. Open item.
 - Subagent jsonl files (167) not walked for user quotes. Open item.
 - Pass 2 not run.
+
+## Corrections (2026-11-20 pass 2)
+- cubes->dice TERM origin is 11-10 22:53:56 (e2f58082 raw:225): "dice is what I will go for. cube is a synonym... so dice it is." Row "rename 11-19" above = code-identifier rename only.
+- "so cubesRotate->diceRotate" is 11-20 03:12:00 (40597dd4 raw:316), not 11-19. Quote verified verbatim.
+- raw file `user-prompts-raw.txt` is STALE: ends 40597dd4 03:12; omits 101a6fea, d6681c6b, 3b5b7fd8, 725e4661, 4aabb962, 1c9a773c. Source of truth for new rows = main jsonl (ts given).
+- Subagent jsonl = 191 files (not 167). Subagent "user" text is agent-authored; only relays traced to a human line below count.
+
+## Pass 2-3 additions (rows: decision | ts UTC | source | quote | ADR | status)
+| decision | ts | source | quote | ADR | status |
+|---|---|---|---|---|---|
+| Cubes term -> dice (origin) | 11-10 22:53:56 | e2f58082 raw:225 | "dice is what I will go for... so dice it is." | 0015 | ORIGIN |
+| Code rename cubesRotate->diceRotate | 11-20 03:12:00 | 40597dd4 raw:316 | "so cubesRotate->diceRotate." | 0015 | date fixed |
+| Effect rename blur->blurBg | 11-20 00:07:27 | 40597dd4 raw:311 | "(rename it blurBg!)" | 0024 cites it; 0003 | NEW term; scope CONFLICT C1 |
+| State is per Message, not Lane; agree answers 1-6 | 11-20 03:18:16 | 40597dd4 jsonl only (raw stale) | "it is state per *message*. I agree with answers 1-6." | NEW ADR (state model) supersedes 0005 in part | NEW |
+| tightSpacing exclusive of dice shape; reveal locks face | 11-20 03:12:00 | 40597dd4 raw:316 | "reveal makes the dice face locked." | 0033 | covered |
+| decode = reveal except ??? | 11-20 03:12:00 | 40597dd4 raw:316 | "decode is like reveal except ???" | none | OPEN C2 |
+| Reveal only when cubes stop moving; letters untracked | 11-05 23:16:01 | 06cc7555 raw (23:16 msg) | "forcing letters to \"reveal\" only when the cubes stop moving" | 0005 origin; 0019 | ORIGIN |
+| Letters tied to grid slots, not cubes | 11-07 19:25:35 | 0b86ffde raw:95 | "yes I like this for now" (accepts slot reveal) | NEW ADR candidate (slot letters) | NEW |
+| Message cubes stay visible; blank cubes fade first | 11-07 19:01:07 | 0b86ffde raw:88 | "the others should resolve to the message BEFORE..." | 0022 | covered |
+| Dock rejected: contain a sidebar; card expands to message | 11-10 00:26:55 | abc0d1bd raw:132 | "I hate the bottom dock... only to CONTAIN a sidebar." | 0007 (fills "no reason given") | covered, partly superseded (C3) |
+| Message+sub-message hidden with settings; Replay below card always visible | 11-10 20:44 | b5c339cc jsonl | "They are not visible alongside the replay button." | 0007 | later wins over 00:26 "always available" |
+| All 5 layout variants rejected | 11-10 20:37 | b5c339cc jsonl | "I hated all 5 layouts." | 0007 | covered |
+| Wave = one Effect; "proposal accepted" | 11-10 23:14:29 | 58c1a8fa raw:236 | "wave: proposal accepted." | 0024, 0035 | covered |
+| Timeline module design accepted as proposed | 11-10 23:34:53 | 58c1a8fa raw:238 | "I agreed to the timeline module design as proposed." | 0012, 0036 | covered |
+| Chip plan accepted | 11-10 23:34:53 | 58c1a8fa raw:238 | "chip plan: same thing - I agreed to it." | 0024 | covered |
+| Files ~100 target, 200 very high, 300 unacceptable; lint it | 11-10 23:45:27 | 58c1a8fa raw:239 | "200 is very high, 300 is unacceptable" | 0013 | covered |
+| Chips may overlap; 0 s start; negative start rebases w/ confirm; snap=no | 11-11 00:50:50 | 58c1a8fa jsonl | "chips CAN overlap, with the exclusions I noted." | 0009, 0008; snap=no -> 0014 | covered; snap=no superseded |
+| Parallax revive intent: columns slide past each other | 11-11 00:47:02 | 58c1a8fa raw:241 | "columns in parallax that slide past each other" | 0010 (revive note) | covered |
+| lettersRotate linked to diceRotate as panel option | 11-10 20:58 | b5c339cc jsonl | "Linking the letter and the key rotation should be an option..." | none found | NEW (amend 0024) |
+| v1 stays in own folder; linter checks v2 only | 11-20 03:25:37 | 101a6fea jsonl | "The v1 shall remain supported in its own folder." | 0003 / NEW process | NEW |
+| Permanent design files comply; transient cleaned; ADRs = design record | 11-20 03:28:39; 20:12:05 | 101a6fea jsonl; 3b5b7fd8 jsonl | "adr's yes, temporary design files no." | NEW ADR (docs policy) | NEW |
+| slidingRows/slidingLanes repeatable in one Lane; others one per Lane | 11-20 00:07:27 + 03:18 | 40597dd4 raw:311; jsonl 03:18 | "add slidingRows/slidingLanes in multiple times" | 0002 amend; state ADR | covered by answers 1-6 |
+| Drag keeps row; drop rejection visible | 11-19 20:50:14, 21:38:56 | 28b987f0 jsonl | "Yes, fix drag-in" | 0032 | covered |
+| Phase concept origin (phase list example) | 11-05 22:36 | 06cc7555 raw:19 | (quote not re-verified) | 0001 | ORIGIN, verify |
+
+## Not user-decided (relay claims, no human line found)
+- "Live message edit jumps to finished" (a4124391 "user decision"): no human quote. ADR 0007 says undecided.
+- "ARCHIVE VIA GIT approved" (ac054095): not in human lines; only 58c1a8fa 00:47 "please archive it to a backlog-thing".
+- "Lanes end when letters lock, D=3s" (a1b8a889 "USER DECISION"): human basis = 06cc 23:16 only; D=3s is agent default.
+
+## Conflicts / needs user call
+- C1 blurBg scope: user "rename it blurBg!" (40597dd4 00:07) vs agent kept config/share key `blur` (00:13 report).
+- C2 decode vs reveal difference unknown (03:12 "except ???").
+- C3 ADR 0007 columns vs user 00:26 "CONTAIN a sidebar": 20:44 later wins on message visibility; confirm column layout is final.
+- C4 no-zoom: user "unsure we need zoom" (e6e1 11-19 15:33:15), then "i accept defaults" (q5-9). Hedged.
+- C5 16-chip cap: user "may have to be relaxed, and was this decided upon using data?" (40597dd4 00:07). Open.
+- C6 native color pickers: question only (0b86ffde raw:94). No acceptance found.
+- C7 live edit jump-to-finished: no user decision (see Not user-decided).
+
+## Pass log
+| pass | scope | new rows |
+|---|---|---|
+| A | subagent jsonl: 3206 user-type msgs, 191 files; keyword scan of relayed "user decision/said/wants"; each traced to human line | 0 new (6 relays traced or flagged unverified) |
+| B | pass-2 terms (dice, diceRotate, reveal, decode, tightSpacing, slidingRows/Lanes, state, motion phase, blur) over 194 human msgs incl. 6 uncovered sessions | 9 |
+| C | fine skim of human openers, sessions 06cc, 0b86, b5c3, e2f5, 58c1 | 3 (lettersRotate link, layouts rejected, 20:44 supersede) |
+| D | zero-new recheck of residual terms (stack, repeat, agree, zoom, archive, one wave) | 0 |
