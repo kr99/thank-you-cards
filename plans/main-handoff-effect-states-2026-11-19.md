@@ -6,7 +6,7 @@ Transcripts (user msgs = design input): `C:\Users\kimba\.claude\projects\C--proj
 
 ## State (links, not copies)
 - Local commits, not pushed (agent-made; git author is Kimball, trailer Opus 5.5). 2150ba7: deleted 34 audit-marked plan files (user: "fold-and-delete step: yes please"), trimmed DESIGN/state-map to ADR links. d6ac81e: wrote resolutions file. Design: `docs/adr/` (0001-0038; gaps 0029/0030 = check ledger), `plans/design-audit-2026-11-19.md`, `plans/undecidable-resolutions-2026-11-20.md` (evidence + confidence per item), `plans/adr-sources/decision-ledger.md`.
-- Linter: `node scripts/adr-lint.mjs [--counts]`; self-test `node --test scripts/adr-lint.test.mjs`. Scope v2/ + docs/adr + plans/timeline-design code. User said "check only the v2 folder" (v1 exempt); adding timeline-design code was agent inference in 2150ba7 from "permanent design files should comply" - confirm with user. Baseline 657 violations = refactor to-do: `plans/adr-lint-baseline.md`.
+- Linter: `node scripts/adr-lint.mjs [--counts]`; self-test `node --test scripts/adr-lint.test.mjs`. Scope v2/ + docs/adr (user 2026-11-20: ADRs yes, temporary design files no; clean them up when done). Baseline 608 violations = refactor to-do: `plans/adr-lint-baseline.md`.
 - Tests: `plans/timeline-design/requirements.test.jsx` has 4 describe blocks exist (parallax, revealMsg left, slidingLanes repeat, ordering); 3 red recorded (parallax present, slidingLanes repeat blocked, +1 unnamed). Ordering test "tightSpacing after reveal is refused" encodes ADR 0005, contradicts 0033/item 1; fix when state ADR lands.
 - ADR 0004: 16-chip cap = inherited guess.
 
@@ -30,7 +30,7 @@ Transcripts (user msgs = design input): `C:\Users\kimba\.claude\projects\C--proj
 - TERM-PHASE linter noise: proposed glossary "motion phase", narrow rule to retired Phase boxes.
 
 ## Next steps (order)
-1. Verify linter zero-count rules aren't under-matching.
+1. DONE f8f39b9 (`plans/lint-zero-rules-check-2026-11-20.md`, baseline 658). Open risk: `HISTORY_ALLOW` whole-line exemption may hide violations.
 2. Finish ADR mining: subagent jsonl (167), pass 2 with new terms, cubes->dice original source; loop until a pass finds 0 new.
 3. State-model ADR + Lane->Message terminology.
 4. Tests (agent A) then impl (agent B, separate) until linter = 0 and suites green (vitest, timeline-design, v2).
