@@ -1,6 +1,6 @@
 # One row per Chip in the Timeline UI, with the playhead kept
 
-Status: accepted. Partly supersedes the Track grouping in [0002](0002-one-track-per-effect-per-lane.md) for the UI.
+Status: accepted. Partly superseded by [0002](0002-one-track-per-effect-per-lane.md) (2026-11-19 13:14, later than the 12:37 "Gantt + keep playhead" answer): UI rows are Tracks (one per Effect per Lane, several Chips in sequence), not one row per Chip. Still in force: editable Start field per Chip, slider, Append zone, playhead kept. "Gantt" is not the UI term ([0031](0031-timeline-view-not-gantt-append-zone-term.md)). The conflict with `v2/GLOSSARY.md:94` is resolved: the glossary matches 0002.
 
 Each Chip gets its own row: an editable start box aligned at the row's left, a slider track where the Chip slides and shows its start, and right padding so a Chip can be dropped "after" the current stream. Each Lane's message input sits left of its Lane. The approved design dropped the ruler, playhead and play/pause. The user then chose "Gantt + keep playhead": the ruler, playhead and play/pause stay as an extra.
 
