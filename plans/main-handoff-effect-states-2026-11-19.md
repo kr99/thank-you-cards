@@ -30,6 +30,9 @@ Then: write state-model ADR superseding 0005; update tests (tightSpacing after f
 - Bash workaround: prefix shell commands with `rtk ` so the hook doesn't rewrite them after auto-mode review.
 - Next agent order: (1) verify linter + baseline, (2) finish ADR mining (pass 2, subagent jsonl, 0021–0030/0032, semantic renames incl. 0014), (3) state-model ADR superseding 0005 + Lane→Message for state, (4) tests then impl (separate agents) until linter = 0 and suites green.
 
+## Linter done: 50eee6e
+`node scripts/adr-lint.mjs [--counts]`; self-test `node --test scripts/adr-lint.test.mjs`. 657 violations baseline: plans/adr-lint-baseline.md. Decide: v2 share key 'cubes' (rename breaks links, ADR 0003); TERM-PHASE noise (add glossary "motion phase"?); verify zero-count rules aren't under-matching; ordering checks await state-model ADR.
+
 ## Other open
 - Demo GIF never captured (gif_creator records only on computer/navigate actions).
 - Snap ADR 0014 matches code.
