@@ -2,7 +2,7 @@
 // Each rule cites the ADR it enforces. Add a row here; the runner needs no change.
 // Scope = file-path regex. allow = line-level regex that exempts a match (history, retirement notes).
 
-export const CODE_SCOPE = /^(v2\/(?!tools\/)[^]*|plans\/timeline-design\/[^]*)\.(js|jsx|mjs|cjs|html|css)$/;
+export const CODE_SCOPE = /^v2\/(?!tools\/)[^]*\.(js|jsx|mjs|cjs|html|css)$/;
 export const HISTORY_ALLOW = /\b(retired|removed|absent|no longer|must not|never|rename[ds]?|was|formerly)\b/i;
 
 export const TERM_RULES = [
