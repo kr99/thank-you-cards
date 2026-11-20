@@ -24,6 +24,12 @@ Then: write state-model ADR superseding 0005; update tests (tightSpacing after f
 - Still check ADR 0020 (decode blocks position) against default 1 by date + why.
 - NEW TASK: deterministic linters/scanners proving ADR compliance (pass/fail), so refactors are provably complete. Cover: retired terms (cubes, parallax, blur-as-Effect, Gantt, Lane-for-state), glossary terms, Effect needs/transitions + ordering, ADR file naming (NNNN-semantic-label). Prefer existing tools (ast-grep rules, line-lint pattern from ADR 0013, node --test). Each rule cites its ADR. Review code for edge cases that force new rules; report them.
 
+## Status update (end of session 40597dd4)
+- Committed 1cf9586: ADRs 0008–0033, ledger, effect-states, this file.
+- Linter task KICKED OFF (agent adr-lint, background). Expected outputs: lint entry command, self-tests, plans/adr-lint-baseline.md (violation counts = refactor to-do). Check its commit in `git log`; if missing, it died — rerun from "NEW TASK" above.
+- Bash workaround: prefix shell commands with `rtk ` so the hook doesn't rewrite them after auto-mode review.
+- Next agent order: (1) verify linter + baseline, (2) finish ADR mining (pass 2, subagent jsonl, 0021–0030/0032, semantic renames incl. 0014), (3) state-model ADR superseding 0005 + Lane→Message for state, (4) tests then impl (separate agents) until linter = 0 and suites green.
+
 ## Other open
 - Demo GIF never captured (gif_creator records only on computer/navigate actions).
 - Snap ADR 0014 matches code.
