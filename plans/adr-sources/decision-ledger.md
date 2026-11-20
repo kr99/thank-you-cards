@@ -16,18 +16,18 @@ Session short IDs: 06cc=06cc7555, 0b86=0b86ffde, b8b7=b8b7b06a, abc0=abc0d1bd, b
 | decode/unscramble blocks x/y/face changes in current and later steps | 11-11 | 58c1:239 | "decode/unscramble prevents x/y/face changes" | 0020 | - |
 | Scrambling ignored for the spec (reveal-only tracking) | 11-11 | 58c1 (answer) | "ignore scrambling" | 0019 | - |
 | Dropped "die" background; veins more circuit-like; add stained wood | 11-07 | 0b86:94 | "drop \"die\" background" | 0021 | - |
-| No backward compatibility; second card page is fine | 11-07 | 0b86:95 | "no backward compatibility - a new second card page is fine" | 0022 | - |
-| Blank-then-message fade kept; letter-travels-with-cube look dropped | 11-07 | 0b86:95 | "yes I like this for now" | 0023 | - |
+| No backward compatibility; second card page is fine | 11-07 | 0b86:95 | "no backward compatibility - a new second card page is fine" | 0003 | - |
+| Blank-then-message fade kept; letter-travels-with-cube look dropped | 11-07 | 0b86:95 | "yes I like this for now" | 0022 | - |
 | Always commit after each agent round | 11-05 | 0b86 (commit prompts) | "always commit" | (memory, not ADR) | - |
 | Share link: 2k warning removed, 8k is the assumption | 11-10 | b5c3:175 | "A 2k warning is unnecessary, just stick with 8k" | 0004 (refines) | - |
-| Share link label "Thank you card", configurable text box | 11-10 | b5c3 (share prompt) | "The link label is \"Thank you card\" by default" | 0024 | - |
-| Copy JSON stays as a test feature forever | 11-10 | b5c3 (share prompt) | "copy json stays as a test feature forever" | 0024 | - |
-| Light sweep, tight spacing, reveal sub-message are chips | 11-10 | b5c3:188 | "light sweep, tight spacing, and reveal sub-message are chips" | 0025 | - |
-| Sub-message effects get their own lane | 11-10 | b5c3 (lanes prompt) | "sub-message effects gets its own lane of phases" | 0026 | - |
-| Message+submessage+seed as own column; replay below card, gear far right same line | 11-10 | b5c3 (layout prompts) | "the replay button ... gear all the way on the right-hand side" | 0027 | - |
-| Background section owns theme, palette, colors, runes, pulses; cubes rotate is its own chip | 11-10 | b5c3 (layout) | "Cubes doesn't belong in that" | 0028 | - |
-| Every slider paired with locked integer box | 11-10 | b5c3 (layout) | "anytime there's a slider, there should also be an integer entry box" | 0029 | - |
-| Loop: play, hold final message n seconds, then replay | 11-10 | b5c3 (loop prompt) | "after n seconds from completing" | 0030 | - |
+| Share link label "Thank you card", configurable text box | 11-10 | b5c3 (share prompt) | "The link label is \"Thank you card\" by default" | 0023 | - |
+| Copy JSON stays as a test feature forever | 11-10 | b5c3 (share prompt) | "copy json stays as a test feature forever" | 0023 | - |
+| Light sweep, tight spacing, reveal sub-message are chips | 11-10 | b5c3:188 | "light sweep, tight spacing, and reveal sub-message are chips" | 0024 | - |
+| Sub-message effects get their own lane | 11-10 | b5c3 (lanes prompt) | "sub-message effects gets its own lane of phases" | 0025 | - |
+| Message+submessage+seed as own column; replay below card, gear far right same line | 11-10 | b5c3 (layout prompts) | "the replay button ... gear all the way on the right-hand side" | 0007 | - |
+| Background section owns theme, palette, colors, runes, pulses; cubes rotate is its own chip | 11-10 | b5c3 (layout) | "Cubes doesn't belong in that" | 0026 | - |
+| Every slider paired with locked integer box | 11-10 | b5c3 (layout) | "anytime there's a slider, there should also be an integer entry box" | 0027 | - |
+| Loop: play, hold final message n seconds, then replay | 11-10 | b5c3 (loop prompt) | "after n seconds from completing" | 0028 | - |
 | Phase split dropped; phases shown as text/JSON | 11-10 | b5c3 (phases prompt) | "the phase split concept should be dropped" | 0001 (refines) | 11-19 (phases replaced by start+duration, 58c1:~) |
 | Chips have variable duration, draggable start and edges | 11-19 | 58c1 (chip prompt) | "We are replacing phases with individual start and duration" | 0001 / 0009 | - |
 | Snap magnetic 0.25 s, Alt disables | 11-18/19 | 74ea:103, e6e1:52/64, 28b9:100 | "I guess there's a snap range or something." | 0014 | supersedes snap=no (58c1:190) |

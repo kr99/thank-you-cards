@@ -1,4 +1,4 @@
-> RETIRED to backlog: see [backlog-user-features-2026-11-07.md](backlog-user-features-2026-11-07.md) (section "Parallax (retired 2026-11-10)").
+> RETIRED to backlog 2026-11-10: see [ADR 0010](../docs/adr/0010-parallax-retired.md) (backlog file deleted 2026-11-19, recover from git history).
 
 # Parallax shift brainstorm (index)
 

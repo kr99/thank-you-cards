@@ -1,7 +1,7 @@
 # Design audit 2026-11-19 (plans/ vs docs/adr + glossary)
 
 Source of truth: `docs/adr/*.md`, `v2/GLOSSARY.md`. Classes: PERM = permanent, TC = transient-captured, TU = transient-uncaptured (folded into the ADR named), DUP = duplicate.
-Execution status: ADR additions done (commit a). Deletions, glossary edit, `CODE_SCOPE` change, DESIGN.md/state-map.md trims were BLOCKED by the auto-mode classifier (see end). Nothing below marked "delete" has been deleted yet.
+Execution status: ADR additions done (7ced14c). Session 3 (2026-11-20): glossary edit, `CODE_SCOPE` change, DESIGN.md/state-map.md trims, ledger ADR# fix, and all "delete" rows removed (34 files; see handoff "Session 3 status"). Rows marked "keep until fixed" (review-2026-11-19.md) remain.
 
 | file | class | evidence | superseded by / why | action |
 |---|---|---|---|---|

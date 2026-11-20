@@ -1,6 +1,6 @@
 # Lanes algorithm spec v2 (planLanes4 + sampleLanes4)
 
-Supersedes [lanes-algorithm-spec.md](lanes-algorithm-spec.md) (v1). Context: [lanes-context-digest.md](lanes-context-digest.md), [lanes-user-quotes.md](lanes-user-quotes.md). User's exact words for this design: appendix below.
+Supersedes v1 (`lanes-algorithm-spec.md`, deleted 2026-11-19; recover with `git log --all -- plans/lanes-algorithm-spec.md`). Decisions: [0034](../docs/adr/0034-sliding-rows-visible-hidden-params-and-ln-payload.md). User's exact words for this design: appendix below.
 Status: design agreed in chat 2026-11-05; numbers are TUNABLE constants, algorithm shape is the decision.
 
 ## Idea

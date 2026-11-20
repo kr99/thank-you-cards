@@ -79,6 +79,9 @@ test('adr-lint-allow marker exempts a line', () => {
   assert.ok(!ids(tree(code('// parallax history adr-lint-allow'))).includes('TERM-PARALLAX'));
 });
 test('violations outside v2/ are ignored (v1 exempt)', () => {
-  const root = tree({ 'index.js': 'const cubesRotate = 1;', 'plans/timeline-design/a.js': '// gantt' });
+  const root = tree({ 'index.js': 'const cubesRotate = 1;', 'plans/notes/a.js': '// gantt' });
   assert.deepEqual(ids(root).filter((r) => r.startsWith('TERM-')), []);
+});
+test('plans/timeline-design code is in scope', () => {
+  assert.ok(ids(tree({ 'plans/timeline-design/a.js': '// gantt' })).includes('TERM-GANTT'));
 });

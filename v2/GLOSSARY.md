@@ -4,7 +4,7 @@
 
 **Dice**:
 The individual tiles that make up the card's grid and display glyphs. Canonical term.
-_Avoid_: Cube (accepted synonym, but dice may not always be cubic; the formal word for a non-cubic shape is **polyhedron**)
+_Avoid_: Cube (retired, ADR 0015; use **die**/**dice**)
 
 **Card**:
 The animated greeting itself: the grid of Dice showing the Message. Sits above everything else on the page.
