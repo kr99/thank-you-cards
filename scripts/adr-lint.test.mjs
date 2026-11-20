@@ -43,6 +43,15 @@ test('TERM-BLUR-EFFECT ignores v2 blur bg boolean', () => {
 test('TERM-LANE-STATE fires on laneState identifier', () => {
   assert.ok(ids(tree(code('const laneState = {};'))).includes('TERM-LANE-STATE'));
 });
+test('TERM-LANE-STATE fires on camelCase getLaneState', () => {
+  assert.ok(ids(tree(code('P.getLaneState = function () {};'))).includes('TERM-LANE-STATE'));
+});
+test('GLOSSARY-AVOID-CHIPTYPE fires on chipType identifier', () => {
+  assert.ok(ids(tree(code('const chipType = 1;'))).includes('GLOSSARY-AVOID-CHIPTYPE'));
+});
+test('GLOSSARY-AVOID-SHARE fires on shareBudget identifier', () => {
+  assert.ok(ids(tree(code('const shareBudget = 1;'))).includes('GLOSSARY-AVOID-SHARE'));
+});
 test('GLOSSARY-AVOID-ALIAS fires on alias tail', () => {
   assert.ok(ids(tree(code('// drop in the tail'))).includes('GLOSSARY-AVOID-ALIAS'));
 });

@@ -12,10 +12,10 @@ export const TERM_RULES = [
   { id: 'TERM-PHASE', adr: '0001', pattern: /(?:\b|[a-z])[Pp]hases?(?![a-z])/, why: 'Phase retired; each Chip owns start/duration', allow: HISTORY_ALLOW },
   { id: 'TERM-SLIDE-LANES', adr: 'glossary:Sliding rows', pattern: /slid\w*Lanes?\b|slide\w*Lanes?\b/i, why: 'Sliding rows effect must not say lane', allow: HISTORY_ALLOW },
   { id: 'TERM-BLUR-EFFECT', adr: 'effect-states', pattern: /\b(kind|tag|effect)\s*[:=]\s*['"`]blur['"`]/, why: 'Effect blur renamed blurBg; blur bool is v2 bg setting', allow: HISTORY_ALLOW },
-  { id: 'TERM-LANE-STATE', adr: '0002+state-per-Message', pattern: /\blane(State|Lock|Locked|Mode|Phase|Reveal|Decode)\w*|\b(state|locked|reveal|decode)\w*Lane\b/i, why: 'state is per Message, not per Lane', allow: HISTORY_ALLOW },
+  { id: 'TERM-LANE-STATE', adr: '0002+state-per-Message', pattern: /lane_?(State|Lock|Locked|Mode|Phase|Reveal|Decode)\w*|\b(state|locked|reveal|decode)\w*Lane\b/i, why: 'state is per Message, not per Lane', allow: HISTORY_ALLOW },
   { id: 'GLOSSARY-AVOID-ALIAS', adr: 'glossary:Append zone', pattern: /\b(tail|after zone|empty space at right edge|right padding|runway|overhang|drop space)\b/i, why: 'use Append zone', allow: HISTORY_ALLOW },
-  { id: 'GLOSSARY-AVOID-CHIPTYPE', adr: 'glossary:Effect', pattern: /\bchip type\b/i, why: 'use Effect', allow: HISTORY_ALLOW },
-  { id: 'GLOSSARY-AVOID-SHARE', adr: 'glossary:Link limit', pattern: /share budget/i, why: 'use Link limit', allow: HISTORY_ALLOW },
+  { id: 'GLOSSARY-AVOID-CHIPTYPE', adr: 'glossary:Effect', pattern: /\bchip[ _-]?types?\b/i, why: 'use Effect', allow: HISTORY_ALLOW },
+  { id: 'GLOSSARY-AVOID-SHARE', adr: 'glossary:Link limit', pattern: /share[ _-]?budget/i, why: 'use Link limit', allow: HISTORY_ALLOW },
 ];
 
 // Effect state model (input: plans/adr-sources/effect-states.md + accepted defaults 1-6, 2026-11-19).
