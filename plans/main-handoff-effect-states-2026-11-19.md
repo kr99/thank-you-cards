@@ -35,6 +35,7 @@ Then: write state-model ADR superseding 0005; update tests (tightSpacing after f
 
 ## Decisions (session 2, 2026-11-19)
 - v2 share key `cubes` → rename to `dice`, no compat. v2 unreleased, already breaking; ADR 0003 no-migration holds.
+- v1 stays supported in its own folder, exempt from ADR compliance. Linter code rules scan only v2/ (ADR naming still checks docs/adr).
 - TERM-PHASE: OPEN (proposed: glossary "motion phase", narrow rule to retired Phase boxes).
 
 ## Other open
