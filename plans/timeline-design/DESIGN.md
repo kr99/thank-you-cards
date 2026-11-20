@@ -39,7 +39,7 @@ UI (gantt rows, later) --ops--> timeline.js --rules--> timeline-rules.js --KINDS
 
 1. Inputs never mutated (tests deep-freeze). Output sorted by start, stable on ties.
 2. `start >= 0` always; nothing has to start at 0 ("if nothing starts at 0, that is OK"). Only `rebase` crosses zero, after UI confirmation.
-3. `duration >= MIN_DURATION` (0.5 s, named constant). No snapping.
+3. `duration >= MIN_DURATION` (0.5 s, named constant). Snapping (drag only): within 0.25 s of another Chip's start/end, 0 s, or end of stream; Alt disables. Not a grid. See [ADR 0014](../../docs/adr/0014-snapping.md).
 4. Overlap allowed, except one-per-kind (lettersRotate repeats) and the reveal rule.
 5. Placing at `start >= endOfStream` is always legal unless a rule forbids the kind (right padding is UI).
 6. Total chips <= `MAX_CHIPS` (16, both lanes; Link limit).
