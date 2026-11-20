@@ -38,6 +38,15 @@ Then: write state-model ADR superseding 0005; update tests (tightSpacing after f
 - v1 stays supported in its own folder, exempt from ADR compliance. Linter code rules scan only v2/ (ADR naming still checks docs/adr).
 - TERM-PHASE: OPEN (proposed: glossary "motion phase", narrow rule to retired Phase boxes).
 
+## Session 2 status (2026-11-20)
+- c50e0b4 linter scope = v2/ + docs/adr; 607 violations.
+- 7ced14c design audit: plans/design-audit-2026-11-19.md (table w/ superseded-by/why, undecidable list). New ADRs 0021-0028, 0032, 0034-0038; supersession notes in 0001/0002/0005/0006/0007/0009/0010/0020. Transient files snapshotted in that commit.
+- User rule: permanent design files comply; transient ones get folded into ADRs then `git rm`'d. NO second user approval — resolve supersession yourself (newest dated wins unless written why).
+- NEXT (one agent): glossary drop "Cube: accepted synonym" (vs ADR 0015); CODE_SCOPE add plans/timeline-design/ code; trim DESIGN.md + state-map.md to links; ledger ADR# column; `git rm` TC/TU/DUP files per audit; lint + refresh baseline; commit.
+- Undecidable list in audit file → ask user (incl. 0033 vs 0005 tightSpacing, 0020 narrowing why, decode vs reveal, stacking, parallax archive keep?, review-2026-11-19 open defects).
+- handoff-protocol skill: no editable source (only ~/Downloads/handoff-protocol.skill zip). Diagnosis + 5 fixes in session d6681c6b transcript, last agent report. User to choose source. kr-orchestrator bullet reverted (~/.claude 1fb1089).
+- ~/.claude had stale index.lock since 2026-11-07 (removed) → autocommit watcher was failing; many uncommitted files there.
+
 ## Other open
 - Demo GIF never captured (gif_creator records only on computer/navigate actions).
 - Snap ADR 0014 matches code.
