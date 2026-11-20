@@ -12,7 +12,7 @@ Transcripts (user msgs = design input): `C:\Users\kimba\.claude\projects\C--proj
 
 ## Decided, not acted
 1. Effect state (user "I agree with answers 1-6" 2026-11-20 03:18, 40597dd4; answers 1-6 table lives only in transcript, details below are those agent defaults; user corrected row 5: "state per *message*"): per **Message** (not Lane). reveal locks face only; decode = reveal but letters settle one at a time; fadeDice one-way, only dice->flat switch; lettersRotate = diceRotate setting; tightSpacing exclusive of dice shape, not of reveal (ADR 0033 beats 0005). -> agent plan (not user-stated): write state-model ADR superseding 0005; fix Lane-for-state in glossary/ADRs/code.
-2. Rename cubes -> dice in code (user: "cubesRotate->diceRotate", ADR 0015). Share key `cubes` -> `dice`, no compat: AGENT inference (634569f; "v2 unreleased" unverified; linter report asked "needs a decision"; user never answered). Confirm.
+2. Rename cubes -> dice in code (user: "cubesRotate->diceRotate", ADR 0015). Share key `cubes` -> `dice`, no compat: USER decided (2026-11-19): "v2 is already breaking things, and is not released. So this is OK."
 3. v1 stays supported in own folder, exempt from compliance.
 4. Repeatable in one Lane (user 11-20 00:07 "I can add slidingRows/slidingLanes in multiple times"; rest = default row accepted at 03:18): only slidingRows/slidingLanes; others one per Lane.
 5. Parallax: remove from code (test requires); keep archive (ADR 0010).
@@ -61,3 +61,4 @@ Transcripts (user msgs = design input): `C:\Users\kimba\.claude\projects\C--proj
 - (c) "do not pursue" -> user's "forego ... at this time".
 - (c) item 10 / tests line: 4 test blocks exist; ordering test contradicts 0033.
 - (d) none found. Verified OK: hashes 335c5a7/2150ba7/d6ac81e, TERM-PHASE open, 657 baseline.
+- Fix (manager): cubes share-key rename IS a user decision (quote on line 15); review agent missed the mid-turn reply.
