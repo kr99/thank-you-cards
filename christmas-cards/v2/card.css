@@ -1,0 +1,106 @@
+/* VOICE occasion: warm, crafted, a little playful
+   IDEA a workshop press that feeds, stamps and seats each part of the card
+   PICTURE brass gear trains in both margins; each paragraph is a brass plate fed by a rack and pinion, then struck by a crank press
+   COLOUR night iron-green ground, brass plates, steel and copper parts, holly red accent
+   TYPE Cinzel display + EB Garamond text
+   LAYOUT one centred column of plates with the press above and the drive below each; gear trains fixed in the margins, tucked to the edges on a phone */
+
+/* ---- design tokens: change the look here ---- */
+:root {
+  color-scheme: dark;
+  --bg: #111c18; --bg-glow: #18271f; --bg-deep: #0a120f;
+  --text: #efe3c4; --text-soft: #d9c9a0; --text-muted: #b9ab86;
+  --brass: #c9a24a; --brass-dark: #6e531f; --brass-light: #f1d894;
+  --steel: #8a9692; --steel-light: #9aa6a2; --steel-dark: #3b4643; --iron: #1c2622; --rail: #26302d;
+  --copper: #b8693e; --copper-dark: #6a361c;
+  --holly: #b3262c; --leaf: #2f6a45;
+  --plate-hi: #e6c87e; --plate: #d6b264; --plate-lo: #b08a3c;
+  --ink-stamped: #24150a; --ink-blank: #5a4119; /* plate text after and before the strike */
+  --nameplate-hi: #2a3530; --nameplate-lo: #18211d;
+  --plate-edge-hi: #f7e3ad; --plate-edge-lo: #8c6a2a;
+  --rivet-hi: #f3e2b4; --rivet-lo: #7a5b22;
+  --font-display: Cinzel, Georgia, serif;
+  --font-text: "EB Garamond", Georgia, serif;
+  --col: 620px;            /* plate column width */
+  --gutter: 16px;
+  --plate-pad: 24px 30px;
+  --text-size: 18.5px;
+  --type-body: 17px; --type-sub: 19px; --type-cue: 15px; --type-sign: 21px;
+  --tail: max(30vh, 60svh - 160px); /* room after the last plate so it can finish */
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, var(--bg-glow), var(--bg) 55%, var(--bg-deep)) fixed;
+  color: var(--text); font: var(--type-body)/1.6 var(--font-text); overflow-x: clip;
+}
+
+/* ---- margin gear trains ---- */
+.works { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+/* ---- page column ---- */
+main { position: relative; z-index: 1; max-width: calc(var(--col) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) var(--tail); }
+
+/* ---- title ---- */
+.hero { min-height: 92svh; display: grid; place-content: center; text-align: center; padding: 48px 0; }
+.nameplate {
+  padding: 34px clamp(20px, 6vw, 56px) 30px; border-radius: 10px; border: 2px solid var(--brass);
+  background: linear-gradient(160deg, var(--nameplate-hi), var(--nameplate-lo));
+  box-shadow: inset 0 0 0 6px var(--bg-deep), inset 0 0 0 7px var(--brass-dark);
+}
+.nameplate h1 { margin: 0; font: 700 clamp(38px, 9vw, 64px)/1.05 var(--font-display); letter-spacing: -.01em; color: var(--brass-light); text-wrap: balance; }
+.nameplate .sub { margin: 14px 0 0; font-style: italic; font-size: var(--type-sub); color: var(--text-soft); }
+.holly { display: block; margin: 0 auto 14px; width: 64px; height: 28px; }
+.holly .leaf { fill: var(--leaf); }
+.holly .berry { fill: var(--holly); }
+.cue { margin: 34px 0 0; font-size: var(--type-cue); color: var(--text-muted); }
+.cue svg { display: block; margin: 8px auto 0; width: 18px; height: 26px; fill: none; stroke: var(--brass); stroke-width: 2; }
+.cue circle { fill: var(--brass); stroke: none; }
+
+/* ---- stations: press, plate, drive ---- */
+.press, .drive { display: block; width: 100%; overflow: visible; }
+.plate {
+  --x: 0; --ink: 1;  /* set by card.js */
+  position: relative; padding: var(--plate-pad); border-radius: 6px; border: 1px solid var(--brass-dark);
+  background: linear-gradient(175deg, var(--plate-hi), var(--plate) 40%, var(--plate-lo));
+  box-shadow: inset 0 1px 0 var(--plate-edge-hi), inset 0 -2px 0 var(--plate-edge-lo);
+  transform: translateX(calc(var(--x) * 1px));
+}
+.plate::before, .plate::after { content: ""; position: absolute; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--rivet-hi), var(--rivet-lo)); }
+.plate::before { left: 9px; }
+.plate::after { right: 9px; }
+.plate p { margin: 0; font-size: var(--text-size); line-height: 1.62; text-wrap: pretty; color: color-mix(in srgb, var(--ink-stamped) calc(var(--ink) * 100%), var(--ink-blank)); }
+.plate .sign { text-align: center; font: 600 var(--type-sign)/1.4 var(--font-display); }
+
+/* ---- machine parts (SVG) ---- */
+.gear { fill: var(--brass); stroke: var(--brass-dark); stroke-width: 1; }
+.gear.cu { fill: var(--copper); stroke: var(--copper-dark); }
+.gear.st { fill: var(--steel); stroke: var(--steel-dark); }
+.hub, .hole { fill: var(--iron); }
+.hub { stroke: var(--brass-dark); }
+.rack { fill: var(--steel); stroke: var(--steel-dark); }
+.bracket { fill: none; stroke: var(--steel-dark); stroke-width: 3; }
+.rail { fill: var(--rail); stroke: var(--steel-dark); }
+.rod { stroke: var(--steel); stroke-width: 6; stroke-linecap: round; }
+.piston { fill: var(--steel-light); stroke: var(--steel-dark); }
+.die { fill: var(--copper); stroke: var(--copper-dark); }
+.pin { fill: var(--steel-dark); }
+.disc { fill: var(--steel); stroke: var(--steel-dark); }
+.crankpin { fill: var(--plate); stroke: var(--brass-dark); }
+
+.works:not(.wide) { opacity: .32; } /* card.js adds .wide when the margins have room */
+/* ---- motion on/off switch ---- */
+.motion-toggle {
+  position: fixed; z-index: 2; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--brass); border-radius: 22px; cursor: pointer;
+  background: var(--nameplate-lo); color: var(--text-soft); font: 500 var(--type-cue)/1 var(--font-text);
+  box-shadow: 0 2px 8px var(--bg-deep);
+}
+.motion-toggle:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 2px; }
+.motion-toggle .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--steel-dark); }
+.motion-toggle[aria-checked="true"] .lamp { background: var(--brass-light); box-shadow: 0 0 6px var(--brass); }
+
+@media (max-width: 420px) { :root { --plate-pad: 20px; --text-size: 17.5px; } }
+@media print { .works, .press, .drive, .cue, .motion-toggle { display: none; } .plate { --x: 0 !important; --ink: 1 !important; margin-bottom: 16px; } body { background: none; } }

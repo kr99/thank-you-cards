@@ -1,0 +1,266 @@
+<title>Gear picks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="public/tokens.css">
+<link rel="stylesheet" href="public/backdrop.css">
+<link rel="stylesheet" href="public/plant.css">
+<script type="module">
+// ============================================================================================================
+// KNOBS. Each one is a value from the card's own cfg.js (or tokens.css). Tune it here or with the sliders on
+// the page, then paste the value into the key named beside it. Every item below is built by the card's own
+// modules (public/svg.js, public/plant.js) reading public/cfg.js; this page only sets these values before it builds.
+// ============================================================================================================
+const KNOBS = {
+  squash: .16,                    // plant.crown.S and plant.deck.S: floor squash. 1 = plan view, .42 = the old 3/4 view, .12–.2 = almost side on
+  heightV: .99,                   // plant.crown.V: heights up the screen, about cos(asin(squash))
+  walls: { n: 4, dx: .7, dy: 1 }, // gear.finish.walls: the extruded rim, how many offset clones (n) and each one's step (px)
+  stack: { n: 6, step: 1.2 },     // plant.crown.teeth: the crown's tooth band seen side on (layers, px per layer)
+  pinionWalls: 4,                 // plant.crown.pinion.walls: the upright pinion's rim depth (clones)
+  lift: 3,                        // plant.deck.lift: the deck gears' thickness band (px)
+  engrave: true,                  // gear.finish.engraveMin: on = the cfg value (gears with tip radius ≥ it are engraved), off = Infinity
+  sun: true,                      // gear.finish.sun: which card gears carry the fixed sunlight ([[train, gear], …]); off = [] (≤ gear.finish.maxMasks)
+  colours: {                      // tokens.css :root. Uncomment one to try it; the card's value is shown.
+    // "--brass": "#c9a24a", "--brass-hi": "#f1d894", "--brass-lo": "#6e531f",
+    // "--iron": "#1c2622", "--iron-hi": "#3a4541", "--steel": "#8a9692", "--bg": "#111c18", "--bg-deep": "#0a120f",
+  },
+  drive: 1.2                      // sample only: the flywheel's turning (rad/s) that scrolling gives; 0 = the card at rest (plant.idle.* only)
+};
+// ============================================================================================================
+
+import { gear, plant as P, core, three as T3 } from "./public/cfg.js";
+import { gearGeom, gearSVG, finishGear, finishDefs, deg, mod } from "./public/svg.js";
+import { crownDrive, deckEngine, ram, vessel, shaft, idleState, idleStep } from "./public/plant.js";
+import { startState, shown, animates, hasWebGL, open3D, driveStep, mount } from "./public/three-gears.js";
+
+const ENG0 = gear.finish.engraveMin, SUN0 = gear.finish.sun;
+function applyKnobs(K) {
+  P.crown.S = P.deck.S = K.squash; P.crown.V = K.heightV;
+  Object.assign(gear.finish.walls, K.walls); Object.assign(P.crown.teeth, K.stack);
+  P.crown.pinion.walls = K.pinionWalls; P.deck.lift = K.lift;
+  gear.finish.engraveMin = K.engrave ? ENG0 : Infinity;
+  gear.finish.sun = K.sun ? SUN0 : { wide: [], narrow: [] };
+}
+
+// The flat gear: the card's finishGear on a plain gear, assembled as backdrop.js does (walls, spinning group, light).
+// N, m are cfg three.flat's, so the 3D twin is the same gear.
+const FLAT_DRIVE = { src: "fly", k: .5, ph0: 0 };
+function flatGear(id) {
+  const { N, m } = T3.flat, g = gearGeom(N, m), f = finishGear(id, g, "", { sun: KNOBS.sun }), w = gear.finish.walls, r = g.ra + 3;
+  const idl = idleState(), drive = FLAT_DRIVE;
+  return {
+    svg: `<defs>${f.defs.join("")}</defs>${f.back}<g class="spin" id="${id}" data-wk="${id}.spin">${gearSVG(N, m)}${f.face}</g>${f.over}`,
+    box: [-r, -r, r + w.n * w.dx, r + w.n * w.dy],
+    step(s) { if (s.still) Object.assign(idl, idleState()); else idleStep(idl, P.idle.crown, s); },
+    writers: [[`${id}.spin`, "transform", s => `rotate(${deg(mod(shaft(drive, s, idl), 2 * Math.PI))})`]]
+  };
+}
+
+const PLATES = [ // stage id, builder (titles live in the markup below)
+  ["flat", () => flatGear("pk-flat")], ["cyl", () => ram("pk-ram")], ["ves", () => vessel("pk-ves")],
+  ["crown", () => crownDrive("pk-crown")], ["deck", () => deckEngine("pk-deck")]
+];
+
+// The 3D twins (public/three-gears.js): each turns on the same shaft() as its 2D item, with its own idle state stepped
+// the same way, so 2D and 3D stay in step.
+const TWINS = [{ kind: "flat", host: "#t3-flat", drive: FLAT_DRIVE, idl: idleState() },
+               { kind: "crown", host: "#t3-crown", drive: P.crown.drive, idl: idleState() }];
+
+const $ = q => document.querySelector(q);
+let parts = [], last = [], raf = 0, views = null, on3d = false, loading = null, cur = "";
+let motion = startState({ reduced: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches }); // the start only
+const gl = hasWebGL(); let why = gl ? "" : "gl";
+const s = { y: 0, run: 0, vs: 0, acc: 0, t: 0, dt: 0, still: false, job: { ram: 0 }, sleeve: 0 }; // Off freezes; never still
+const D = { w: 0, run: 0 }; // the eased drive (three-gears.js driveStep)
+
+function build() {
+  applyKnobs(KNOBS);
+  for (const [k, v] of Object.entries(KNOBS.colours)) document.documentElement.style.setProperty(k, v); // gradients read :root
+  parts = PLATES.map(([key, make]) => {
+    const part = make(), [x0, y0, x1, y1] = part.box, p = 8, svg = $(`#st-${key}`);
+    svg.setAttribute("viewBox", `${x0 - p} ${y0 - p} ${x1 - x0 + 2 * p} ${y1 - y0 + 2 * p}`);
+    svg.innerHTML = part.svg;
+    part.els = part.writers.map(([wk]) => svg.querySelector(`[data-wk="${wk}"]`));
+    return part;
+  });
+  last = parts.map(p => p.writers.map(() => null));
+  $("#paste").textContent =
+    `plant.crown: S: ${KNOBS.squash}, V: ${KNOBS.heightV}, teeth: { n: ${KNOBS.stack.n}, step: ${KNOBS.stack.step} }, pinion: { …, walls: ${KNOBS.pinionWalls} }\n` +
+    `plant.deck:  S: ${KNOBS.squash}, lift: ${KNOBS.lift}\n` +
+    `gear.finish: walls: { n: ${KNOBS.walls.n}, dx: ${KNOBS.walls.dx}, dy: ${KNOBS.walls.dy} }, engraveMin: ${KNOBS.engrave ? ENG0 : "Infinity"}` +
+    `${KNOBS.sun ? "" : ", sun: { wide: [], narrow: [] }"}`;
+  draw();
+}
+
+// One frame: each part's step, then each writer once, written only when its value changed (transforms, plus the
+// vessel's steam class).
+function draw() {
+  parts.forEach((part, i) => {
+    part.step?.(s);
+    part.writers.forEach(([, attr, fn], j) => {
+      const v = fn(s);
+      if (v !== last[i][j] && part.els[j]) { part.els[j].setAttribute(attr, v); last[i][j] = v; }
+    });
+  });
+}
+
+let prev = 0, vs0 = 0;
+function frame(now) {
+  if (!animates(cur)) return;                                   // a stray frame after Off draws nothing
+  const dt = prev ? Math.min((now - prev) / 1000, core.dtMax) : 0; prev = now;
+  s.dt = dt; s.t += dt; s.run = driveStep(D, KNOBS.drive, dt).run;
+  const vs = 1700 + 1300 * Math.sin(s.t * .45);          // sample only: a scroll speed for the vessel's gauge and valve
+  s.acc = dt ? (vs - vs0) / dt : 0; s.vs = vs0 = vs;
+  s.job.ram = .5 - .5 * Math.cos(s.t * 1.3);              // sample only: the ram's job value (0…1)
+  draw();
+  for (const [i, t] of TWINS.entries()) {
+    idleStep(t.idl, P.idle.crown, s);
+    if (on3d) { views[i].pose(shaft(t.drive, s, t.idl)); views[i].render(); }
+  }
+  raf = requestAnimationFrame(frame);
+}
+
+// Motion: 3D / 2D / Off. 3D without WebGL, or when three.js fails to load, shows 2D with a one-line note. Off is static
+// (no rAF): every gear freezes where it is, and the drive's speed drops to 0, so the next start eases in from there.
+// Correction (r4 review): instead of Off parking every drive at rest (a snap back) -> Off freezes in place.
+async function setMotion(st) {
+  motion = st;
+  const sh = shown(st, !why, why || "gl");
+  document.documentElement.dataset.motion = cur = sh.state;
+  $("#m-note").textContent = sh.note;
+  for (const b of document.querySelectorAll("#motion button")) b.setAttribute("aria-pressed", String(b.dataset.state === sh.state));
+  cancelAnimationFrame(raf); prev = 0; on3d = false;
+  if (!animates(sh.state)) { D.w = 0; s.dt = 0; for (const t of TWINS) t.idl.w = 0; }
+  if (sh.state === "3d" && !views) {
+    const r = await (loading ??= open3D({ gl }));                // one load, however often 3D is pressed meanwhile
+    if (motion !== st || views) return;                         // switched again, or another press already mounted
+    const made = [];
+    try { if (r.THREE) { for (const t of TWINS) made.push(mount(r.THREE, $(t.host), t.kind)); views = made; } else why = r.why; }
+    catch { made.forEach(v => v.dispose()); why = "gl"; }      // no WebGL context after all; free any made
+    if (!views) return setMotion(st);
+  }
+  on3d = sh.state === "3d";
+  if (animates(sh.state)) raf = requestAnimationFrame(frame);
+}
+
+// Live tuning: the same knobs, then a rebuild.
+function tune() {
+  const S = +$("#k-squash").value;
+  if (S !== KNOBS.squash) { KNOBS.squash = S; KNOBS.heightV = +Math.sqrt(1 - S * S).toFixed(2); } // only a moved slider sets V
+  KNOBS.walls.n = +$("#k-walls").value; KNOBS.stack.n = +$("#k-stack").value;
+  KNOBS.engrave = $("#k-eng").checked; KNOBS.sun = $("#k-sun").checked;
+  showValues();
+  build();
+  views?.forEach(v => v.refit());
+}
+const showValues = () => { $("#v-squash").textContent = KNOBS.squash.toFixed(2); $("#v-walls").textContent = KNOBS.walls.n; $("#v-stack").textContent = KNOBS.stack.n; };
+
+$("#defs").innerHTML = finishDefs();
+$("#k-squash").value = KNOBS.squash; $("#k-walls").value = KNOBS.walls.n; $("#k-stack").value = KNOBS.stack.n;
+$("#k-eng").checked = KNOBS.engrave; $("#k-sun").checked = KNOBS.sun;
+for (const el of document.querySelectorAll("#tune input")) el.addEventListener("input", tune);
+for (const b of document.querySelectorAll("#motion button")) b.addEventListener("click", () => setMotion(b.dataset.state));
+showValues(); build(); // the knobs block as written (tune() runs only on slider input)
+setMotion(motion);
+</script>
+
+<style>
+:root {
+  color-scheme: light;
+  --pg-bg: #f4eedf; --pg-surface: #fffaee; --pg-text: #2a2016; --pg-muted: #6a5c45; --pg-line: #d9cdb2; --pg-accent: #7d5f18;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --pg-bg: #0c1411; --pg-surface: #141f1a; --pg-text: #efe3c4; --pg-muted: #b3a682; --pg-line: #2b3a33; --pg-accent: #e2c374;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --pg-bg: #0c1411; --pg-surface: #141f1a; --pg-text: #efe3c4; --pg-muted: #b3a682; --pg-line: #2b3a33; --pg-accent: #e2c374;
+}
+html, body { margin: 0; }
+body { background: var(--pg-bg); color: var(--pg-text); font: 17px/1.5 var(--font-text); -webkit-text-size-adjust: 100%; }
+main { max-width: 1040px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+h1 { margin: 0; font: 700 clamp(26px, 6vw, 36px)/1.1 var(--font-display); color: var(--pg-accent); }
+header p { margin: 6px 0 0; color: var(--pg-muted); max-width: 54ch; }
+button, .tune label { font: inherit; }
+.motion { display: flex; align-items: center; gap: 10px; }
+.motion > span { color: var(--pg-muted); }
+#motion { display: flex; border: 1px solid var(--pg-line); border-radius: 22px; overflow: hidden; background: var(--pg-surface); }
+#motion button { min-height: 44px; min-width: 56px; padding: 0 14px; border: 0; background: none; color: var(--pg-muted); cursor: pointer; }
+#motion button + button { border-left: 1px solid var(--pg-line); }
+#motion button[aria-pressed="true"] { background: var(--pg-accent); color: var(--pg-surface); }
+#motion button:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: -4px; }
+.m-note { margin: -8px 0 16px; color: var(--pg-muted); font-size: 15.5px; }
+.m-note:empty { display: none; }
+figure.t3 { display: none; }
+:root[data-motion="3d"] figure.t3 { display: flex; }
+.stage3 { height: 300px; background: radial-gradient(ellipse at 50% 40%, var(--bg-glow), var(--bg) 75%); }
+figure.wide .stage3 { height: 340px; }
+.stage3 canvas { display: block; width: 100%; height: 100%; }
+#plates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+figure { margin: 0; background: var(--pg-surface); border: 1px solid var(--pg-line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+figure.wide { grid-column: 1 / -1; }
+svg.works.stage { position: static; inset: auto; width: 100%; height: auto; max-height: 300px; display: block; overflow: visible; pointer-events: none; z-index: auto;
+  background: radial-gradient(ellipse at 50% 40%, var(--bg-glow), var(--bg) 75%); padding: 12px 0; box-sizing: border-box; }
+figure.wide svg.works.stage { max-height: 340px; }
+figcaption { padding: 12px 14px 14px; }
+h2 { margin: 0; font: 600 18px/1.25 var(--font-display); }
+figcaption p { margin: 4px 0 0; color: var(--pg-muted); font-size: 15.5px; }
+code { font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+figcaption code { color: var(--pg-accent); }
+.tune { margin-top: 24px; padding: 14px; background: var(--pg-surface); border: 1px solid var(--pg-line); border-radius: 10px; }
+.tune h2 { margin-bottom: 8px; }
+.tune .row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.tune label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.tune input[type="range"] { width: 130px; accent-color: var(--pg-accent); }
+.tune input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--pg-accent); }
+.tune output { min-width: 2.4em; font-variant-numeric: tabular-nums; color: var(--pg-muted); }
+pre { margin: 10px 0 0; padding: 10px; background: var(--pg-bg); border-radius: 6px; overflow-x: auto; white-space: pre; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+</style>
+
+<svg class="defs" id="defs" aria-hidden="true" focusable="false"></svg>
+<main>
+  <header>
+    <div>
+      <h1>Gear picks</h1>
+      <p>The chosen round, built from the card’s own code, so each value here pastes straight into <code>cfg.js</code>. In 3D, three.js twins sit beside the flat gear and under the crown drive.</p>
+    </div>
+    <div class="motion"><span id="m-label">Motion</span>
+      <div id="motion" role="group" aria-labelledby="m-label">
+        <button type="button" data-state="3d" aria-pressed="false">3D</button><button type="button" data-state="2d" aria-pressed="false">2D</button><button type="button" data-state="off" aria-pressed="false">Off</button>
+      </div></div>
+  </header>
+  <p class="m-note" id="m-note" role="status"></p>
+  <section id="plates" aria-label="Chosen gear samples">
+    <figure><svg class="works stage" id="st-flat" role="img" aria-label="Flat gear with extruded rim, sunlight and engraving"></svg>
+      <figcaption><h2>Flat gear: combined</h2><p>Extruded rim, fixed sunlight and engraving. No patina.</p><code>gear.finish</code></figcaption></figure>
+    <figure class="t3"><div class="stage3" id="t3-flat" role="img" aria-label="Flat gear in 3D: extruded rim, fixed sunlight and engraving"><canvas></canvas></div>
+      <figcaption><h2>Flat gear: combined, 3D</h2><p>three.js twin: a real extruded rim turning under a fixed sun, with the same engraving. No patina.</p><code>three.flat</code></figcaption></figure>
+    <figure><svg class="works stage" id="st-cyl" role="img" aria-label="Shaded piston cylinder"></svg>
+      <figcaption><h2>Shaded piston cylinder</h2><p>The card’s steam ram: shaded bore, brass bands and covers.</p><code>plant.ram</code></figcaption></figure>
+    <figure><svg class="works stage" id="st-ves" role="img" aria-label="Shaded pressure vessel"></svg>
+      <figcaption><h2>Shaded pressure vessel</h2><p>Riveted shell with its gauge, sight glass and safety valve.</p><code>plant.vessel</code></figcaption></figure>
+    <figure class="wide"><svg class="works stage" id="st-crown" role="img" aria-label="Crown drive seen almost side on"></svg>
+      <figcaption><h2>Crown drive, almost side on</h2><p>Two planes of gears: the upright pinion dips between the crown’s front teeth.</p><code>plant.crown</code></figcaption></figure>
+    <figure class="wide t3"><div class="stage3" id="t3-crown" role="img" aria-label="Crown drive in 3D, almost side on"><canvas></canvas></div>
+      <figcaption><h2>Crown drive, 3D</h2><p>three.js twin: the same teeth, ratio and eye height (squash), meshing in real depth.</p><code>three.crown</code> · <code>plant.crown</code></figcaption></figure>
+    <figure class="wide"><svg class="works stage" id="st-deck" role="img" aria-label="Deck engine seen almost side on"></svg>
+      <figcaption><h2>Deck engine, almost side on</h2><p>Gear pair, crank, con-rod and crosshead on a riveted bed.</p><code>plant.deck</code></figcaption></figure>
+  </section>
+  <section class="tune" id="tune" aria-label="Tune the knobs">
+    <h2>Tune</h2>
+    <div class="row">
+      <label>Squash <input id="k-squash" type="range" min=".12" max=".42" step=".01"><output id="v-squash"></output></label>
+      <label>Rim clones <input id="k-walls" type="range" min="0" max="8" step="1"><output id="v-walls"></output></label>
+      <label>Crown band <input id="k-stack" type="range" min="2" max="10" step="1"><output id="v-stack"></output></label>
+      <label><input id="k-eng" type="checkbox"> Engraving</label>
+      <label><input id="k-sun" type="checkbox"> Sunlight</label>
+    </div>
+    <pre><code id="paste"></code></pre>
+  </section>
+</main>
