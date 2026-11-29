@@ -1,0 +1,2 @@
+GENERATED from public/index.html 2026-11-29: placeholder for the owner's draft, text not final.
+Text: Parker is now in second grade. He loves to get outside (just not to walk to school) and loves playing with his older siblings. His conversation is full of questions and guesses about the world, and he uses bigger words than most kids his age, though sometimes he makes up words we don't understand.
