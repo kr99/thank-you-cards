@@ -101,7 +101,7 @@ Quirk: map computes its own trigger from box (map.js:read :183-186, `stopY`), du
 - Off + job in flight: the page's job is abandoned (pg.st kept but not stepped); Off -> on: `seeded=false` then seedState (card.js:357): in-flight jobs restart as printed (above threshold) or idle.
 
 ## 5. Tune panel hooks (what a clock must expose to it)
-- cfg objects mutated in place (tune.js `c.set`). Per-machine speed multiplier: NONE today. PT.md §3 ranges are 0.5x–2x of each cfg default, applied by editing durations/speeds (core.play.T/exit, origami.arm.vmax, works.gantry.vmax, works.velTau), not a time scale.
+- cfg objects mutated in place (tune.js `c.set`). Per-machine speed multiplier: NONE today. PT.md §3 ranges are 0.5x–2x of each cfg default, applied by editing durations/speeds (core.play.T/exit, map.T, stage.T, velTau). CORRECTION r7: origami.arm.vmax (placer.js:86) and works.gantry.vmax (backdrop.js:260) are distance/position caps, not speeds or durations; no speed multiplier may be wired to them.
 - tune.js:123-129 schedule(): live -> `redraw` (`pg.p = NaN`, forces repaint of every page at the SAME clock); rebuild -> `rebuild()` (clear every pg.key + worksKey, measure()); gl -> remount 3D; reload -> `location.reload()`.
 - tune.js:264-276: stored values applied at module evaluation, before createMap (map.js reads map.T/at/walls once).
 - labels.js:239 page(): reads `r` (cycle.at result) and `st`; any new clock must keep producing `ph`/`st` for it.
