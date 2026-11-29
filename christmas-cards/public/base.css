@@ -78,6 +78,11 @@ svg.rig .debug circle { fill: var(--card-holly); stroke: var(--paper-hi); stroke
 .lights { display: block; height: var(--card-lights-h); width: var(--vw, 100%); margin-inline: calc(50% - var(--vw, 100%) / 2); pointer-events: none; }
 .lights svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
+/* ---- Stops (TL4, design/TIMELINE.md §4.5): the Director's bound elements. CSS proximity snap holds a Stop; it is OFF unless html.snap
+   (card.js: ?snap, and not while K glides). --stop-bottom = the fixed bottom UI, so a Stop centres in the usable view. ---- */
+.stop { scroll-snap-align: center; }
+html.snap { scroll-snap-type: y proximity; scroll-padding-bottom: var(--stop-bottom, 0px); }
+
 /* ---- controls row, fixed bottom-right: origami switch (O, order 0), Next page (K, order 1), Motion (order 2).
    L's Labels switch is not in it: labels.js puts it bottom-left on its own. ---- */
 .controls { position: fixed; z-index: 5; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));

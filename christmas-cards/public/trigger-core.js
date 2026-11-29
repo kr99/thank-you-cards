@@ -10,7 +10,7 @@ const tolOf = cfg => cfg.tol ?? 2;
 const usable = (view, cfg) => Math.max(view.vh - view.top - view.bottom, (cfg.floorFrac ?? 0.5) * view.vh);   // uh
 // The ONE target fn: target y = box centre on the usable centre, clamped to the page; off = target - y (> 0: box lower than in place).
 const rawY = (box, view, cfg) => box.top + box.h / 2 - view.top - usable(view, cfg) / 2;
-const targetY = (box, view, cfg) => clamp(rawY(box, view, cfg), 0, view.maxY);
+const targetY = (box, view, cfg) => clamp(rawY(box, view, cfg), 0, Math.max(0, view.maxY));   // a page shorter than vh: maxY < 0 -> y 0
 const offsetOf = (box, view, cfg) => targetY(box, view, cfg) - view.y;
 const bandOf = (box, view, cfg) => Math.min(cfg.enterFrac * usable(view, cfg) / 2, Math.max(0, (usable(view, cfg) - box.h) / 2) + tolOf(cfg));
 const breakOf = (box, view, cfg) => Math.max(cfg.breakAway, bandOf(box, view, cfg));                       // >= band: enter implies armed
@@ -55,15 +55,17 @@ export function stepTrigger(view, box, state, cfg) {
   return { state: { ...state, lastY: view.y, run, armed }, act: NONE };
 }
 
-// seed (reload, restore, bfcache, measure(), still -> false): above the current Stop = DONE, current = enters at once, below = IDLE.
-// Current = the Stop whose target is nearest (ties: earlier). armed = within breakAway. still = all DONE. boxes in document order; view has no p/rest.
+// seed (first frame, still -> false): above the current Stop = DONE, current = enters at once, below = IDLE.
+// Current = the Stop whose target is nearest (ties: earlier); a current outside the enter band does not enter: DONE if passed, else IDLE (the hero, a far-away reload).
+// armed = within breakAway. still = all DONE. boxes in document order; view has no p/rest.
 export function seedTriggers(boxes, view, cfg, still = false) {
   const dist = boxes.map(b => Math.abs(offsetOf(b, view, cfg)));
   const cur = dist.indexOf(Math.min(...dist));
   return boxes.map((b, i) => {
     const mk = (mode, act) => ({ state: { mode, lastY: view.y, run: 0, armed: dist[i] <= breakOf(b, view, cfg) }, act });
     if (still || i < cur) return mk("DONE", seek(1));
-    return i === cur ? mk("PLAYING", play(0, 1)) : mk("IDLE", NONE);
+    if (i !== cur) return mk("IDLE", NONE);
+    return Math.abs(offsetOf(b, view, cfg)) <= bandOf(b, view, cfg) ? mk("PLAYING", play(0, 1)) : passed(b, view) ? mk("DONE", seek(1)) : mk("IDLE", NONE);
   });
 }
 

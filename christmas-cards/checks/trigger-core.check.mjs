@@ -213,5 +213,19 @@ check("breakaway-ge-band: band edge enters and is never Released at once, over d
     is(r, "PLAYING", "play"); is(stepTrigger({ ...view, p: 0.1, rest: true }, b, r.state, e), "PLAYING", "none");
   }
 });
+check("vh-change-without-measure: same box and insets, vh 800 -> 700 gives uh 644 and the usable centre y+322 (live vh, cached insets)", () => {
+  const b = { top: 1000, h: 200 }, u = { ...cfg, enterFrac: 0.05 };
+  is(stepTrigger(VU(1100 - 372), b, mkS("IDLE", 0), u), "PLAYING", "play");
+  is(stepTrigger(VU(1100 - 322, { vh: 700 }), b, mkS("IDLE", 0), u), "PLAYING", "play");
+  is(stepTrigger(VU(1100 - 372, { vh: 700 }), b, mkS("IDLE", 0), u), "IDLE", "none");   // the old y is 50 px off the new usable centre: outside .05 of 322
+});
+check("page shorter than vh: maxY < 0 clamps the target to 0 (no negative scroll target)", () => {
+  ok(nextStop([{ top: 300, h: 100 }], VW(0, { maxY: -100 }), cfg) === -1, "target 0 is not below y 0");
+  is(stepTrigger(V(0, { maxY: -100 }), { top: 300, h: 100 }, mkS("IDLE", 0), { ...cfg, enterFrac: 1 }), "PLAYING", "play");
+});
+check("seed-far-current: the nearest Stop outside the band does not enter: IDLE above the reader's reach (hero), DONE once passed", () => {
+  const hero = seedTriggers([{ top: 3000, h: 300 }], VW(0), cfg); is(hero[0], "IDLE", "none");
+  const past = seedTriggers([{ top: 300, h: 300 }], VW(5000), cfg); is(past[0], "DONE", "seek", { p: 1 });
+});
 
 console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);

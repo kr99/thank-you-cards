@@ -18,7 +18,8 @@
 // D3 C3 hook: makeView() builds works3d.js on C1's canvas and renderer; view.draw() draws its live passes, dispose() disposes it.
 import { CFG } from "./cfg.js";
 import { fx } from "./svg.js";
-import { easeScroll, velocity, seedState, stepState, pOf, jobP, jobDrop, stopsOf, coverAt } from "./motion.js";
+import { easeScroll, velocity, seedState, stepState, pOf, jobP, jobDrop, stopsOf, coverAt, createTriggers, bottomSpace } from "./motion.js";
+import { createTimelineDirector } from "./timeline.js";
 import { REST, PRINT_END, createCycle, createFeed } from "./page.js";
 import { HEADS, ink, createHead } from "./heads.js";
 import { SHAPES, createFolder } from "./origami.js";
@@ -97,7 +98,23 @@ const labels = createLabels({ pages, params, redraw: () => pages.forEach(pg => p
   // PT3 hook (tune.js): a page pick re-resolved; a tuned value rebuilt (every page and the works; gl: the 3D view remounted)
   respec: pg => { pg.spec = resolve(pg.text, pg.i); pg.mark.innerHTML = glyphSVG(pg.spec.glyph); },
   rebuild: ({ gl = false } = {}) => { worksKey = ""; for (const pg of pages) pg.key = ""; if (gl && view) { view.dispose(); view = null; if (motion === "3d") mount3D(); } measure(); } });
-const map = figure ? createMap(figure, { still: () => still || printing }) : { read() {}, stopY: () => null, seed() {}, update() {} }; // M reads host.still() only
+// TL4: the map is a Machine on the TimelineDirector (design/TIMELINE.md); every other machine stays on its old path (TL5+).
+// The Director's reads: the Stop box = the bound element's document rect (the map's figure is CSS-sized to its whole animation),
+// the usable view's bottom inset = the fixed bottom UI (.controls and the Labels switch; hidden or zero rects skipped), published to --stop-bottom.
+const SNAP = params.has("snap"); // html.snap: CSS proximity snap to the Stops (off unless asked, and while K glides); tuned on the real card
+const boxOf = el => { const r = el.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, w: r.width }; };
+const td = createTriggers(createTimelineDirector(), {
+  box: boxOf,
+  insets: () => {
+    const bottom = bottomSpace([controls, document.querySelector(".lb-switch")].map(el => el?.getBoundingClientRect() ?? null), root.clientHeight);
+    root.style.setProperty("--stop-bottom", `${bottom}px`);
+    return { top: 0, bottom };
+  },
+  docH: () => root.scrollHeight,
+  mark: (el, on) => el.classList.toggle("stop", on)
+});
+const map = figure ? createMap(figure, { play: () => td.play({ machine: map, from: 0 }) }) : null; // replay: knob or tap
+if (map) td.bind({ machine: map, el: figure });
 const origami = createOrigami(controls, onOrigami);
 
 // ---- state ----
@@ -123,8 +140,10 @@ function measure() {
   origami.write(vw);
   if (vw !== lightsW) { lightsW = vw; for (const el of lights) el.innerHTML = lightsSVG(vw); }
   readPages();
-  map.read();
-  stops = stopsOf([...pages.map(pg => ({ y: restY(pg), i: pg.i })), { y: map.stopY?.() ?? null, i: "map" }], core.stopEps);
+  const mapBox = figure && boxOf(figure);
+  map?.read(mapBox.w);
+  td.measure();
+  stops = stopsOf([...pages.map(pg => ({ y: restY(pg), i: pg.i })), { y: mapBox?.h ? restOf(mapBox) : null, i: "map" }], core.stopEps);
   cont.cancel();
   for (const pg of pages) Object.assign(pg.knob.el.style, { left: `${fx(pg.M.left + pg.M.W)}px`, top: `${fx(pg.M.top - RIG_UP)}px` });
   if (`${vw}x${vh}` !== worksKey) { worksKey = `${vw}x${vh}`; backdrop.build(vw, vh); }
@@ -211,6 +230,8 @@ function tick(now) {
   fresh = false;
   last = t;
   perf.frame(now);
+  if (SNAP) root.classList.toggle("snap", !cont.state.playing); // K's glide drives the scroll: no snap while it runs
+  td.advance(now, scrollY, root.clientHeight); // the Director's frame: clocks, triggers, the map's pose
   draw({ t, dt, y: ys, vel, vh, vw, still: false, sy: scrollY });
   if (mode === "3d") view?.draw(); // C3: works3d draws the live passes from this frame's s
   raf = requestAnimationFrame(tick);
@@ -245,7 +266,7 @@ function draw(frame, step = true) {
   if (step && !seeded) {
     if (restoreBy === -Infinity) restoreBy = t + play.restore; // the first seed after load opens the late-restore window
     const at = { ...frame, y: frame.sy ?? y }; // seed where the reader is (ys may still be easing in after Off)
-    seeded = true; for (const pg of pages) pg.st = seedState({ y: at.y, vh, ...pg.box }, play); map.seed(at); step = false;
+    seeded = true; for (const pg of pages) pg.st = seedState({ y: at.y, vh, ...pg.box }, play); step = false;
   }
   for (const [i, pg] of pages.entries()) {
     if (pg.st.state === "play" && Number.isNaN(pg.st.t0)) pg.st = { ...pg.st, t0: t }; // started since the last frame
@@ -267,7 +288,6 @@ function draw(frame, step = true) {
     labels.page(pg, r, st);
   }
   backdrop.draw(frame, { focus: coverAt(pages.map(pg => pg.box), y, vh), plays });
-  map.update(frame, step);
 }
 
 // ---- start, replay, tap ----
@@ -327,12 +347,13 @@ function renderStill() {
   }
   const f = frameNow();
   backdrop.draw(f, { focus: 0, plays: [] });
-  map.update(f);
+  td.advance(performance.now(), scrollY, root.clientHeight); // still: the Director writes every machine's end state
 }
 
 function setMode(v) {
   still = v;
   root.classList.toggle("still", v); // H, L and base.css read Off from html.still
+  td.still = still || printing; // no motion: the Director writes every machine's end state
 }
 
 // The page nearest mid-screen (none while still in the hero), and the scroll that shows it centred (K's stop).
@@ -342,7 +363,8 @@ function centredPage() {
   const gap = r => Math.max(r.top - mid, mid - r.bottom, 0);
   return pages[rects.reduce((best, r, i) => gap(r) < gap(rects[best]) ? i : best, 0)];
 }
-const restY = pg => Math.min(Math.max(pg.box.top + (pg.box.h - vh) / 2, 0), maxY);
+const restOf = b => Math.min(Math.max(b.top + (b.h - vh) / 2, 0), maxY);
+const restY = pg => restOf(pg.box);
 
 // Corrections (2026-11-25): instead of reduced motion only from the device setting -> an on/off switch;
 //   the device setting is only its starting state.
@@ -413,6 +435,7 @@ function makeView(THREE) {
 function beforePrint() {
   if (printing) return;
   printing = true;
+  td.still = true;
   stop();
   cont.cancel();
   root.classList.add("printing");
@@ -421,6 +444,7 @@ function beforePrint() {
 function afterPrint() {
   if (!printing) return;
   printing = false;
+  td.still = still; // leaving still seeds the Director at the next frame
   root.classList.remove("printing");
   if (!still) restartParts(); // printed while motion off: the finished state stays
   measure();

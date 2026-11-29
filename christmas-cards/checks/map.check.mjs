@@ -188,26 +188,23 @@ check("Privacy: no shipped file in public/ names or hints at the home region; no
   ok(!(c[0] >= x0 && c[0] <= x1 && c[1] >= y0 && c[1] <= y1), "routes start inside the home region");
   return `${files.length} files scanned`;
 });
-check("Motion rules: no rAF, timers, observers or media queries in map.js", () => {
+check("Motion rules: no rAF, timers, observers, media queries, scroll or layout reads in map.js (a Machine, design §6)", () => {
   ok(!/requestAnimationFrame|setTimeout|setInterval|Observer|matchMedia|prefers-reduced-motion/.test(src("map.js")), "map.js schedules or reads the device setting");
+  ok(!/scrollY|scrollTo|innerHeight|getBoundingClientRect|performance\.now|stepState|stepTrigger|timeline\.js|motion\.js/.test(src("map.js")), "map.js reads scroll or layout, or imports the Director");
 });
 
 // ---- DOM (M11–M15) ----
 const JSDOM_DIR = process.env.JSDOM_DIR;
 const JSDOM = JSDOM_DIR && createRequire(`${JSDOM_DIR}/`)("jsdom").JSDOM;
 const dcheck = (name, fn) => JSDOM ? check(name, fn) : console.log(`SKIP ${name} (needs JSDOM_DIR)`);
-function mount({ W = 344, top = 2000, vh = 844, still = () => false } = {}) {
+function mount({ W = 344 } = {}) {
   const html = src("index.html"), fig = html.match(/<figure class="map"[\s\S]*?<\/figure>/)[0];
   const dom = new JSDOM(`<!doctype html><body><main id="message">${fig}</main></body>`), d = dom.window.document, f = d.querySelector("figure.map");
-  Object.defineProperty(d.documentElement, "clientHeight", { value: vh, configurable: true });
-  Object.defineProperty(d.documentElement, "scrollHeight", { value: 9000, configurable: true });
-  const geo = { W, top, h: W * C.aspect };
-  f.getBoundingClientRect = () => ({ top: geo.top, height: geo.h, width: geo.W, left: 16 });
-  const M = Mm.createMap(f, { still });
-  M.read();
-  return { dom, d, f, M, geo };
+  const host = { plays: 0, play() { host.plays++; } };
+  const M = Mm.createMap(f, host);
+  M.read(W);
+  return { dom, d, f, M, host };
 }
-const fr = (t, y, o = {}) => ({ t, dt: o.dt ?? 1 / 60, y, vh: 844, vw: 390, vel: 0, still: false, ...o });
 dcheck("M11 DOM build: caption, svg hidden, knob, labels, no foreign refs, no home", () => {
   const { f } = mount();
   ok(!f.hasAttribute("role") && !f.hasAttribute("aria-label"), "figure has role or aria-label");
@@ -223,69 +220,43 @@ dcheck("M11 DOM build: caption, svg hidden, knob, labels, no foreign refs, no ho
   const co = [...f.querySelectorAll(".co-box")]; ok(co.length === 2 && co.every(r => +r.getAttribute("fill-opacity") < 1), "callouts not translucent (review fix)");
   ok([...f.querySelectorAll(".co-t")].every(t => t.getAttribute("textLength")), "textLength");
 });
-dcheck("M12 player: threshold, once, T, skip, seed, knob, tap, still, step false", () => {
-  const T = C.T, at = C.at;
-  let { M } = mount({ top: 2000 });
-  M.seed(fr(0, 0)); M.update(fr(0, 0), true); ok(M.state.state === "idle", "not idle");
-  M.update(fr(1, 2000 - at * 844 - 5), true); ok(M.state.state === "idle", "started early");
-  let y = 2000 - at * 844, t = 2; M.update(fr(t, y), true); ok(M.state.state === "play" && M.state.m === 0, "no start at threshold");
-  for (let i = 0; i < 12 / (1 / 60) + 3; i++) M.update(fr(t += 1 / 60, y), true);
-  ok(M.state.state === "printed" && M.state.m === 1, `not printed after T: ${M.state.state}`);
-  // exactly 1 at T: step by dt .1 → printed after T / .1 frames
-  ({ M } = mount({ top: 2000 })); M.seed(fr(0, 0)); M.update(fr(0, 2000, { dt: 0 }), true); let n = 0;
-  while (M.state.state === "play") { M.update(fr(n, 2000, { dt: .0625 }), true); n++; if (M.state.state === "play") ok(M.state.m < 1, "m 1 early"); }
-  ok(n === T / .0625 && M.state.m === 1, `printed after ${n} frames of .0625 s`);
-  // a hidden tab: one 30 s frame advances at most dtMax
-  ({ M } = mount({ top: 2000 })); M.seed(fr(0, 0)); M.update(fr(0, 2000), true); M.update(fr(30, 2000, { dt: 30 }), true);
-  ok(M.state.m <= core.dtMax / T + 1e-9, `jumped to m ${M.state.m}`);
-  // skipped past: printed without playing; seeded above the threshold: printed
-  ({ M } = mount({ top: 2000 })); M.seed(fr(0, 0)); M.update(fr(1, 5000), true); ok(M.state.state === "printed" && M.state.m === 1, "skip");
-  ({ M } = mount({ top: 100 })); M.seed(fr(0, 0)); ok(M.state.state === "printed" && M.state.m === 1, "seed printed");
-  // knob restarts from 0 while printed or playing
-  const k = mount({ top: 100 }); M = k.M; M.seed(fr(0, 0)); k.f.querySelector("button.rp").click(); M.update(fr(1, 0), false);
-  ok(M.state.state === "play" && M.state.m === 0, "knob restart");
-  M.update(fr(1.5, 0, { dt: .05 }), true); ok(M.state.m > 0, "not playing"); k.f.querySelector("button.rp").click(); M.update(fr(1.6, 0), false); ok(M.state.m === 0, "knob while playing");
-  // update(frame, false) never changes state
-  const s0 = JSON.stringify(M.state); M.update(fr(5, 99999), false); ok(JSON.stringify(M.state) === s0, "step false changed state");
-  // taps: 3 px starts an idle map, 20 px doesn't, on the knob doesn't run the tap path, still ignores both
-  const tap = (g, dx, target = g.f) => { const E = g.dom.window.Event, ev = (type, x) => { const e = new E(type, { bubbles: true }); Object.assign(e, { pointerId: 1, clientX: x, clientY: 10 }); return e; };
+dcheck("M12 Machine: setProgress exact and idempotent, span = |b-a|*T, knob label follows p, knob and tap ask the host to play", () => {
+  const { M, f, host, dom } = mount(), T = C.T;
+  ok(M.span(0, 1) === T && M.span(1, 0) === T && M.span(.25, .75) === T / 2 && M.span(.4, .4) === 0, "span");
+  const knob = () => f.querySelector("button.rp"), lab = () => knob().getAttribute("aria-label");
+  M.setProgress(0); ok(lab() === "Play the map" && knob().classList.contains("rp-idle"), "idle knob");
+  M.setProgress(.5); ok(lab() === "Replay the map" && knob().classList.contains("rp-play"), "playing knob");
+  M.setProgress(1); ok(lab() === "Replay the map" && knob().classList.contains("rp-done") && M.scene.m === 1, "done knob");
+  const s1 = `${M.scene}`; M.setProgress(1); ok(`${M.scene}` === s1, "same p repainted");
+  M.setProgress(.37); const a = `${M.scene}`; M.setProgress(.9); M.setProgress(.37); ok(`${M.scene}` === a, "pose is a function of p only");
+  knob().click(); ok(host.plays === 1, "knob did not ask the host");
+  const tap = (dx, target) => { const E = dom.window.Event, ev = (type, x) => { const e = new E(type, { bubbles: true }); Object.assign(e, { pointerId: 1, clientX: x, clientY: 10 }); return e; };
     target.dispatchEvent(ev("pointerdown", 10)); target.dispatchEvent(ev("pointerup", 10 + dx)); };
-  let g = mount(); g.M.seed(fr(0, 0)); tap(g, 20, g.f.querySelector(".map-frame")); ok(g.M.state.state === "idle", "20 px tap started");
-  tap(g, 3, g.f.querySelector(".map-frame")); ok(g.M.state.state === "play", "3 px tap didn't start");
-  g = mount(); g.M.seed(fr(0, 0)); tap(g, 0, g.f.querySelector("button.rp")); ok(g.M.state.state === "idle", "tap on the knob ran the tap path");
-  const still = true; g = mount({ still: () => still }); g.M.seed(fr(0, 0)); tap(g, 0, g.f.querySelector(".map-frame")); g.f.querySelector("button.rp").click();
-  ok(g.M.state.state === "idle", "still: tap or knob started it");
+  host.plays = 0; M.setProgress(0);
+  tap(20, f.querySelector(".map-frame")); ok(host.plays === 0, "20 px tap played");
+  tap(3, f.querySelector(".map-frame")); ok(host.plays === 1, "3 px tap at p 0 did not play");
+  tap(0, knob()); ok(host.plays === 1, "tap on the knob ran the tap path");
+  M.setProgress(.4); tap(3, f.querySelector(".map-frame")); ok(host.plays === 1, "tap while playing played");
 });
-dcheck("M13 writes: printed at rest with moving y, zero writes; still frame draws m 1 and keeps the state", () => {
-  const g = mount({ top: 100 }), proto = g.dom.window.Element.prototype, set = proto.setAttribute; let w = 0;
-  g.M.seed(fr(0, 0)); g.M.update(fr(0, 0), true);
-  proto.setAttribute = function (...a) { w++; return set.apply(this, a); };
-  for (let i = 1; i < 30; i++) g.M.update(fr(i / 60, i * 7), true);
-  ok(w === 0, `${w} writes at rest`);
-  const h = mount({ top: 2000 }); h.M.seed(fr(0, 0)); h.M.update(fr(0, 2000), true); h.M.update(fr(.1, 2000), true); w = 0;
-  proto.setAttribute = set; const p2 = h.dom.window.Element.prototype, set2 = p2.setAttribute;
-  const st = JSON.stringify({ ...h.M.state, m: 0 }); p2.setAttribute = function (...a) { w++; return set2.apply(this, a); };
-  h.M.update(fr(.2, 2000, { still: true }), false); ok(w > 0 && JSON.stringify({ ...h.M.state, m: 0 }) === st, `still frame: ${w} writes, ${st} -> ${JSON.stringify({ ...h.M.state, m: 0 })}`);
-  const fig = h.f, base = `matrix(${(.344).toFixed(4)} 0 0 ${(.344).toFixed(4)} 0.00 0.00)`;
-  ok([...fig.querySelectorAll(".mp-pl")].every(e => e.getAttribute("transform") === base), "still frame not at rest");
-  p2.setAttribute = set2;
-  // while playing, a node is written only when its string changes: two frames at the same m write nothing
-  h.M.update(fr(.3, 2000, { dt: .05 }), true); w = 0; p2.setAttribute = function (...a) { w++; return set2.apply(this, a); };
-  h.M.update(fr(.3, 2000, { dt: 0 }), true); p2.setAttribute = set2; ok(w === 0, `${w} writes for an unchanged m`);
-  // and across frames with a new m, no node is written with the string it already holds
-  let same = 0, all = 0; p2.setAttribute = function (k, v) { all++; if (this.getAttribute(k) === String(v)) same++; return set2.call(this, k, v); };
-  for (let i = 0; i < 40; i++) h.M.update(fr(.3 + i * .05, 2000, { dt: .05 }), true);
-  p2.setAttribute = set2; ok(all > 0 && same === 0, `${same} of ${all} writes repeated a node's string`);
+dcheck("M13 writes: a new p writes only changed attributes; the same p writes nothing; p 1 is the base fit", () => {
+  const g = mount(), proto = g.dom.window.Element.prototype, set = proto.setAttribute; let w = 0, same = 0, all = 0;
+  g.M.setProgress(.3); proto.setAttribute = function (...a) { w++; return set.apply(this, a); };
+  g.M.setProgress(.3); proto.setAttribute = set; ok(w === 0, `${w} writes for an unchanged p`);
+  proto.setAttribute = function (k, v) { all++; if (this.getAttribute(k) === String(v)) same++; return set.call(this, k, v); };
+  for (let i = 0; i < 40; i++) g.M.setProgress(.3 + i * .005);
+  proto.setAttribute = set; ok(all > 0 && same === 0, `${same} of ${all} writes repeated a node's string`);
+  g.M.setProgress(1); const base = `matrix(${(.344).toFixed(4)} 0 0 ${(.344).toFixed(4)} 0.00 0.00)`;
+  ok([...g.f.querySelectorAll(".mp-pl")].every(e => e.getAttribute("transform") === base), "p 1 not at rest");
 });
-dcheck("M14 resize: new W updates the viewBox and matrices, writes no path d, keeps the state", () => {
-  const g = mount({ top: 100 }); g.M.seed(fr(0, 0)); g.M.update(fr(0, 0), true);
-  const st = JSON.stringify(g.M.state), proto = g.dom.window.Element.prototype, set = proto.setAttribute, keys = [];
+dcheck("M14 resize: a new width updates the viewBox and matrices at the current p, writes no path d", () => {
+  const g = mount(); g.M.setProgress(1);
+  const proto = g.dom.window.Element.prototype, set = proto.setAttribute, keys = [];
   proto.setAttribute = function (k, v) { keys.push([this.getAttribute("class"), k]); return set.call(this, k, v); };
-  g.geo.W = 620; g.geo.h = 372; g.M.read(); g.M.update(fr(1, 0), false); proto.setAttribute = set;
+  g.M.read(620); proto.setAttribute = set;
   ok(g.f.querySelector("svg").getAttribute("viewBox") === "0 0 620.00 372.00", "viewBox");
   ok(!keys.some(([c, k]) => k === "d" && c !== "mp-leads" && c !== "mp-route" && c !== "mp-rod"), "path d written on resize");
-  ok(JSON.stringify(g.M.state) === st, "state changed");
   ok([...g.f.querySelectorAll(".mp-pl")].every(e => e.getAttribute("transform") === "matrix(0.6200 0 0 0.6200 0.00 0.00)"), "matrices");
+  const s = `${g.M.scene}`; g.M.read(620); ok(`${g.M.scene}` === s, "same width repainted");
 });
 check("M15 CSS: aspect-ratio, visually hidden caption, print rules, no transitions while still", () => {
   const s = src("map.css");

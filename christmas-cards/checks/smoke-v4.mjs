@@ -523,12 +523,12 @@ if (mode === "seams") {
     ok(s.parts === p1 + N, `part() calls on: ${s.parts - p1}`);
     frames(2);
   });
-  check("S5 map seam (M): createMap(figure, host) with host.still(); seed once per seeding, then update(frame, false) on that frame; loop frames update(frame, true)", () => {
+  check("S5 map seam (M): createMap(figure, host) with host.play(); the Director binds the figure (class stop), reads its width per measure and writes its pose (p 0 at the seed, then none at rest)", () => {
     const L = s.mapLog;
-    ok(s.figure?.matches("figure.map") && typeof s.mapHost?.still === "function" && s.mapHost.still() === false, "host");
-    const seeds = L.flatMap((x, i) => x === "seed" ? [i] : []);
-    ok(seeds.length >= 1 && seeds.every(i => L[i + 1] === "u0"), `log ${L.slice(0, 6)}`);
-    const n0 = L.length; frames(3); ok(L.slice(n0).join() === "u1,u1,u1", `frames ${L.slice(n0)}`);
+    ok(s.figure?.matches("figure.map") && typeof s.mapHost?.play === "function", "host");
+    ok(s.figure.classList.contains("stop"), "figure not bound as a Stop");
+    ok(L.includes("read") && L.filter(x => x[0] === "p").every(x => x === "p0"), `log ${L.slice(0, 6)}`);
+    const n0 = L.length; frames(3); ok(L.length === n0, `an idle map was written: ${L.slice(n0)}`);
   });
 }
 

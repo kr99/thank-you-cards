@@ -46,21 +46,13 @@ function mount(W) {
   const dom = new JSDOM(`<!doctype html><body><main id="message">${fig}</main></body>`), d = dom.window.document, f = d.querySelector("figure.map");
   Object.defineProperty(d.documentElement, "clientHeight", { value: 844, configurable: true });
   Object.defineProperty(d.documentElement, "scrollHeight", { value: 9000, configurable: true });
-  f.getBoundingClientRect = () => ({ top: 2000, height: W * C.aspect, width: W, left: 16 });
-  const M = Mm.createMap(f, { still: () => false });
-  M.read();
+  const M = Mm.createMap(f, { play() {} });
+  M.read(W);
   return { M, svg: f.querySelector(".map-frame > svg"), d };
 }
-const fr = (t, y, dt = 1 / 60) => ({ t, dt, y, vh: 844, vw: 390, vel: 0, still: false });
-// the map's own clock: started at its threshold, then 20 samples spread over the 12 s play (and its end)
+// the map's progress: n samples spread over 0..1 (the Director's writes; the 12 s clock is its own, design/TIMELINE.md)
 function* clock(M, n = 20) {
-  const y = 2000 - C.at * 844, steps = Math.ceil(C.T * 60) + 4, every = Math.floor(steps / (n - 1));
-  M.seed(fr(0, 0)); M.update(fr(0, 0), true); M.update(fr(2, y), true);
-  let t = 2, got = 0;
-  for (let i = 0; got < n; i++) {
-    if (i % every === 0 || i >= steps) { got++; yield M.scene; }
-    M.update(fr(t += 1 / 60, y), true);
-  }
+  for (let i = 0; i < n; i++) { M.setProgress(i / (n - 1)); yield M.scene; }
 }
 
 // ---- SVG geometry: transforms parsed from the attributes ----

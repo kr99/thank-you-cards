@@ -5,9 +5,10 @@
 // - instead of a home pin -> no home pin and no home name; the routes start from the USA plate's centroid,
 //   unmarked (coordinator, 2026-11-26).
 // Implementer (impl/M-report.md): own dt-clamped clock; later plates rise to earlier neighbours' z; shadow k ≤ 1.
+// Correction (2026-11-29, TL4): instead of its own clock, scroll threshold and play state -> a Machine for the TimelineDirector:
+//   setProgress(p) paints the pose of p, span(a, b) = |b - a| * map.T seconds; the box, the Stop and the replay (host.play) live with the Director.
 import { map as C, core } from "./cfg.js";
 import { clamp, clamp01, lerp, smoother as S, fx, pathOf, TAU } from "./svg.js";
-import { seedState, stepState, pOf } from "./motion.js";
 import { createReplay } from "./replay.js";
 import { PLATES, MARKS, CALLOUTS } from "./mapdata.js";
 
@@ -139,8 +140,8 @@ function markup() {
     PL.map(p => `<g class="map-tagpt"${lab(p.name)}><rect width="1" height="1" fill="none"/></g>`).join("") + `</svg>`;
 }
 
-export function createMap(figure, host = { still: () => false }) {
-  const doc = figure.ownerDocument, frame = doc.createElement("div"), P = { ...core.play, T: C.T, at: C.at, exit: 0 }; // PT1: the map has no exit (PT §1: already on its own time)
+export function createMap(figure, host) {
+  const doc = figure.ownerDocument, frame = doc.createElement("div");
   frame.className = "map-frame";
   frame.innerHTML = markup();
   figure.append(frame);
@@ -149,17 +150,14 @@ export function createMap(figure, host = { still: () => false }) {
     pln = $(".mk-pl"), [grat] = $(".mp-grat"), [leads] = $(".mp-leads"), [sails] = $(".mk .mk-sl"), [bez] = $(".mp-bezel"),
     [rule] = $(".mp-rule"), rivs = $(".rivet"), [cmp] = $(".cmp");
   const put = (el, k, v) => { const o = el.$w || (el.$w = {}); if (o[k] !== v) { o[k] = v; el.setAttribute(k, v); } };
-  let W = 0, V = null, box = { top: 0, h: 0 }, vh = 0, maxY = 0, mt = 0, drawn = NaN, drawnW = 0, down = null;
-  let st = { state: "idle", t0: 0, shown: 0, caught: true };
+  let W = 0, V = null, m = 0, drawn = NaN, drawnW = 0, down = null;
   // D3 C17: the last drawn scene (map3d.js poses the GL map from it); its text "m|W" keys rig3d.js's redraw
   let scene = null;
-  const mOf = () => pOf(st, mt, P, 1);
-  const play = () => { if (!host.still()) st = { state: "play", t0: mt, shown: 0, caught: true }; };
-  const knob = createReplay(figure, 0, play, { mount: figure, name: "the map", verbs: ["Play", "Replay"], end: 1, label: "map · replay" });
+  const knob = createReplay(figure, 0, () => host.play(), { mount: figure, name: "the map", verbs: ["Play", "Replay"], end: 1, label: "map · replay" });
   figure.addEventListener("pointerdown", e => { down = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   figure.addEventListener("pointerup", e => { const d = down; down = null;
-    if (d && d.id === e.pointerId && st.state === "idle" && !e.target.closest?.("button, a") &&
-        Math.hypot(e.clientX - d.x, e.clientY - d.y) < core.play.tapSlop) play(); });
+    if (d && d.id === e.pointerId && m === 0 && !e.target.closest?.("button, a") &&
+        Math.hypot(e.clientX - d.x, e.clientY - d.y) < core.play.tapSlop) host.play(); });
 
   function paint(m) {
     if (!W || (m === drawn && W === drawnW)) return;
@@ -180,27 +178,19 @@ export function createMap(figure, host = { still: () => false }) {
       put(pln[i], "transform", r.plane ? `translate(${fx(r.plane[0])} ${fx(r.plane[1])}) rotate(${fx(r.plane[2])})` : "scale(0)"); });
   }
   return {
-    read() {
-      const r = figure.getBoundingClientRect(), root = doc.documentElement, nw = Math.round(r.width * 100) / 100;
-      box = { top: r.top + doc.defaultView.scrollY, h: r.height }; vh = root.clientHeight; maxY = root.scrollHeight - vh;
+    read(width) { // the figure's width px (the box and the Stop belong to the Director's bind); a new width repaints
+      const nw = Math.round(width * 100) / 100;
       if (nw > 0 && nw !== W) {
         W = nw; V = views(W); const H = W * C.aspect;
         put(svg, "viewBox", `0 0 ${fx(W)} ${fx(H)}`);
         for (const [el, i] of [[bez, 1.5], [rule, 4.5]]) { put(el, "x", i); put(el, "y", i); put(el, "width", fx(W - 2 * i)); put(el, "height", fx(H - 2 * i)); }
         rivs.forEach((el, i) => { put(el, "cx", fx(i % 2 ? W - 8 : 8)); put(el, "cy", fx(i > 1 ? H - 8 : 8)); });
         put(cmp, "transform", `translate(20 ${fx(H - 20)})`);
+        paint(m);
       }
     },
-    stopY: () => W ? clamp(box.top + (box.h - vh) / 2, 0, Math.max(0, maxY)) : null,
-    seed(f) { st = seedState({ y: f.y, vh: f.vh || vh, ...box }, P); },
-    update(f, step) {
-      if (f.still) return paint(1);
-      if (step) { mt += clamp(f.dt || 0, 0, core.dtMax);
-        st = stepState(st, { t: mt, dt: f.dt, y: f.y, vh: f.vh || vh, top: box.top, h: box.h }, P, 1); }
-      const m = mOf();
-      paint(m); knob.set(st.state, m);
-    },
-    get state() { return { ...st, m: mOf() }; },
+    setProgress(p) { m = p; paint(m); knob.set(p === 0 ? "idle" : p < 1 ? "play" : "done", p); },
+    span: (a, b) => Math.abs(b - a) * C.T,
     get scene() { return scene; }
   };
 }

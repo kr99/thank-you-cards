@@ -1,6 +1,8 @@
 // Component B checks for the eased scroll (design/B.md "core.check"). Run: node checks/core.check.mjs (node only).
 // Owner correction 2026-11-25: motion must ease smoothly toward the scroll however it arrives (notched wheels).
-import { easeScroll, velocity, playP, liftAt, easeTo, startsAt, seedState, stepState, pOf, stopsOf, coverAt } from "../public/motion.js";
+import { easeScroll, velocity, playP, liftAt, easeTo, startsAt, seedState, stepState, pOf, stopsOf, coverAt, createTriggers, bottomSpace, TRIGGER } from "../public/motion.js";
+import { createTimelineDirector } from "../public/timeline.js";
+import { stepTrigger } from "../public/trigger-core.js";
 import { core, cycle } from "../public/cfg.js";
 
 const { ease: TAU, settle: SETTLE, dtMax: DT_MAX } = core;
@@ -221,6 +223,88 @@ check("K7 stopsOf / coverAt", () => {
   ok(coverAt([{ top: 200, h: 500 }], y, vh) === 1, "full");
   ok(coverAt([{ top: 0, h: 250 }, { top: 650, h: 100 }], y, vh) === 0, "gap");
   ok(Math.abs(coverAt([{ top: 250, h: 150 }, { top: 300, h: 150 }], y, vh) - 1 / 2) < 1e-12, "overlap double-counted");
+});
+
+// ---- TL4 adapter (design/TIMELINE.md §4.1, §4.1a, §8.1a adapter rows): createTriggers on a real Director, a fake machine, a fake read ----
+const rects = (...t) => t.map(top => top == null ? null : { top, width: 100, height: 44 });
+check("measure-bottomspace: max over .controls and .lb-switch, ignores absent, hidden and zero rects, follows the safe area; print/hidden = 0", () => {
+  ok(bottomSpace(rects(788, 790), 844) === 56, "highest top wins");
+  ok(bottomSpace([...rects(788), { top: 0, width: 0, height: 0 }, { top: 700, width: 90, height: 0 }, null], 844) === 56, "zero/hidden/absent ignored");
+  ok(bottomSpace([], 844) === 0 && bottomSpace([null, { top: 0, width: 0, height: 0 }], 844) === 0, "none -> 0 (print hides .controls)");
+  ok(bottomSpace(rects(788 - 34), 844) === 90, "safe-area inset raises the bar");
+  ok(bottomSpace(rects(900), 844) === 0, "never negative");
+});
+// usable view: vh 800, bottom 56 -> uh 744, centre y + 372. A 200 px box at top 1000 is centred at y 728. band 148.8, breakAway 160: Release up below y 568, down above y 888.
+const BOX = { top: 1000, h: 200 }, IN_Y = 728, UP_Y = IN_Y - 170, DOWN_Y = IN_Y + 170;
+function rig({ bottom = 56, docH = 10000 } = {}) {
+  const marks = [], env = { bottom, docH }, read = { box: () => BOX, insets: () => ({ top: 0, bottom: env.bottom }), docH: () => env.docH, mark: (el, on) => marks.push([el, on]) };
+  const td = createTriggers(createTimelineDirector(), read), m = { p: 0, log: [], setProgress(p) { m.p = p; m.log.push(p); }, span: (a, b) => Math.abs(b - a) * 2 };
+  const el = {}, unbind = td.bind({ machine: m, el });
+  let t = 0, y = 0, vh = 800;
+  const at = (ny, ms = 16, nvh = vh) => { y = ny; vh = nvh; t += ms; td.advance(t, y, vh); };
+  const rest = (ms = 400) => { for (let i = 0; i < ms / 50; i++) at(y, 50); };
+  const playing = () => { at(0); at(IN_Y, 16); rest(200); };      // seed at the hero, scroll to the Stop, rest: enters
+  return { td, m, env, marks, el, unbind, at, rest, playing };
+}
+check("adapter snap-class-per-stop: bind marks the element, unbind clears it", () => {
+  const r = rig(); ok(r.marks.at(-1)[0] === r.el && r.marks.at(-1)[1] === true, "marked"); r.unbind(); ok(r.marks.at(-1)[1] === false, "cleared");
+});
+check("adapter seed: far above a Stop = IDLE p 0, no play (the hero); far below = DONE p 1", () => {
+  const a = rig(); a.at(0); a.rest(); ok(a.m.p === 0 && a.m.log.every(p => p === 0), `hero wrote ${a.m.log}`);
+  const b = rig(); b.at(5000); ok(b.m.p === 1, `below p ${b.m.p}`);
+});
+check("adapter enter: plays only at rest with the animation in the usable view, linear over span, ends exactly 1", () => {
+  const r = rig(); r.at(0); r.at(IN_Y, 16); r.at(IN_Y, 100); ok(r.m.p === 0, "entered before rest");
+  r.rest(200); ok(r.m.p > 0, `not started at rest: ${r.m.p}`);
+  const p0 = r.m.p; r.at(IN_Y, 50); ok(r.m.p > p0, "not advancing");
+  for (let i = 0; i < 80; i++) r.at(IN_Y, 50); ok(r.m.p === 1, `end ${r.m.p}`);
+});
+check("adapter bottom UI counted: 149 px above the Stop is outside the band with the 56 px bar (usable centre) but inside with no bar", () => {
+  const a = rig({ bottom: 56 }), b = rig({ bottom: 0 }); a.at(0); b.at(0);
+  a.at(IN_Y - 149, 16); a.rest(); b.at(IN_Y - 149, 16); b.rest();
+  ok(a.m.p === 0 && b.m.p > 0, `bar ${a.m.p}, no bar ${b.m.p}`);
+});
+check("adapter release up reverses from the current p; ends IDLE at 0; back at the Stop re-enters", () => {
+  const r = rig(); r.playing(); for (let i = 0; i < 10; i++) r.at(IN_Y, 50);
+  const p0 = r.m.p; ok(p0 > 0.2 && p0 < 1, `p ${p0}`);
+  r.at(UP_Y, 16); r.at(UP_Y, 100); ok(r.m.p < p0, `not reversing ${r.m.p}`);
+  for (let i = 0; i < 40; i++) r.at(UP_Y, 50); ok(r.m.p === 0, `reverse end ${r.m.p}`);
+  r.at(IN_Y, 16); r.rest(); ok(r.m.p > 0, "re-entry replays");
+});
+check("adapter release down plays to the end at 5x or more; flip back up reverses at 1x from the current p", () => {
+  const r = rig(); r.playing(); r.at(DOWN_Y, 16);
+  for (let i = 0; i < 9; i++) r.at(DOWN_Y, 50); ok(r.m.p === 1, `5x not finished in span/5 (.4 s): ${r.m.p}`);
+  const f = rig(); f.playing(); f.at(DOWN_Y, 16); f.at(DOWN_Y - 12, 16); const q = f.m.p;
+  f.at(DOWN_Y - 12, 100); ok(f.m.p < q, `flip up did not reverse: ${q} -> ${f.m.p}`);
+});
+check("adapter DONE stays done: enter and Release either way write nothing; replay (td.play on the bound machine) plays on and is not reversed by Release", () => {
+  const r = rig(); r.playing(); for (let i = 0; i < 80; i++) r.at(IN_Y, 50); ok(r.m.p === 1, "done");
+  const n = r.m.log.length; r.at(UP_Y, 16); r.rest(); r.at(DOWN_Y, 16); r.rest(); r.at(IN_Y, 16); r.rest(); ok(r.m.log.length === n, "wrote after done");
+  r.td.play({ machine: r.m, from: 0 }); ok(r.m.p === 0, "replay from 0"); r.at(IN_Y, 16); r.at(IN_Y, 100); ok(r.m.p > 0, "replay not advancing");
+  for (let i = 0; i < 80; i++) r.at(IN_Y, 50); ok(r.m.p === 1, "replay end");
+  r.at(UP_Y, 16); r.rest(); ok(r.m.p === 1, "Release reversed a finished replay");
+});
+check("adapter still: every machine at 1 at once, no motion; leaving still seeds (below the reader = p 0 again)", () => {
+  const r = rig(); r.playing(); r.td.still = true; ok(r.m.p === 1, "still not at end");
+  r.at(0, 16); ok(r.m.p === 1, "still frame moved it"); r.td.still = false; r.at(0, 16); ok(r.m.p === 0, `not un-printed: ${r.m.p}`);
+});
+check("adapter measure keeps the state (no restart), mutes Release until rest, re-arms from the new geometry", () => {
+  const r = rig(); r.playing(); for (let i = 0; i < 4; i++) r.at(IN_Y, 50);
+  const p0 = r.m.p; r.td.measure(); r.at(IN_Y, 50); ok(r.m.p > p0, "measure restarted or froze it");
+  r.at(DOWN_Y, 16); r.at(DOWN_Y, 40); ok(r.m.p < 1 && r.m.p > p0, `Release not muted until rest: ${r.m.p}`);   // 1x: 40 ms moves p by .02
+  r.rest(); r.at(IN_Y, 16); r.rest(100); r.at(DOWN_Y, 16); r.at(DOWN_Y, 60); ok(r.m.p > .9 || r.m.p === 1, "re-armed Release after measure + return did not fire");
+});
+check("vh-change-without-measure: a new vh with the same insets centres on the new usable centre", () => {
+  const r = rig(); r.at(0); r.at(1100 - 322, 16, 700); r.rest();   // vh 700: uh 644, centre y + 322
+  ok(r.m.p > 0, "did not enter at the new usable centre");
+});
+check("breakaway-ge-band: at 390x844 portrait and 1280x800 the effective breakAway >= the enter band (cfg assert)", () => {
+  for (const [vh, h] of [[844, 205], [800, 372]]) {
+    const uh = Math.max(vh - 56, .5 * vh), band = Math.min(TRIGGER.enterFrac * uh / 2, Math.max(0, (uh - h) / 2) + 2);
+    const box = { top: 2000, h }, view = { y: 0, vh, top: 0, bottom: 56, maxY: 9000 };
+    const s = stepTrigger({ ...view, y: 2000 + h / 2 - uh / 2 - band, p: 0, ended: false, rest: true, muted: false, still: false }, box, { mode: "IDLE", lastY: null, run: 0, armed: false }, TRIGGER);
+    ok(s.state.mode === "PLAYING" && s.state.armed, `band edge at ${vh}: ${s.state.mode} armed ${s.state.armed}`);
+  }
 });
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall core checks passed");
