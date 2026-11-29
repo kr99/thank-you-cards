@@ -56,8 +56,8 @@ function refsOf(name, raw) {
   return out;
 }
 
-// TL1 exemption: remove at TL4 (when map.js/card.js import it). Fails if the exempt file IS reached, so it cannot rot.
-const PENDING_WIRE = ["timeline.js"];
+// TL1/TL2 exemption (timeline.js, trigger-core.js): remove at TL4 (when map.js/card.js import it). Fails if the exempt file IS reached, so it cannot rot.
+const PENDING_WIRE = ["timeline.js", "trigger-core.js"];
 check("PG1 reach: every file in public/ is index.html or reached from it (HTML src/href, ES imports, CSS @import/url())", () => {
   ok(files.includes("index.html"), "no index.html");
   const seen = new Set(), q = ["index.html"], missing = [];
