@@ -19,7 +19,7 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 - publish.check: PG1 (checks/publish.check.mjs:61) requires every public/ file reached from index.html. timeline.js is not wired but exempt via `PENDING_WIRE` (:60); publish.check 4/4 pass (factcheck run). **Remove the exemption at TL4** when map.js/card.js import timeline.js; it then fails if the file is still exempt yet reached (design/TL1-IMPL-NOTES.md:4).
 - Harness baseline (HARNESS-RERUN-2026-11-29.md, Rerun 3, :35-41): smoke-v4, labels, continue PASS after copy/ recreated; Rerun 2: three-gears PASS (:26-27; A.check since retired, see §6); first run: 27 of 30 pass (:6). three-card.check PR1 FAILS: PRIVATE_TERMS empty (:31, :32). Count of scripts in checks/: 31 .mjs files (A.check, toggle-smoke deleted; timeline-invariants, timeline-still added; harness doc said 30 at its time).
 - Director checks (pure, no JSDOM_DIR): `node checks/timeline-director.check.mjs` 25/25, `timeline-invariants.check.mjs` 6/6 (incl. DT_MAX clamp, full baseline), `timeline-still.check.mjs` 4/4 (then-not-run under still), plus `checks/gears-svg.check.mjs` (non-Director A.check half: meshing, drive ratio, skeleton, clean output, contrast, CFG shape, finish gradients; v2 parts dropped).
-- B0 table row (design/TIMELINE.md:117) still lists baseline items; Rerun 3 resolved most except PR1 (needs owner PRIVATE_TERMS) and the copy/ caveat (§8).
+- B0 table row (design/TIMELINE.md:117) still lists baseline items; Rerun 3 resolved most; PR1 now passes with no PRIVATE_TERMS (owner: nil case is fine, three-card.check.mjs PR1); copy/ caveat stays (§8).
 
 ## 3. Commands
 - Need jsdom + three: `JSDOM_DIR=<dir containing node_modules with jsdom 24, three 0.187.0>` (HARNESS:2; checks read `process.env.JSDOM_DIR ?? cwd`, e.g. checks/arm3d.check.mjs:19). Install outside repo. Playwright: `NODE_PATH=/opt/node-tools`; shots: `CHROME=/usr/bin/google-chrome` (HARNESS:2). Which checks need JSDOM_DIR: most 3D/DOM checks (arm3d, three-card, etc.); UNVERIFIED per-script list. TL1 check needs none (pure import).
@@ -31,7 +31,7 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 
 ## 4. Next steps, in order
 1. **TL1 review**: spawn a fresh reviewer (not the implementer, not the designer). Output design/TL1-REVIEW.md (PASS/REVISE line 1, [must]/[should]/[nit], WORKFLOW.md:31). Reviewer checks code vs design/TIMELINE.md §8.1 (:128-136) and §1 rules (`then` rules :27, record :28, writes list :29). Then implementer fixes, same reviewer rule per round (fresh reviewer each round).
-2. **B0 baseline** (design/TIMELINE.md:117, gate G12): green or owner-retired. Remaining: PR1 (owner PRIVATE_TERMS); owner decision on copy/ placeholders; v2-era A.check/toggle-smoke: DONE, replaced (§6). Gate: B0 green -> TL1/TL2 GO (:126).
+2. **B0 baseline** (design/TIMELINE.md:117, gate G12): green or owner-retired. PR1 passes when PRIVATE_TERMS is unset (owner asked 2026-11-29); copy/ placeholders accepted; v2-era A.check/toggle-smoke: DONE, replaced (§6). Gate: B0 green -> TL1/TL2 GO (:126).
 3. **TL2**: stepTrigger pure + seed + transit rules, fake view; same file or trigger-core.js; checks one row per §4.2 table row (:119, :136). Needs TL1 passed review.
 4. **TL3**: throwaway prototype, CSS proximity snap + observe-only Release; devices 390x844 portrait+landscape, PageDown, find-in-page, VoiceOver (:120, §4.5 :87). Owner/device input likely. Must finish before TL4. See docs/adr/0006.
 5. **TL4**: pilot map as Machine; bind/measure DOM adapter; files map.js, card.js, motion.js; checks core.check, map.check, pt.check J (:121). Imports timeline.js -> remove PENDING_WIRE in publish.check.
@@ -71,7 +71,7 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 
 ## 7. Open owner questions
 - Confirm: DONE stays done on re-enter/Release (§9.4). Mid-carry reverse ghosting (§9.6). Enter-at-rest band, re-entry replays (§9.14). Off: Continue scrolls instantly + duration-query-not-needed (§9.13 i, ii; relayed only).
-- Supply PRIVATE_TERMS locally (PR1). Real copy text to replace copy/ placeholders. (A.check / toggle-smoke: resolved, replaced: Director half in timeline-invariants/-still, svg.js/cfg.js half in gears-svg.check.mjs, §6.) v2/ (card.css, mech.js) now has no reader; delete is owner call.
+- (PR1 handles no PRIVATE_TERMS; supply locally only to scan.) Real copy text to replace copy/ placeholders. (A.check / toggle-smoke: resolved, replaced: Director half in timeline-invariants/-still, svg.js/cfg.js half in gears-svg.check.mjs, §6.) v2/ (card.css, mech.js) now has no reader; delete is owner call.
 - Device testing for TL3 (phone, VoiceOver).
 - CONTEXT.md:30 says TimelineDirector does "together, in sequence, overlapping"; design drops `at` so overlap is absent: owner chose A; consider whether CONTEXT.md wording should change (owner call).
 
