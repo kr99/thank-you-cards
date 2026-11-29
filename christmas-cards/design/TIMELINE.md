@@ -1,9 +1,10 @@
-# TimelineDirector: one deep orchestration module (design r7, 2026-11-29, designer; docs only)
-Binding vocabulary: CONTEXT.md (Machine, Progress, Keyframe/Offset (machine-internal), Segment, Speed multiplier, Duration (return value), Smoothing (machine-owned), TimelineDirector, Trigger, Stop, Release). Facts: TIMELINE-AUDIT.md ("A§n"). Reviews applied: TIMELINE-CRITIQUE-R6.md ("C§"), TIMELINE-GAP-REVIEW.md ("G§"). History (r5 appendix, critique responses r1-r4): TIMELINE-HISTORY.md, stale, do not implement from it.
+# TimelineDirector: one deep orchestration module (design r8, 2026-11-29, designer; docs only)
+Binding vocabulary: CONTEXT.md (Machine, Progress, Keyframe/Offset (machine-internal), Segment, Speed multiplier, Duration (return value), Smoothing (machine-owned), TimelineDirector, Trigger, Stop, Release). Facts: TIMELINE-AUDIT.md ("A§n"). Reviews applied: TIMELINE-CRITIQUE-R7.md ("R7§"), TIMELINE-CRITIQUE-R6.md ("C§"), TIMELINE-GAP-REVIEW.md ("G§"). History (r5 appendix, critique responses r1-r4): TIMELINE-HISTORY.md, stale, do not implement from it.
 Labels: **OWNER** = said by the owner (CONTEXT.md or relayed). **PENDING** = owner answer given as a default, awaiting confirm (§9). **DESIGN CHOICE** = designer's, revisable (§9). Nothing else is a rule.
 
 ## 0. Owner statements this design must honour (verbatim, OWNER)
-Scroll never DIRECTLY does anything to progress; the Director tracks scrolling with triggers, then triggers play. "Continue goes to the next animation and starts it." Segment = partial animation. Smoothing is a detail machines own, hidden from the Director. Duration query only if needed (not needed). Release up reverses; release down plays to end at >= 5x. Off: no motion, machines go to end state, Continue still scrolls to next, instantly. Owner wants a SIMPLE interface.
+Scroll never DIRECTLY does anything to progress; the Director tracks scrolling with triggers, then triggers play. "Continue goes to the next animation and starts it." Segment = partial animation. Smoothing is a detail machines own, hidden from the Director. Release up reverses; release down plays to end at >= 5x. Off: no motion, machines go to end state (CONTEXT:50). Owner wants a SIMPLE interface.
+Relayed, not in CONTEXT.md (R7§2; DESIGN CHOICE until owner confirms, §9): duration query only if needed (not needed); Off: Continue still scrolls to the next Stop, instantly.
 PENDING defaults: (a) Continue at the card's end: stop, do nothing. (b) Reload / scroll restore / back-forward: passed machines start in their END state, the current one starts normally.
 
 ## 1. Interface: 18 names (counted in §7)
@@ -19,12 +20,13 @@ td.still                                   // boolean get/set (Off, reduced-moti
 // handle: h.duration  h.state  h.cancel()
 ```
 - **Segment** = `{machine, from, to, speed, then}` or group `{all, then}`. Progress is 0..1 (= 0..100% of CONTEXT; stated once). Reverse = from > to. Instant seek = from === to (one `setProgress(p)`, handle done, duration 0).
-- **Speed multiplier is the only timing parameter** (OWNER). `at` is REMOVED from the interface (C§1 V1, C§3, G: both reviewers left it to the owner; decision: the owner's sentence is literal, no audited caller needs a delay or overlap, YAGNI). Relative timing = `all` (together) and `then` (in sequence, by FINISH). Overlap/delay re-add trigger: first real caller that cannot use `all`/`then`; then `at` is added meaning ONE thing only: seconds after its group start. (The view threshold is a cfg constant `enterFrac`, the glossary Offset stays machine-internal: no second or third meaning of `at`.)
-- **Duration is a return value** (OWNER): `h.duration = machine.span(from,to) / speed`, fixed at play start (group = longest member; `then` chain = estimate only). No duration query (OWNER: only if needed; not needed, §3). Sequencing is by FINISH, never computed time, so a moving target (gantry carry toward a scrolling page, scroll segment) never breaks order.
+- **Speed multiplier is the only timing parameter** (OWNER). `at` is REMOVED from the interface (C§1 V1, C§3, G: both reviewers left it to the owner; decision: the owner's sentence is literal, no audited caller needs a delay or overlap, YAGNI). NOTE: this NARROWS CONTEXT's TimelineDirector term ("together, in sequence, overlapping"); DESIGN CHOICE, owner picks (§9.13). Relative timing = `all` (together) and `then` (in sequence, by FINISH). Overlap, if the owner wants it: `then` takes a number `overlap` s (negative offset: child starts that many seconds before the parent's natural end; estimated from `h.duration`, so only for fixed-duration parents) = 1 new name (19), NOT `at`. (The view threshold is a cfg constant `enterFrac`, the glossary Offset stays machine-internal: no second or third meaning of `at`.)
+- **Duration is a return value** (OWNER): `h.duration = machine.span(from,to) / speed`, fixed at play start (group = longest member; `then` chain = estimate only). No duration query (relayed, not in CONTEXT: only if needed; not needed, §3; DESIGN CHOICE, §9.13). Sequencing is by FINISH, never computed time, so a moving target (gantry carry toward a scrolling page, scroll segment) never breaks order.
 - **Hidden from callers** (cut from r6 per C§3): `t`, `dt`, `fresh`, `dtMax`, `elapsed`, `stop` keys, `click`, `lead`, `at`, per-machine speed keys. The clock is internal: `dt = min(gap, DT_MAX)/1000`, first frame / return from hidden tab / `still` toggle = dt 0 (fresh is derived inside `advance`, not a flag). DT_MAX .1 is a cfg constant (CONTEXT: hidden tab pauses; DESIGN CHOICE mechanism, <10 fps caveat as r5).
-- **Value rule (linear; Director has no easing knowledge)**: each frame `p = from + (to-from) * clamp01(el/duration)`; `machine.setProgress(p, dt)`; at the end p = `to` exactly. `play` writes `setProgress(from)` synchronously so the trigger frame draws `from`. Per-machine supersede: a new Segment on a machine removes that machine's earlier one (superseded = finished, its `then` runs; a `then` that restages the next machine must be idempotent, C§5 E8). `cancel()` kills the tree, idempotent.
+- **Value rule (linear; Director has no easing knowledge)**: each frame `p = from + (to-from) * clamp01(el/duration)`; `machine.setProgress(p, dt)`; at the end p = `to` exactly. `play` writes `setProgress(from)` synchronously so the trigger frame draws `from`. Per-machine supersede: a new Segment on a machine removes that machine's earlier one `cancel()` kills the tree, idempotent.
+- **`then` and handle states (R7§3, must-fix 1; DESIGN CHOICE)**: `h.state` is one of `playing | done | cancelled | superseded`. `then` runs ONLY on natural completion (`done`): never for `cancelled`, `superseded` (a newer Segment on the same machine replaced it, or Release-up reversed it), or a group member superseded (the group becomes `superseded`; group `done` = all members done, duration = longest). Trigger plays carry no `then`. Zero duration (from===to, span 0, speed <= 0 or NaN treated as seek): handle `done` synchronously inside `play`, `then` runs on the NEXT `advance` (never inside `play`: no re-entrancy). A `then` that calls `play` inside `advance` is queued and starts in the same `advance` call with dt = the carried overshoot (carry = exact timings; a chain adds no frame of lag). `still` set while playing: every active play writes `to` once and becomes `done`, and its `then` is DROPPED (no motion, no chain); `play` while still writes `to` at once, handle `done`, `then` dropped.
 - **Single record of progress (C§3b, must-fix 5)**: the Director owns "current p of each machine it has written", updated only by its own writes (play, seek, still, seed). It never reads a machine's p, so Off/cancel/seek cannot desync a shadow. Callers needing "done" use `then` (no polling, C§3c).
-- **`advance` returns the frame's writes** as an array of `[machine, p]` pairs (no new names): Systems (gantry, §5) read it to know what is active and which way it moves.
+- **`advance` returns the frame's writes** as an array of `[machine, p]` pairs (no new names): Systems (gantry, §5) read it. Play START is a DECLARED inference, no extra name: the first frame a machine appears with p>0 after p=0 (or after a seek) is t0 for newest-play-wins (backdrop.js:316-322).
 
 ## 2. Machine contract (CONTEXT: Machine, Progress, Keyframe, Smoothing)
 ```js
@@ -57,33 +59,36 @@ These three are the machine contract, not Director interface (C§3).
 ### 4.2 State machine per bound machine (p = the Director's record)
 | state | event | next | action |
 |---|---|---|---|
-| IDLE (p=0) | enter: Stop reached at rest, or box centre inside the `enterFrac` band for a Stop clamped by page ends/taller than viewport (G8) | PLAYING | `play(m,{from:p,to:1})` (OWNER: plays when it scrolls into view) |
+| IDLE (p=0) | enter: at rest with the box centre inside the `enterFrac` band, for ANY Stop (a Stop reached, or between Stops after a fling that missed the snap; R7 row 5; DESIGN CHOICE §9.14) | PLAYING | `play(m,{from:p,to:1})` (OWNER: plays when it scrolls into view) |
 | PLAYING | scroll within `breakAway` of the Stop | PLAYING | ignored (OWNER) |
 | PLAYING | Release up (machine moves down and out) | REVERSING | `play(m,{from:p,to:0})` (OWNER) |
 | PLAYING | Release down (machine moves up and out) | FINISHING | `play(m,{from:p,to:1,speed:RELEASE})`, RELEASE = 5 cfg, floor 5 (OWNER: "5x or more") |
-| REVERSING / FINISHING | reader reverses direction (hysteresis `flipPx`, 4.3) | FINISHING-or-REVERSING | instant, from current p (OWNER). Speed after a flip: 1 for PLAYING, RELEASE for FINISHING (DESIGN CHOICE, §9.5) |
+| REVERSING | reader flips down (hysteresis `flipPx`) | PLAYING | `play(m,{from:p,to:1})` speed 1, continues from current p (OWNER). A small peek-up then return plays at 1x, never 5x |
+| FINISHING | reader flips up | REVERSING | `play(m,{from:p,to:0})` speed 1 (OWNER) |
+| REVERSING / IDLE-in-view | back at the Stop at rest | PLAYING | `play(m,{from:p,to:1})` speed 1 (the enter row with p>0) |
 | PLAYING / FINISHING | segment ends | DONE | none |
-| REVERSING | segment ends (p=0) | IDLE | re-entry replays |
+| REVERSING | segment ends (p=0) | IDLE | re-entry replays (DESIGN CHOICE, §9.14) |
 | DONE | enter or Release (either direction) | DONE | nothing: DONE stays done (DESIGN CHOICE, §9.4; C§5 E4; no flicker, no un-printing) |
 | any | `td.still` | DONE | each bound machine `setProgress(1)` once; no motion (OWNER) |
 HELD is deleted (G14). Hold-on-stop is internal (4.5), zero public keys.
 ### 4.3 Transit and rest (G3, C§5 E3)
 - A machine **enters** only when scroll is **at rest** (or nearly) with its Stop in place (CONTEXT: kept fully in view at its stop). Rest = `scrollend`, fallback timeout; touch momentum is classified on rest, not per scroll event.
+- **Rest and "passed" (R7§4 rows 3,5,6; DESIGN CHOICE)**: rest = scroll y unchanged for `restMs` (cfg), measured on `advance`'s own clock (no `scrollend`, no timer: pure, testable, hidden-tab safe); the end of the Director's scroll segment counts as rest. "Passed" is judged when the box is fully above the view (motion.js:45), never while still visible (no mid-fling pop).
 - **Passed without resting** (fling, End/PageDown, scrollbar drag, find-in-page, Tab focus, anchor): a machine passed downward that never entered = `seek(1)` (DONE; today's behaviour, motion.js:45), no play. Passed upward while IDLE or DONE = no change. A machine that is PLAYING when scrolled past follows the Release rows once. So a long transit makes no N concurrent 5x plays and no mass reverse; gantry gets at most the plays that truly started.
 - **Flip hysteresis**: a direction flip counts only after >= `flipPx` (cfg, a few px) of opposite travel; flip exists only in REVERSING/FINISHING (ignored in PLAYING).
 - **Geometry change** (resize, orientation, address bar; G7): `measure()` re-reads boxes, keeps states, mutes Release classification until the next rest.
 ### 4.4 Continue = `td.next()` (G1, OWNER)
-- ONE global control, not a per-bind key. Next = the nearest Stop below the current one whose machine is not DONE; scroll there with the Director's scroll segment (4.6), then the normal enter row starts it (includes the map: Continue starts it, G1). If there is none: **stop, do nothing (PENDING (a))**; no glide to top (upward passes every Stop = mass reverse). "Next not DONE" is a DESIGN CHOICE (§9.3).
+- ONE global control, not a per-bind key. Next = the PLAIN next Stop below the current y (OWNER: "goes to the next animation and starts it"), DONE or not, also in Off; scroll there with the Director's scroll segment (4.6), then the normal enter row starts it (includes the map: Continue starts it, G1). If there is none: **stop, do nothing (PENDING (a))**; no glide to top (upward passes every Stop = mass reverse). A DONE machine reached by Continue is not replayed (DONE stays done, §9.4).
 - The machine left behind: PLAYING gets Release down once (finishes at RELEASE speed), never reverses.
 - **During a scroll segment (E1)**: only the target Stop's machine may enter; passed-over machines follow the transit rule (seek 1), no flicker. Pressing Continue again mid-glide retargets to the Stop after (continue.js:115).
-- **Off / reduced motion / print**: no motion; machines are at end state; Continue still scrolls to the next Stop, instantly (OWNER). K's `announce` (continue.js:88-113) survives on `next()` (G17).
+- **Off / reduced motion / print**: no motion; machines are at end state; Continue still scrolls to the next Stop, instantly (DESIGN CHOICE, relayed, §9.13). K's `announce` (continue.js:88-113) survives on `next()` (G17).
 - Knob/tap replay (card.js:287-299) is NOT a trigger row: the host calls `td.play(m,{from:0})` at its own Stop (a seek 0 then play); parts rebuild becomes unnecessary once `setProgress` is pure (G13).
 ### 4.5 Hold on a Stop (snap and Release detection)
 DESIGN CHOICE, prototype-gated (G9, C§5): CSS `scroll-snap-type: y proximity` (not `mandatory`: traps tall text pages, PageDown and find-in-page jump past) toggled off by class during the Director's own scroll segment, plus **observe-only Release**: position beyond `breakAway` (one global cfg value) read from scroll in the Director. JS wheel/touch resistance is REJECTED (kills native momentum, keyboard, scrollbar, find-in-page, passive warnings; CONTEXT says "snaps", never "resists"). Prototype at 390x844 portrait and landscape, PageDown, find-in-page, VoiceOver before commit. No snap CSS exists today (grep).
 ### 4.6 Director scroll segment
 Internal scroll Machine `{setProgress(p)=scrollTo(0, lerp(y0,y1,shaped p)), span=|dy|/fast clamp maxS + ramps}` played like any Segment (replaces K's tau/readback/`step`, continue.js:138-146). Wheel, touch, pointerdown, keydown, focus-driven scroll (continue.js:129-133; carry-over of existing K behaviour) and **visibilitychange** (C§5 E6, stale target after hidden tab) cancel it. In still it is a seek (instant jump), not nothing (C§5 E2).
 ### 4.7 Seed and mode changes (G2, G10; PENDING (b))
-`seed(view)` runs at first frame, reload/scroll restore, bfcache `pageshow` (card.js:449), Off->on (card.js:358), afterPrint (card.js:420-425): machines whose Stop is above the current one = DONE (seek 1); the machine at the current Stop = IDLE and starts normally; below = IDLE. Triggers are muted until first user input or the restore window ends (existing `restoreBy`, card.js:246,444-449). Print = still. 3D/2D swap does not touch the Director. Reduced motion = Motion switch START state only (card.js:431), never a live override. Leaving still = seed, not handle resume.
+`seed(view)` runs at first frame, reload/scroll restore, bfcache `pageshow` (card.js:449), Off->on (card.js:358), afterPrint (card.js:420-425): machines whose Stop is above the current one = DONE (seek 1); the machine at the current Stop = IDLE and its enter fires AT ONCE (R7 row 1: no blank paper waiting for a touch); below = IDLE. Only Release classification is muted until first user input or the restore window ends (`restoreBy`, card.js:246,444-449). **Caller (R7§3.2)**: `seed` has no public name; the Director seeds itself (a) on its first `advance`, (b) in `measure()` when the host calls it after bfcache card.js:449, afterPrint :420-425, restore :246, load, resize, font load or 3D/2D swap card.js:205 (the ONE host duty: `measure()` re-reads boxes and reseeds), and (c) when `td.still` goes true->false. Off->on un-prints Stops below the reader (same as card.js:358 today). Print = still. 3D/2D swap does not touch the Director. Reduced motion = Motion switch START state only (card.js:431), never a live override. Leaving still = seed, not handle resume.
 ### 4.8 Hidden tab
 Clock pauses (dt 0 on return); stale scroll segment cancelled (4.6). OWNER: hidden tab pauses playback.
 
@@ -110,7 +115,7 @@ Scope: heads, placer, ornament, origami, page, feed, paper, map machine, heads3d
 | # | component | file (sole editor) | needs | checks |
 |---|---|---|---|---|
 | B0 | baseline green or owner-retired | checks/, harness | owner (G12) | smoke-v4 (17 modes), labels L11, continue D13, three-gears, three-card S1/PR1 (HARNESS-RERUN-2026-11-29.md:12-17); restore BRIEF-v3.md, samples/gears-picks.html, PRIVATE_TERMS (owner) or retire; retire v2-era A.check/toggle-smoke; checks/out/ created by tune.check (ENOENT) |
-| TL1 | **pure Director core**: clock, `play`/`all`/`then`, supersede, handle, `still`, `span` contract; no DOM, no rAF, fake clock | NEW public/timeline-director.js | B0 | NEW checks/timeline-director.check.mjs: linear exact ends, group/then, supersede one of 3, `then` after superseded parent, seek, still writes `to` once, cancel idempotent, dt clamp and first-frame 0, `[machine,p]` return |
+| TL1 | **pure Director core**, spec in §8.1 | NEW public/timeline-director.js | B0 | NEW checks/timeline-director.check.mjs (names in §8.1) |
 | TL2 | `stepTrigger` pure + `seed` + transit rules, fake view | same file or trigger-core.js | TL1 | pure checks: table 4.2 rows, hysteresis, fling, seed, still, geometry mute |
 | TL3 | prototype: CSS proximity snap + observe-only Release (gate G9) | throwaway sample | TL2 | the devices in 4.5; decide before TL4 |
 | TL4 | pilot: map as Machine on Director, `bind`/`measure` DOM adapter | map.js, card.js (sole editor of tick/host), motion.js | TL2, TL3 | core.check, map.check harness, pt.check J |
@@ -120,10 +125,20 @@ Scope: heads, placer, ornament, origami, page, feed, paper, map machine, heads3d
 | TL8 | page lift as trigger Segment (visual change) | motion.js, card.js | owner confirm | owner review |
 Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answers (a), (b) are confirmed; TL1 and TL2 are GO after B0 (G go/no-go).
 
+### 8.1 TL1 spec (implementable without further design)
+- **Exports**: `createTimelineDirector()` only. No DOM, rAF, performance.now. `advance(nowMs, y, vh)`: y and vh are IGNORED in TL1 (TL2 uses them). `measure`, `bind`, `next` absent in TL1.
+- **Inputs**: Segments `{machine,from=0,to=1,speed=1,then}` / `{all:[...],then}`; `td.still` get/set; `nowMs` monotonic. Machine = `{setProgress(p,dt), span(a,b)}`.
+- **Outputs**: handle `{duration, state, cancel()}` (states in §1); `advance` returns `[[machine,p],...]` for machines written that frame (write order, once per machine, last write wins). The Director's record of p is read ONLY through this list (no test-only getter).
+- **State**: active Segments `{machine,from,to,speed,el,duration,handle}`; map machine -> active Segment (supersede); last-now; queue of pending `then`s; still flag.
+- **Clock**: first call or after a still toggle: dt 0. dt = min(now-last, DT_MAX)/1000; el += dt*speed (speed <= 0 or NaN = seek). Order per `advance`: advance clocks, write p, finish segments (write `to` exactly), run queued `then`s (overshoot carried), return writes.
+- **Fake machine** records `[p,dt]` per call; `span` constant (e.g. 2 s per unit).
+- **Checks** (checks/timeline-director.check.mjs): `linear-exact-ends`, `speed-multiplier-duration`, `reverse-from-gt-to`, `seek-from-eq-to-sync`, `duration-return-value`, `group-longest-duration`, `group-member-superseded`, `unequal-speed-group`, `then-after-finish-carry`, `then-chain-same-advance`, `then-not-on-superseded`, `then-not-on-cancelled`, `then-play-reentrancy-queued`, `zero-duration-then-next-frame`, `supersede-one-of-three`, `still-writes-to-once`, `still-drops-then`, `play-while-still`, `cancel-idempotent`, `dt-clamp`, `first-frame-dt-0`, `writes-list-shape`.
+- TL2 checks: one table row per test: every 4.2 row incl. the flip rows, seed, rest-by-clock, fling, band-enter, geometry mute, Continue = plain next.
+
 ## 9. Open choices (PENDING = owner default given; DESIGN CHOICE = designer)
 1. dt to machines: optional `setProgress` arg (recommended) vs injected `ctx.dt` vs CSS. DESIGN CHOICE.
 2. Snap mechanism and `breakAway`/`flipPx` values: CSS proximity + observe-only (recommended), prototype-gated (TL3). DESIGN CHOICE.
-3. "Next" = nearest Stop below whose machine is not DONE (vs plain next Stop). DESIGN CHOICE, owner confirm.
+3. ~~"Next" = nearest not-DONE~~ -> plain next Stop below current y (OWNER wording; R7§4 rows 3,4). Closed.
 4. DONE + enter/Release does nothing (vs re-un-print). DESIGN CHOICE, owner confirm.
 5. Speed after a flip: PLAYING 1, FINISHING RELEASE. DESIGN CHOICE.
 6. Mid-carry reverse of a page: carried machine ghosts out. DESIGN CHOICE, owner confirm (G5).
@@ -132,6 +147,8 @@ Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answ
 9. **(b) On reload/scroll restore/back-forward: passed machines start in END state, current starts normally. pending owner confirm.**
 10. Systems vs Machines rule and gantry as System. DESIGN CHOICE (resolves C§4 vs G5 in G5's favour: gantry reads history/y data, not p).
 11. User input/visibility cancel of the scroll segment, K carry-over. DESIGN CHOICE (existing behaviour).
+13. **DESIGN CHOICE, owner confirm**: (i) "duration query only if needed (not needed)" and (ii) "Off: Continue still scrolls to next, instantly" were relayed, not in CONTEXT.md; (iii) `at` removal narrows CONTEXT's "overlapping". Owner picks: **A** keep removal, 18 names (RECOMMENDED: no caller needs overlap); **B** `overlap` seconds key on `then` (negative offset, 19 names); **C** `at` (seconds after group start, 19).
+14. DESIGN CHOICE, owner confirm: enter needs rest + box centre in `enterFrac` band; REVERSING-at-p0 -> IDLE and re-entry replays; Continue never glides to top.
 12. CONTEXT.md holds glossary only; the 4.2 table lives here, not there.
 
 ## 10. Reviewer decisions
@@ -150,6 +167,7 @@ Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answ
 | G7, G8, G10, G13, G17 | ACCEPT | §4.3, 4.2, 4.7, 4.4 |
 | G11 build table, G12 baseline | ACCEPT | §8 |
 | G14, G15, G16, cut lead / HELD / per-machine speed keys / r5 appendix | ACCEPT | removed; appendix moved to TIMELINE-HISTORY.md |
+| R7 must-fix 1-7 | ACCEPT all; verified: CONTEXT:50 lacks Off-Continue, CONTEXT:23-30 lacks duration-query; r7 :25,:27,:64,:76 were the defects | §1, 4.2-4.4, 4.7, 8.1, 9 |
 | G15 invented "(owner: only if needed)" | PARTLY: it IS an owner statement this round ("duration query only if needed (not needed)"); r6 had it uncited; now cited in §0 | |
 
 
@@ -173,3 +191,4 @@ Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answ
 - (q) ~~JS wheel/touch resistance recommended for Stop hold~~ -> CSS proximity snap plus observe-only Release, prototype-gated (§4.5).
 - (r) ~~gantry and flywheel as Machines or "pure in p"~~ -> gantry and velocity integrators are Systems (§2, §5); `lead`, HELD, r5 appendix removed.
 - (s) ~~Director shadows machine p; callers poll `h.state` for done~~ -> single Director record; `then`.
+- (t) ~~`then` runs for a superseded parent; Next = nearest not-DONE; one flip speed; enter only at a reached Stop~~ -> `then` on natural completion only; plain next Stop; explicit flip rows; enter by band at rest (r8).
