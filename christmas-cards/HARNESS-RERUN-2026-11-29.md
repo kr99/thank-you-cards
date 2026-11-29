@@ -21,3 +21,13 @@ N/A toggle-smoke.mjs (v2-only, needs v2/ dir arg), stage-model.mjs (helper modul
 - smoke-v4 therefore NOT verified this run (needs BRIEF-v3.md; do not recreate by guess). Needs the file restored, then rerun.
 - Unreviewed check fixes (S1 viewport y, publish ignores commented imports, MP3 >=3 brassy plates): publish PASS, shot S1/MP3 pass (MP3 14 plates, 14 brassy >=10%).
 - three-card.shot X1 flags (gantry/engine dmed -37/-44 at 390) are data FLAGs, not failures.
+
+## Rerun 2 (BRIEF-v3.md, v2/mech.js, v2/card.css, samples/gears-picks.html now present; JSDOM_DIR=scratchpad/deps; no source edits)
+- PASS A.check.mjs (26 checks; v2/mech.js fixed it)
+- PASS three-gears.check.mjs (ALL PASS, T1-T12)
+- FAIL smoke-v4.mjs: 17/17 modes "ran no checks" (exit 1). Error: ENOENT: no such file or directory, open '.../christmas-cards/copy/parker-v1.md' at copyLine (checks/smoke-v4.mjs:61). Cause: env, NEW missing dir copy/ (BRIEF-v3.md no longer the blocker). Not regression.
+- FAIL labels.check.mjs (13 pass, 1 fail): 11 smoke-v4 passes with labels on: ENOENT ... lstat '.../christmas-cards/copy'. Source checks/labels.check.mjs:337 cpSync(top/copy). Env: copy/ missing. Same cause.
+- FAIL continue.check.mjs (40 pass, 2 fail): D13 smoke-v4 "ran no checks" x17; D13 labels 11 ENOENT lstat copy. Env: copy/ missing. Same cause.
+- FAIL three-card.check.mjs (44 pass, 1 fail): only PR1: "PRIVATE_TERMS is empty: zero cases". S1 crown now PASS (three-gears fixed). Env var unset (checks/three-card.check.mjs:507).
+- PRIVATE_TERMS = comma-separated, case-insensitive substrings: owner's home state + home city (names deliberately not recorded here). Rule: no file under public/ may name them (BRIEF-v4.md:144; WORKING-NOTES 20:45/21:25 M r1/r2: internal docs may name them, public/ may not). Not filled in; owner supplies. Run: PRIVATE_TERMS="a,b" node checks/three-card.check.mjs
+- Real regressions: none seen. Remaining blocker: copy/ (parker-v1.md, v4 copy per labels.check.mjs:337) must be restored, then rerun smoke-v4, labels, continue; supply PRIVATE_TERMS, rerun three-card.
