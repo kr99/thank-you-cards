@@ -8,8 +8,9 @@ function check(name, fn) { try { fn(); console.log(`PASS ${name}`); } catch (e) 
 const cfg = { enterFrac: 0.2, breakAway: 100, flipPx: 8, restMs: 100, release: 5 };
 const vh = 800, box = { top: 1000, h: 400 };           // in place at y 800 (offset 0); band +-80px; fully above when y > 1400
 const IN = 800, UP = 600, DOWN = 1000, PAST = 1500;    // y: in place, released up (machine moves down), released down, box above view
-const mkS = (mode, lastY = IN) => ({ mode, lastY, run: 0 });
-const V = (y, o = {}) => ({ y, vh, p: 0, ended: false, rest: true, muted: false, still: false, ...o });
+const mkS = (mode, lastY = IN, armed = true) => ({ mode, lastY, run: 0, armed });
+const VW = (y, o = {}) => ({ y, vh, top: 0, bottom: 0, maxY: 10000, ...o });   // geometry only (seed, nextStop)
+const V = (y, o = {}) => ({ ...VW(y), p: 0, ended: false, rest: true, muted: false, still: false, ...o });
 const step = (mode, y, o, lastY) => stepTrigger(V(y, o), box, mkS(mode, lastY), cfg);
 const is = (r, mode, kind, extra = {}) => {
   ok(r.state.mode === mode, `mode ${r.state.mode} != ${mode}`);
@@ -85,19 +86,19 @@ check("rest by clock: rest only after restMs unchanged; y change restarts; segEn
 
 const boxes = [0, 1, 2].map(i => ({ top: 1000 + i * 1000, h: 400 }));   // Stop y = 800, 1800, 2800
 check("seed: above = DONE seek 1, current = PLAYING at once, below = IDLE", () => {
-  const s = seedTriggers(boxes, 1800, vh);
+  const s = seedTriggers(boxes, VW(1800), cfg);
   is(s[0], "DONE", "seek", { p: 1 }); is(s[1], "PLAYING", "play", { from: 0, to: 1 }); is(s[2], "IDLE", "none");
 });
 check("seed: top of card (current = first) -> nothing above", () => {
-  const s = seedTriggers(boxes, 800, vh); is(s[0], "PLAYING", "play"); is(s[1], "IDLE", "none");
+  const s = seedTriggers(boxes, VW(800), cfg); is(s[0], "PLAYING", "play"); is(s[1], "IDLE", "none");
 });
 check("seed in Off (still): every Stop DONE seek 1, incl. the current", () => {
-  for (const r of seedTriggers(boxes, 1800, vh, true)) is(r, "DONE", "seek", { p: 1 });
+  for (const r of seedTriggers(boxes, VW(1800), cfg, true)) is(r, "DONE", "seek", { p: 1 });
 });
 check("Continue = plain next Stop below y, DONE or not; none at the end", () => {
-  ok(nextStop(boxes, 800, vh) === 1, "from first"); ok(nextStop(boxes, 1000, vh) === 1, "between");
-  ok(nextStop(boxes, 2800, vh) === -1, "at last = none"); ok(nextStop(boxes, 9000, vh) === -1, "past last");
-  ok(nextStop(boxes, 0, vh) === 0, "above first");
+  ok(nextStop(boxes, VW(800), cfg) === 1, "from first"); ok(nextStop(boxes, VW(1000), cfg) === 1, "between");
+  ok(nextStop(boxes, VW(2800), cfg) === -1, "at last = none"); ok(nextStop(boxes, VW(9000), cfg) === -1, "past last");
+  ok(nextStop(boxes, VW(0), cfg) === 0, "above first");
 });
 
 check("fake view story drives Director: enter, release up reverses, flip down resumes from p, ends DONE", () => {
@@ -120,6 +121,97 @@ check("fake view story drives Director: enter, release up reverses, flip down re
   const p1 = m.p; adv(100); ok(m.p > p1, "forward again");
   for (let i = 0; i < 30; i++) { td.advance(t += 100, y, vh); frame(0); }
   ok(m.p === 1 && st.mode === "DONE", `end ${m.p} ${st.mode}`);
+});
+
+const U = { ...cfg, enterFrac: 0.05 }, B = 56, uh = vh - B;           // usable: bottom bar 56, uh 744, usable centre y+372
+const VU = (y, o = {}) => V(y, { bottom: B, ...o });
+const bx = (y, h = 200, off = 0) => ({ top: y + 372 - h / 2 + off, h });   // box centred on the usable centre of y (+off)
+const stU = (mode, b, y, o, c = U) => stepTrigger(VU(y, o), b, mkS(mode, y), c);
+check("usable-centre-enter: centred on usable centre enters; centred on full-vh centre (28px lower) does not", () => {
+  is(stU("IDLE", bx(800), 800), "PLAYING", "play", { from: 0, to: 1 }); is(stU("IDLE", { top: 1100, h: 200 }, 800), "IDLE", "none");
+});
+check("usable-passed: bottom at y+top-1 passed, at y+top+1 not; top inset flips a box (top-inset)", () => {
+  is(stepTrigger(V(800, { rest: false }), { top: 600, h: 199 }, mkS("IDLE"), cfg), "DONE", "seek", { p: 1 });
+  is(stepTrigger(V(800, { rest: false }), { top: 600, h: 201 }, mkS("IDLE"), cfg), "IDLE", "none");
+  const b = { top: 600, h: 220 };
+  is(stepTrigger(V(800, { rest: false }), b, mkS("IDLE"), cfg), "IDLE", "none");
+  is(stepTrigger(V(800, { rest: false, top: 40 }), b, mkS("IDLE"), cfg), "DONE", "seek", { p: 1 });
+});
+check("usable-release: off just over breakAway vs usable centre releases; full-vh measure would not", () => {
+  const b = { top: 1173, h: 200 };
+  is(stepTrigger(VU(800, { p: 0.4 }), b, mkS("PLAYING"), cfg), "REVERSING", "play", { to: 0 });
+  is(stepTrigger(V(800, { p: 0.4 }), b, mkS("PLAYING"), cfg), "PLAYING", "none");
+});
+check("seed-usable: current = box on usable centre, earlier DONE, later IDLE", () => {
+  const s = seedTriggers([bx(-200), bx(800), bx(1800)], VU(800), U);
+  is(s[0], "DONE", "seek", { p: 1 }); is(s[1], "PLAYING", "play"); is(s[2], "IDLE", "none");
+});
+const nb = [bx(800), bx(1800), bx(2800)];
+check("nextstop-usable + snap epsilon: next Stop by usable targets; within tol of own target = next, beyond = current", () => {
+  ok(nextStop(nb, VU(0), U) === 0 && nextStop(nb, VU(800), U) === 1, "usable targets");
+  ok(nextStop(nb, VU(799.5), U) === 1 && nextStop(nb, VU(800.5), U) === 1, "epsilon"); ok(nextStop(nb, VU(797), U) === 0, "beyond tol = current");
+});
+check("bottom-zero = full-vh function: sweep y x h", () => {
+  for (const h of [100, 300, 400]) for (let y = 0; y <= 2000; y += 25) {
+    const b = { top: 1000, h }, off = b.top + h / 2 - y - vh / 2;
+    const r = stepTrigger(V(y, { rest: true }), b, mkS("IDLE"), cfg);
+    ok((r.state.mode === "PLAYING") === (Math.abs(off) <= 80 && b.top + h >= y), `y ${y} h ${h}`);
+    ok((r.state.mode === "DONE") === (b.top + h < y), `passed y ${y} h ${h}`);
+  }
+});
+check("animsize: h<=uh inside enters; h==uh enters; h>uh enters at centre only (+-tol), no throw", () => {
+  is(stU("IDLE", bx(800, 300), 800), "PLAYING", "play"); is(stU("IDLE", bx(800, uh), 800), "PLAYING", "play");
+  is(stU("IDLE", bx(800, 1.2 * uh), 800), "PLAYING", "play"); is(stU("IDLE", bx(800, 1.2 * uh, 1.5), 800), "PLAYING", "play"); is(stU("IDLE", bx(800, 1.2 * uh, 3), 800), "IDLE", "none");
+});
+check("band-but-clipped: h=.9uh, centre 41 lower (bottom under the buttons) does not enter; aligned enters", () => {
+  const c = { ...cfg, enterFrac: 0.25 }, h = 0.9 * uh;
+  is(stU("IDLE", bx(800, h, 41), 800, {}, c), "IDLE", "none"); is(stU("IDLE", bx(800, h), 800, {}, c), "PLAYING", "play");
+});
+check("clamped: page end enters only if contained (1px past tol = no); page top with inset; nextStop skips a clamped Stop at y", () => {
+  const at = (top, y, o = {}) => stepTrigger(VU(y, { maxY: 1500, ...o }), { top, h: 200 }, mkS("IDLE", y), U).state.mode;
+  ok(at(2046, 1500) === "PLAYING" && at(2047, 1500) === "IDLE", "page end containment");
+  ok(at(38, 0, { top: 40 }) === "PLAYING" && at(37, 0, { top: 40 }) === "IDLE", "page top containment");
+  ok(nextStop([{ top: 2046, h: 200 }], VU(1500, { maxY: 1500 }), U) === -1, "clamped target == y is not next");
+});
+check("uh-floor: bottom >= vh gives uh = floorFrac*vh, band positive, no throw", () => {
+  const r = stepTrigger(V(800, { bottom: 900 }), { top: 950, h: 100 }, mkS("IDLE"), { ...cfg, enterFrac: 0.2 });   // floor uh 400: usable centre y+200 = box centre
+  is(r, "PLAYING", "play");
+});
+check("one-target-fn: at y = target the box enters, is the seed's current and nextStop from 10px above", () => {
+  const b = bx(800);
+  is(stU("IDLE", b, 800), "PLAYING", "play"); is(seedTriggers([bx(-200), b], VU(800), U)[1], "PLAYING", "play"); ok(nextStop([b], VU(790), U) === 0, "next");
+});
+check("armed-edge-release: Release once on crossing; unarmed PLAYING far = no re-fire", () => {
+  const r = step("PLAYING", UP, { p: 0.4 }); is(r, "REVERSING", "play"); ok(r.state.armed === false, "cleared");
+  is(stepTrigger(V(DOWN, { p: 0.4 }), box, mkS("PLAYING", UP, false), cfg), "PLAYING", "none");
+});
+check("armed-flip-while-far: REVERSING flip down far from Stop -> PLAYING once, no Release re-fire (no ping-pong)", () => {
+  let r = stepTrigger(V(UP + 9, { p: 0.3 }), box, mkS("REVERSING", UP, false), cfg); is(r, "PLAYING", "play");
+  for (const y of [UP + 9, UP + 20, UP + 40]) { r = stepTrigger(V(y, { p: 0.5 }), box, r.state, cfg); is(r, "PLAYING", "none"); }
+});
+check("armed-rearm: re-arms within breakAway in any mode, then Release fires again", () => {
+  let r = stepTrigger(V(IN + 50, { rest: false }), box, mkS("PLAYING", UP, false), cfg); ok(r.state.armed, "PLAYING rearm");
+  is(stepTrigger(V(UP, { p: 0.4 }), box, r.state, cfg), "REVERSING", "play");
+  ok(stepTrigger(V(IN + 50, { rest: false }), box, mkS("REVERSING", UP, false), cfg).state.armed, "REVERSING rearm");
+});
+check("seed-armed: far current unarmed, near armed; enter row from IDLE sets armed", () => {
+  ok(seedTriggers(boxes, VW(1300), cfg)[0].state.armed === false, "far"); ok(seedTriggers(boxes, VW(1850), cfg)[1].state.armed === true, "near");
+  ok(stepTrigger(V(IN), box, mkS("IDLE", IN, false), cfg).state.armed === true, "enter arms");
+});
+check("reversing-passed-seek1: REVERSING + passed -> DONE seek 1; playing-passed-muted-stays", () => {
+  is(step("REVERSING", PAST, { rest: false }, UP), "DONE", "seek", { p: 1 });
+  is(step("PLAYING", PAST, { p: 0.3, muted: true }), "PLAYING", "none");
+});
+check("release-cfg-default: cfg.release undefined or NaN -> speed 5", () => {
+  for (const release of [undefined, NaN]) is(stepTrigger(V(DOWN, { p: 0.4 }), box, mkS("PLAYING"), { ...cfg, release }), "FINISHING", "play", { speed: 5 });
+});
+check("seed-empty-boxes: no boxes -> no throw, nothing", () => ok(seedTriggers([], VW(0), cfg).length === 0, "empty"));
+check("breakaway-ge-band: band edge enters and is never Released at once, over device heights (portrait 390x844 required; 390 landscape informational)", () => {
+  for (const h of [844, 800, 390, 2000]) {
+    const e = { ...cfg, enterFrac: 0.2 }, y = 1000, bandPx = Math.floor(0.2 * (h - B) / 2);
+    const view = { ...V(y), vh: h, bottom: B, maxY: 1e6 }, b = { top: y + (h - B) / 2 + bandPx - 50, h: 100 }, r = stepTrigger(view, b, mkS("IDLE", y), e);
+    is(r, "PLAYING", "play"); is(stepTrigger({ ...view, p: 0.1, rest: true }, b, r.state, e), "PLAYING", "none");
+  }
 });
 
 console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);

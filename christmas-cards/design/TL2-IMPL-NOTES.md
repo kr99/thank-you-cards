@@ -1,4 +1,13 @@
 # TL2 impl notes (telegraphic)
+## TL2 fixes + TL2b (built, awaiting review)
+Built per TIMELINE r13 §4.1a/4.2/8.1a + TL2-REVIEW + R13 [must]. Files: public/trigger-core.js, checks/trigger-core.check.mjs (49 checks). Signatures now: seedTriggers(boxes, view, cfg, still), nextStop(boxes, view, cfg); view = {y,vh,top,bottom,maxY,p,ended,rest,muted,still}; state adds `armed`.
+- armed: edge Release; re-arm each frame all modes; flip rows keep it; to() carries it; enter/seed set via |off|<=breakAway. Ping-pong fixed (checks armed-*).
+- REVERSING+passed seek1, PLAYING+passed+muted stays, release NaN/undefined -> 5 (`Math.max(5,r)||5`), seed [] ok.
+- TL2b: one targetY (centre on usable centre, clamp [0,maxY]); offsetOf/inBand/passed/seed/nextStop use it. uh = max(vh-top-bottom, floorFrac*vh) (floor = uh only, no explicit bottom rewrite). Band = min(enterFrac*uh/2, max(0,(uh-h)/2)+tol); clamped target adds containment unless h>uh. nextStop = first off > tol. cfg defaults tol 2, floorFrac .5 in core.
+- R13 [must]: breakAway = max(cfg, band) per box; design text fixed §4.1a cfg line + §4.5 (one line each). should applied: re-arm every mode, portrait required, `fits` deleted, measure() recomputes armed. NOT applied: R13 should 2,3 (label wording, §0/§9 relabel) = designer pass; nit h>uh evidence.
+- 8.1a gaps: `still-unchanged` nextStop-in-Off has no still input (core nextStop is mode-free) so covered by row11 only; `uh-floor` zero/absent rect inputs = TL4 adapter; `bottom-zero` golden = sweep vs inline r8 rule (h<=.5vh).
+- measure()/bottomSpace/wrapper el = TL4 adapter, not built. Mutation: drop `!armed` -> armed-edge-release + armed-flip-while-far FAIL.
+## Original TL2 notes (pre-fix; view shape / ping-pong questions below now resolved)
 Files: public/trigger-core.js (NEW; timeline.js untouched: TL1 stays clock-only, stepTrigger needs no Director state), checks/trigger-core.check.mjs (one check per §4.2 row + transit, rest, seed incl. Off, nextStop, one Director-driven story). publish.check PENDING_WIRE += trigger-core.js (rot guard unchanged; remove both at TL4).
 Exports (checks + TL4 adapter only, not caller interface): stepTrigger, stepRest, seedTriggers, nextStop. No new glossary terms; no speed keys.
 Ambiguities, choices (DESIGN-level, unconfirmed):
