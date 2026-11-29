@@ -31,3 +31,11 @@ N/A toggle-smoke.mjs (v2-only, needs v2/ dir arg), stage-model.mjs (helper modul
 - FAIL three-card.check.mjs (44 pass, 1 fail): only PR1: "PRIVATE_TERMS is empty: zero cases". S1 crown now PASS (three-gears fixed). Env var unset (checks/three-card.check.mjs:507).
 - PRIVATE_TERMS = comma-separated, case-insensitive substrings: owner's home state + home city (names deliberately not recorded here). Rule: no file under public/ may name them (BRIEF-v4.md:144; WORKING-NOTES 20:45/21:25 M r1/r2: internal docs may name them, public/ may not). Not filled in; owner supplies. Run: PRIVATE_TERMS="a,b" node checks/three-card.check.mjs
 - Real regressions: none seen. Remaining blocker: copy/ (parker-v1.md, v4 copy per labels.check.mjs:337) must be restored, then rerun smoke-v4, labels, continue; supply PRIVATE_TERMS, rerun three-card.
+
+## Rerun 3 (copy/ recreated; JSDOM_DIR=scratchpad/deps; no edits to public/ or checks/)
+- Created copy/parker-v1.md (line `Text: `) and copy/travel-v1.md (lines `P-NL: `, `P-FR: `), text verbatim from public/index.html (lines 68, 72, 73). First line of each is a GENERATED-from-index.html 2026-11-29 marker, a placeholder for the owner's draft (text not final); it matches no parser tag, so it is harmless.
+- PASS smoke-v4.mjs: all modes passed (exit 0).
+- PASS labels.check.mjs: all L checks passed, incl. 11 smoke with labels on (227 steps, exit 0).
+- PASS continue.check.mjs: all K checks passed, incl. D13 smoke (212 steps) and D13 labels (14 steps) (exit 0).
+- Failures: none. The earlier copy/ ENOENT is cleared. Caveat: smoke now checks index.html against copy/ generated from index.html, so check 3 is self-consistent, not a verification of the owner's real copy.
+- Still open (env): three-card.check PR1 needs PRIVATE_TERMS from the owner.
