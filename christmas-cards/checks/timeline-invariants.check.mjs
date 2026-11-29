@@ -54,9 +54,15 @@ check("baseline: fixed script gives the recorded write sequence", () => {
   const td = createTimelineDirector(), m = mk(); let t = 0; td.advance(0, 0, 0);
   td.play({ machine: m, from: 0, to: 0.5, speed: 2 });
   for (let i = 0; i < 6; i++) { t += 100; td.advance(t, 0, 0); }
-  const want = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.5];
-  ok(m.ps.length >= 6, `${m.ps.length} writes`);
-  want.slice(0, 6).forEach((w, i) => near(m.ps[i], w, `write ${i}`));
+  const want = [0, 0.1, 0.2, 0.3, 0.4, 0.5];   // done at the 5th tick; the 6th tick writes nothing
+  ok(m.ps.length === want.length, `${m.ps.length} writes, want ${want.length}`);
+  want.forEach((w, i) => near(m.ps[i], w, `write ${i}`));
+});
+check("dt clamp: a 250 ms stall advances at most 100 ms of segment time", () => {
+  const td = createTimelineDirector(), m = mk(2); td.advance(0, 0, 0);
+  td.play({ machine: m, from: 0, to: 1, speed: 1 });   // 2 s long
+  td.advance(250, 0, 0);
+  near(m.ps.at(-1), 0.05, "progress after a 250 ms gap (0.1 s / 2 s, not 0.125)");
 });
 
 if (!ran) { console.log("FAIL: no checks ran"); process.exit(1); }

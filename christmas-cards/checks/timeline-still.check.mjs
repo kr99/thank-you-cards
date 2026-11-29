@@ -16,7 +16,8 @@ check("both modes end in the same state", () => {
 });
 check("still from the start: every machine at end at once, no motion afterwards, idle frames empty", () => {
   const { td, tick } = rig(), a = mk(), b = mk(); td.still = true;
-  const h = script(td, a, b);
+  let fired = 0; const h = td.play({ all: [{ machine: a }, { machine: b, from: 1, to: 0.25, speed: 2 }], then: () => fired++ });
+  tick(16); ok(fired === 0, "then ran under still");
   ok(h.state === "done" && h.duration === 0 && a.ps.length === 1 && b.ps.length === 1, "not instant");
   tick(16); tick(100); ok(a.ps.length === 1 && b.ps.length === 1, "moved after still"); ok(tick(16).length === 0, "idle frame not empty");
 });

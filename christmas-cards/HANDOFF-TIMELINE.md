@@ -18,7 +18,7 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 - Factcheck time: `git status` clean; those fixes (publish.check.mjs, timeline-director.check.mjs, TIMELINE.md, TL1-IMPL-NOTES.md, timeline.js) are in 573275c. Re-verify cites after any further edit.
 - publish.check: PG1 (checks/publish.check.mjs:61) requires every public/ file reached from index.html. timeline.js is not wired but exempt via `PENDING_WIRE` (:60); publish.check 4/4 pass (factcheck run). **Remove the exemption at TL4** when map.js/card.js import timeline.js; it then fails if the file is still exempt yet reached (design/TL1-IMPL-NOTES.md:4).
 - Harness baseline (HARNESS-RERUN-2026-11-29.md, Rerun 3, :35-41): smoke-v4, labels, continue PASS after copy/ recreated; Rerun 2: three-gears PASS (:26-27; A.check since retired, see §6); first run: 27 of 30 pass (:6). three-card.check PR1 FAILS: PRIVATE_TERMS empty (:31, :32). Count of scripts in checks/: 31 .mjs files (A.check, toggle-smoke deleted; timeline-invariants, timeline-still added; harness doc said 30 at its time).
-- Director checks (pure, no JSDOM_DIR): `node checks/timeline-director.check.mjs` 25/25, `timeline-invariants.check.mjs` 5/5, `timeline-still.check.mjs` 4/4.
+- Director checks (pure, no JSDOM_DIR): `node checks/timeline-director.check.mjs` 25/25, `timeline-invariants.check.mjs` 6/6 (incl. DT_MAX clamp, full baseline), `timeline-still.check.mjs` 4/4 (then-not-run under still), plus `checks/gears-svg.check.mjs` (non-Director A.check half: meshing, drive ratio, skeleton, clean output, contrast, CFG shape, finish gradients; v2 parts dropped).
 - B0 table row (design/TIMELINE.md:117) still lists baseline items; Rerun 3 resolved most except PR1 (needs owner PRIVATE_TERMS) and the copy/ caveat (§8).
 
 ## 3. Commands
@@ -71,7 +71,7 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 
 ## 7. Open owner questions
 - Confirm: DONE stays done on re-enter/Release (§9.4). Mid-carry reverse ghosting (§9.6). Enter-at-rest band, re-entry replays (§9.14). Off: Continue scrolls instantly + duration-query-not-needed (§9.13 i, ii; relayed only).
-- Supply PRIVATE_TERMS locally (PR1). Real copy text to replace copy/ placeholders. (A.check / toggle-smoke: resolved, replaced, §6.) A.check's non-v2 parts tested svg.js/cfg.js (gear meshing, skeleton, finish gradients, CFG shape, contrast vs v2); they are NOT Director behaviour and were dropped with the file; other checks import svg.js but none asserts those. Owner call: restore them as their own check or accept loss. v2/ (card.css, mech.js) now has no reader; delete is owner call.
+- Supply PRIVATE_TERMS locally (PR1). Real copy text to replace copy/ placeholders. (A.check / toggle-smoke: resolved, replaced: Director half in timeline-invariants/-still, svg.js/cfg.js half in gears-svg.check.mjs, §6.) v2/ (card.css, mech.js) now has no reader; delete is owner call.
 - Device testing for TL3 (phone, VoiceOver).
 - CONTEXT.md:30 says TimelineDirector does "together, in sequence, overlapping"; design drops `at` so overlap is absent: owner chose A; consider whether CONTEXT.md wording should change (owner call).
 
