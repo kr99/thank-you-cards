@@ -1,7 +1,7 @@
 # Split Systems (integrate input) from Machines (have a Progress); gantry is a System
 Status: proposed-design-choice (TIMELINE.md §9.10; owner confirm of ghost rule §9.6 open). Date: 2026-11-29.
 ## Context
-Gantry `st` is mutated history (gantryStep, backdrop.js:296-330, newest-play-wins by t0), not pure in p; it reads viewport coordinates (card.js:255). Flywheel/governor/trains integrate scroll velocity (backdrop.js:144,540-547). Critic C§4 wanted gantry "pure in p".
+Gantry `st` is mutated history (gantryStep, backdrop.js:296-330, newest-play-wins by t0), not pure in p; it reads viewport coordinates (card.js:255). Flywheel/governor/trains integrate scroll velocity (backdrop.js:540-547). Critic C§4 wanted gantry "pure in p".
 ## Decision
 Anything with a Progress = Machine, set by Director, under the grep gate. Anything integrating input = System: frame-fed by `advance`'s `[machine,p]` writes list plus host geometry, outside Director interface. One Stop = one Machine (page = composite). Gantry moves to its own module. Mid-carry reverse: carried machine ghosts out.
 ## Consequences

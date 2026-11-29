@@ -6,17 +6,17 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 - **Orchestrator reads**: §2 state, §3 commands, §4 order+gates, §5 process rules, §8 pitfalls.
 - **Manager reads**: §5 delegation/review loop, §6 owner decision log, §7 open questions, §9 delegation notes.
 - Manager rule: ask owner only for OWNER-level items (visible behaviour, glossary meaning, the §7 list). Decide DESIGN CHOICEs via designer->critic; record them as unconfirmed. Never relay an owner word you cannot quote.
-- Glossary binding: CONTEXT.md (50 lines, glossary only). ADRs: docs/adr/0001-0006.
+- Glossary binding: CONTEXT.md (50 lines, glossary only). ADRs: docs/adr/0001-0008.
 
 ## 2. Current state
 - Design: design/TIMELINE.md r8 (194 lines), 2026-11-29 (:1). Interface = 18 names (counted :107-111; 6 Director +still, 3 handle, 6 segment keys, 2 bind). History file design/TIMELINE-HISTORY.md is STALE, do not implement from it (:2).
 - Reviews applied: design/TIMELINE-CRITIQUE-R6.md, -R7.md, TIMELINE-GAP-REVIEW.md, TIMELINE-AUDIT.md (facts). Older: TIMELINE-CRITIQUE.md, -R2..R4 (superseded). TIMELINE-BRIEF.md = original brief.
-- **TL1 built, committed** (11cd609 "TL1: pure TimelineDirector core and checks (under review)", 2026-11-29 22:24 UTC): public/timeline.js (126 lines), checks/timeline-director.check.mjs (151 lines). Ran: `node checks/timeline-director.check.mjs` -> 22/22 passed (22 `check(` calls).
-- TL1 file name deviates: design §8 table says public/timeline-director.js (design/TIMELINE.md:118); built as public/timeline.js (design/TL1-IMPL-NOTES.md:2). Decide: rename file or amend table.
+- **TL1 built, committed** (11cd609 "TL1: pure TimelineDirector core and checks (under review)", 2026-11-29 22:24:43 UTC; fixes in 573275c "in-progress TL1 fixes (unverified)"): public/timeline.js (130 lines), checks/timeline-director.check.mjs (162 lines). Factcheck run: `node checks/timeline-director.check.mjs` -> 23/23 passed.
+- TL1 file name: RESOLVED, design §8 table now says public/timeline.js (design/TIMELINE.md:118; design/TL1-IMPL-NOTES.md:2).
 - TL1 impl notes: design/TL1-IMPL-NOTES.md (ambiguities + choices taken).
-- **TL1 review: NOT PRESENT.** design/TL1-REVIEW.md does not exist (checked). A separate reviewer must be spawned (§4 step 1).
-- At write time tracked files were MODIFIED uncommitted by another agent (not me): checks/publish.check.mjs, checks/timeline-director.check.mjs, design/TIMELINE.md, design/TL1-IMPL-NOTES.md, public/timeline.js. My 22/22 run and line cites reflect the working tree then; re-verify (`git diff`) before relying. Possibly a TL1 fix round in progress.
-- publish.check: PG1 (checks/publish.check.mjs:59) requires every public/ file reached from index.html. timeline.js is not wired, so **PG1 fails until TL4 imports it** (design/TL1-IMPL-NOTES.md:4). Not a logic regression. Not re-run now: UNVERIFIED that publish.check currently fails (inferred from notes + grep of index.html for "timeline" = no hit).
+- **TL1 review: round 1 = REVISE (small)**: design/TL1-REVIEW.md line 1-2 (3 fixes, none structural; committed ad546a9). Fixes landed in 573275c, UNVERIFIED that a fresh reviewer re-reviewed them (§4 step 1).
+- Factcheck time: `git status` clean; those fixes (publish.check.mjs, timeline-director.check.mjs, TIMELINE.md, TL1-IMPL-NOTES.md, timeline.js) are in 573275c. Re-verify cites after any further edit.
+- publish.check: PG1 (checks/publish.check.mjs:61) requires every public/ file reached from index.html. timeline.js is not wired but exempt via `PENDING_WIRE` (:60); publish.check 4/4 pass (factcheck run). **Remove the exemption at TL4** when map.js/card.js import timeline.js; it then fails if the file is still exempt yet reached (design/TL1-IMPL-NOTES.md:4).
 - Harness baseline (HARNESS-RERUN-2026-11-29.md, Rerun 3, :35-41): smoke-v4, labels, continue PASS after copy/ recreated; Rerun 2: A.check, three-gears PASS (:26-27); first run: 27 of 30 pass (:6). three-card.check PR1 FAILS: PRIVATE_TERMS empty (:31, :32). Count of scripts now in checks/: 32 .mjs files (ls; harness doc said 30 at its time).
 - B0 table row (design/TIMELINE.md:117) still lists baseline items; Rerun 3 resolved most except PR1 (needs owner PRIVATE_TERMS) and the copy/ caveat (§8).
 
@@ -24,7 +24,7 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 - Need jsdom + three: `JSDOM_DIR=<dir containing node_modules with jsdom 24, three 0.187.0>` (HARNESS:2; checks read `process.env.JSDOM_DIR ?? cwd`, e.g. checks/arm3d.check.mjs:19). Install outside repo. Playwright: `NODE_PATH=/opt/node-tools`; shots: `CHROME=/usr/bin/google-chrome` (HARNESS:2). Which checks need JSDOM_DIR: most 3D/DOM checks (arm3d, three-card, etc.); UNVERIFIED per-script list. TL1 check needs none (pure import).
 - TL1: `node checks/timeline-director.check.mjs`
 - Privacy check: `PRIVATE_TERMS="<comma,separated>" JSDOM_DIR=<dir> node checks/three-card.check.mjs` (checks/three-card.check.mjs:3, :505-506). PRIVATE_TERMS = comma-separated, case-insensitive substrings; owner supplies locally; not in repo. Never write the values in any file.
-- checks/out/ must exist (tune.check writes there; ENOENT otherwise, HARNESS:3). Created untracked at that time; UNVERIFIED if still present.
+- checks/out/ must exist (tune.check writes there; ENOENT otherwise, HARNESS:3). Present at factcheck (ls).
 - Checks are slow (SwiftShader software GL): three-card.shot first run cut at timeout; tune.check 1st run 580s (HARNESS:8,11). Run in background, long timeouts; never two heavy runs at once.
 - smoke-v4 / labels / continue D13 need copy/parker-v1.md, copy/travel-v1.md (HARNESS:28-29, :36).
 
@@ -33,7 +33,7 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 2. **B0 baseline** (design/TIMELINE.md:117, gate G12): green or owner-retired. Remaining: PR1 (owner PRIVATE_TERMS); owner decision on copy/ placeholders; retire v2-era A.check/toggle-smoke if owner agrees. Gate: B0 green -> TL1/TL2 GO (:126).
 3. **TL2**: stepTrigger pure + seed + transit rules, fake view; same file or trigger-core.js; checks one row per §4.2 table row (:119, :136). Needs TL1 passed review.
 4. **TL3**: throwaway prototype, CSS proximity snap + observe-only Release; devices 390x844 portrait+landscape, PageDown, find-in-page, VoiceOver (:120, §4.5 :87). Owner/device input likely. Must finish before TL4. See docs/adr/0006.
-5. **TL4**: pilot map as Machine; bind/measure DOM adapter; files map.js, card.js, motion.js; checks core.check, map.check, pt.check J (:121). Imports timeline.js -> clears PG1.
+5. **TL4**: pilot map as Machine; bind/measure DOM adapter; files map.js, card.js, motion.js; checks core.check, map.check, pt.check J (:121). Imports timeline.js -> remove PENDING_WIRE in publish.check.
 6. **TL5**: page composite Machine, next() + scroll segment replacing K step, knob/tap; card.js, continue.js, cfg.js; checks continue.check, pt.check J1-J7, one p=0 paper frame, three-card.shot 3D (:122).
 7. **TL6**: gantry split to own module as System; backdrop.check unchanged, gantry golden, mid-carry reverse ghost (:123). docs/adr/0004.
 8. **TL7**: tune.js/labels.js read handles; wire grep gate (§6 of design, :103-104); tune.check, labels.check (:124).
@@ -55,9 +55,10 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 - "Continue goes to the next animation and starts it." (design/TIMELINE.md:6, relayed by coordinator, design/TIMELINE-GAP-REVIEW.md:3)
 - "Machines can understand easing, or rather smooth transitions." (design/TIMELINE.md:175)
 - "the orchestrator should not really care or understand about HOW easing works at all" (design/TIMELINE.md:176)
-- Release up reverses; release down plays to end at 5x or more; Off/reduced motion: no motion, end state; hidden tab pauses; tuning edits apply from next segment (CONTEXT.md:46-50). Note: these are glossary wording of owner decisions, not raw quotes.
-- Owner wants a SIMPLE interface (design/TIMELINE.md:6; not a quote, UNVERIFIED wording).
-- CONFIRMED 2026-11-29 (design/TIMELINE.md:145-148, :150): (a) Continue at card's end: stop, do nothing. (b) reload/scroll restore/back-forward: passed machines start END state, current starts normally. Page lift becomes trigger Segment (migrates last). `at` removal: owner "CHOSE A" = keep removal, 18 names, overlap added later only if a caller needs it. Verbatim owner wording of these four is not in the repo: UNVERIFIED.
+- Release up reverses; release down plays to end "like 5x or more speed"; hidden tab pauses; tuning edits apply from next segment (CONTEXT.md:46-49; owner-quotes: reverse rule paraphrase, "Downward: speed up to the end, like 5x or more speed.", r4-round answers). Glossary wording, not raw quotes.
+- Off/reduced motion = no motion, end state (CONTEXT.md:50): NOT in owner quotes; UNVERIFIED as owner-stated. design/TIMELINE.md:177 treats mode handling as design choice.
+- Owner wants a SIMPLE interface: nearest quote "I'm wondering if it would simplify the interface if everybody used speed" (design/TIMELINE.md:6 'SIMPLE' is a paraphrase).
+- CONFIRMED 2026-11-29 (design/TIMELINE.md:145-148, :150): (a) Continue at card's end: stop, do nothing. (b) reload/scroll restore/back-forward: passed machines start END state, current starts normally. Page lift becomes trigger Segment (migrates last). `at` removal: owner "CHOSE A" = keep removal, 18 names, overlap added later only if a caller needs it. Owner answers were multiple-choice labels ("Do nothing (Recommended)", "Passed in end state (Recommended)", "Accept (Recommended)", "A: No overlap key (Recommended)"), recorded in the session owner-quotes file, not in the repo.
 ### DESIGN CHOICE (unconfirmed; designer's, revisable; design/TIMELINE.md §9)
 - dt as optional 2nd arg of setProgress (:139). CSS proximity snap + observe-only Release, prototype-gated (:140; ADR-0006). DONE stays done (:142). Flip speeds: PLAYING 1x, FINISHING RELEASE (:143). Mid-carry reverse: carried machine ghosts out (:144). Systems vs Machines, gantry = System (:148; ADR-0004). Scroll-segment cancel by input/visibility (:149). Enter needs rest + band; re-entry replays; Continue never glides to top (:151). `then` natural-completion only (:27). Duration query not needed and Off-Continue scrolls instantly: relayed, not in CONTEXT.md (:7, :150).
 
@@ -68,15 +69,15 @@ Goal: replace scroll-driven progress with one TimelineDirector (design/TIMELINE.
 - CONTEXT.md:30 says TimelineDirector does "together, in sequence, overlapping"; design drops `at` so overlap is absent: owner chose A; consider whether CONTEXT.md wording should change (owner call).
 
 ## 8. Pitfalls learned
-- Use the owner's exact words; do not embellish. Past designers invented "(owner: only if needed)" (design/TIMELINE.md:171) and r6 added speed keys unasked (:54).
+- Use the owner's exact words; do not embellish. r6 added per-machine speed keys unasked (design/TIMELINE.md:54). "Duration query ... if needed" IS owner wording ("Sure if needed"); r6 had only left it uncited (:171).
 - Designers/agents skipped the honey skill (compress; telegraphic). Tell every agent to load it. (Relayed from coordinator; UNVERIFIED in repo.)
 - Line-number citations drift; r7 had stale cites. Re-verify file:line at write time; prefer section refs.
 - Checks are slow (software GL); budget time; do not duplicate runs.
-- publish.check PG1 fails until timeline.js is wired (TL4).
+- publish.check PG1 passes only via PENDING_WIRE exemption; delete it at TL4.
 - copy/ files are generated placeholders from public/index.html (HARNESS:36, :40): smoke check 3 is self-consistent only, not verification of the owner's real copy.
 - Privacy rule: do not say where people live or work in any file; public places visited are fine. PRIVATE_TERMS holds the private place terms; the owner supplies them locally. NEVER write those terms into any file; do not guess them. Reference by file/command only (BRIEF-v4.md:144; HARNESS:32).
 - stepState (motion.js:43) is replaced by stepTrigger; `speed` keys must never be wired to vmax (design/TIMELINE.md:54).
-- ADRs skipped (fail >=1 of: hard to reverse, surprising, real trade-off): reload END state (easy to reverse, not surprising); Continue = plain next Stop / nothing at end (easy to reverse; recorded §6); `then` natural-completion-only (small reversible semantics, design/TIMELINE.md:27); `at` removed, owner chose A (easy to add back later, :23, :150). Reviewer-only suggestions not adopted by design: none recorded.
+- ADRs written for reload END state (0007) and `at` removed (0008): owner-visible trade-off / contradicts CONTEXT.md:30 wording. Skipped (fail >=1 of: hard to reverse, surprising, real trade-off): Continue = plain next Stop / nothing at card end (trivial, reversible, recorded §6); `then` natural-completion-only (small reversible semantics, design/TIMELINE.md:27). Reviewer-only suggestions not adopted by design: none recorded.
 
 ## 9. Delegation notes (telegraphic)
 - Briefs in files; prompt = path + one-line ask. Replies <=8 lines.

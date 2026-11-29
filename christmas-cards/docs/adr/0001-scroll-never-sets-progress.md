@@ -12,4 +12,4 @@ Scroll never directly changes progress. The TimelineDirector reads scroll, fires
 ## Alternatives rejected
 - Scroll-position-controlled playback (scrub): owner correction (f), TIMELINE.md:180.
 ## Provenance
-OWNER: CONTEXT.md:43 "Scroll never directly changes progress. The TimelineDirector tracks scrolling with triggers; triggers play segments." TIMELINE.md §0 (line 6), correction (f) line 180.
+OWNER (raw): "scroll never DIRECTLY does anything to progress. The director tracks scrolling with triggers, then triggers play etc." Glossary wording, CONTEXT.md:43: "Scroll never directly changes progress. The TimelineDirector tracks scrolling with triggers; triggers play segments." TIMELINE.md §0 (line 6), correction (f) line 180.

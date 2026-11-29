@@ -1,7 +1,7 @@
 # Smoothing is machine-owned; callers pass a speed multiplier and get Duration back
-Status: accepted-by-owner. Date: 2026-11-29.
+Status: accepted-by-owner (smoothing hidden; speed in, duration out: owner "speed multiplier is probably the thing"); no `ease`/`dur`/per-machine speed keys is design choice (G16). Date: 2026-11-29.
 ## Context
-Callers used to pass `dur` and the timeline had an `ease` option. Machines chase p (plant.js:313-315, map drawn m) or shape p (heads.js:28).
+Callers used to pass `dur` and the timeline had an `ease` option. Machines chase p (map drawn `m`, map.js:165-166) or shape p (heads.js:28).
 ## Decision
 Smoothing lives inside the machine, hidden from the Director. The only timing parameter is `speed`; duration is a return value `h.duration = machine.span(from,to)/speed`. No `ease`, no `dur`, no per-machine speed keys. Director writes linear p; a chasing machine snaps exactly to p when p stops changing.
 ## Consequences

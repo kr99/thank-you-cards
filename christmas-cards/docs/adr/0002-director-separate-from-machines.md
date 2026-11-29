@@ -12,4 +12,4 @@ Machines expose only `setProgress(p, dt?)`, `span(from,to)`, optional `repaint()
 - Orchestrator/timeline owning easing, `ease` option (corrections (b), (j), TIMELINE.md:176,184).
 - Two-module timeline/trigger split as an owner rule: design choice only (correction (d)).
 ## Provenance
-OWNER: CONTEXT.md:6 "It does not understand relative timing, scrolling or triggers."; CONTEXT.md:30. TIMELINE.md §0, §2, §6; correction (d) line 178.
+OWNER (raw): "Machine components should not understand scrolling and triggers. Again that's the orchestrator job." Glossary wording, CONTEXT.md:6: "It does not understand relative timing, scrolling or triggers."; CONTEXT.md:30. TIMELINE.md §0, §2, §6; correction (d) line 178.
