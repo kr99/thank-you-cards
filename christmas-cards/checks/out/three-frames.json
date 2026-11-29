@@ -1,0 +1,45 @@
+{
+ "note": "SwiftShader software GL: not phone numbers (D3 §8.2 X6)",
+ "runs": [
+  {
+   "size": "390",
+   "motion": "2d",
+   "frames": 300,
+   "median": 16.7,
+   "p95": 16.8,
+   "long": 0,
+   "longMs": 50,
+   "resizeObserverCalls": 0
+  },
+  {
+   "size": "390",
+   "motion": "3d",
+   "frames": 12,
+   "median": 1833.3,
+   "p95": 2066.5,
+   "long": 12,
+   "longMs": 50,
+   "resizeObserverCalls": 0
+  },
+  {
+   "size": "1280",
+   "motion": "2d",
+   "frames": 270,
+   "median": 16.7,
+   "p95": 33.3,
+   "long": 0,
+   "longMs": 50,
+   "resizeObserverCalls": 0
+  },
+  {
+   "size": "1280",
+   "motion": "3d",
+   "frames": 12,
+   "median": 3783.2,
+   "p95": 4149.8,
+   "long": 12,
+   "longMs": 50,
+   "resizeObserverCalls": 0
+  }
+ ]
+}
