@@ -1,7 +1,7 @@
 // Shared SVG helpers (component A): small maths every component imports, number formatting, skeleton gears and wheels,
 // Victorian ornament. Pure: markup strings in local coordinates, angles in radians unless named "deg". No DOM, no state.
 // Imports only A's `gear` block of cfg.js. Involute maths ported unchanged from v2 mech.js.
-// checks/A.check.mjs tests this file.
+// Other checks import this file (map, heads, origami, ornament, 3D checks).
 import { gear } from "./cfg.js";
 // Corrections (2026-11-26, S): instead of flat silhouette gears -> extruded rim walls + engraved face (no patina), and
 //   fixed sunlight on at most one gear per screen width (finishGear); instead of patina -> none (owner 17:37);

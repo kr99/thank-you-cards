@@ -98,6 +98,8 @@ export function createTimelineDirector() {
     } else write(m, seg.from + (seg.to - seg.from) * (seg.el / seg.nat), dt);
   }
 
+  // A `then` that throws escapes advance() (no catch): that call returns no writes (they stay buffered and come out of the
+  // next advance), carry for that then is lost, thens still queued run at the next advance. The host decides whether to wrap.
   const td = {
     advance(nowMs /*, y, vh: unused in TL1 */) {
       const dt = last === null ? 0 : Math.min(Math.max(nowMs - last, 0), DT_MAX) / 1000;

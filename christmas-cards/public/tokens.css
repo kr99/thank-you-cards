@@ -1,7 +1,7 @@
 /* Shared design tokens (component A): colour, type and size, plus the classes for svg.js markup.
    Victorian steampunk: cast iron and brass, copper and steel parts, cream paper, engraving ink.
    Dark scheme as in v2. Components keep their own prefixed tokens (--hd-*, --orn-* …) in their own CSS.
-   No layout here. checks/A.check.mjs holds ink/text contrast at or above v2. */
+   No layout here. */
 
 :root {
   color-scheme: dark;

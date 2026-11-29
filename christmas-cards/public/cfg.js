@@ -1,6 +1,6 @@
 // Every number and timing for the card, one block per owning component (DESIGN-v3 §3).
 // One block per owner: edit only your block, re-read first, targeted replace only.
-// A train anywhere in here is {m, N:[…], dirs:[deg…], drive:"<name>"}; checks/A.check.mjs finds and checks every one.
+// A train anywhere in here is {m, N:[…], dirs:[deg…], drive:"<name>"}.
 
 // --- A (gear) ---
 // tooth: tooth thickness at the pitch line as a share of circular pitch (rest is backlash).

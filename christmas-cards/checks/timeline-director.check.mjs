@@ -122,6 +122,17 @@ check("still-drops-then", () => {
   const g = mk(); let h = 0; // queued seek `then` (not yet run) must also be dropped by still
   td.play({ machine: g, from: 0.5, to: 0.5, then: () => h++ }); td.still = true; tick(100); tick(100); ok(h === 0, "queued seek then dropped");
 });
+check("still-set-inside-then-drops-queued-then", () => {
+  const { td, tick } = rig(), a = mk(), b = mk(), c = mk(); let second = 0;
+  td.play({ machine: a, from: 0.5, to: 0.5, then: () => { td.still = true; } });
+  td.play({ machine: b, from: 0.5, to: 0.5, then: () => { second++; td.play({ machine: c }); } });
+  tick(16); ok(second === 0, "later queued then dropped by still"); ok(c.calls.length === 0, "no chained play");
+});
+check("throwing-then-escapes-advance", () => {
+  const { td, tick } = rig(), m = mk(); td.play({ machine: m, from: 0.5, to: 0.5, then: () => { throw new Error("boom"); } });
+  let msg = ""; try { tick(16); } catch (e) { msg = e.message; } ok(msg === "boom", "advance did not rethrow");
+  tick(16); ok(true, "director usable after");
+});
 check("play-while-still", () => {
   const { td, tick } = rig(), m = mk(); let f = 0; td.still = true;
   const n = m.calls.length, h = td.play({ machine: m, from: 0.2, to: 0.9, then: () => f++ });
