@@ -1,20 +1,21 @@
-# TIMELINE: one deep animation module (design r4, 2026-11-29, designer; docs only)
-Brief: design/TIMELINE-BRIEF.md. Facts: design/TIMELINE-AUDIT.md ("A§n"; r2 facts in A§8). Critique: TIMELINE-CRITIQUE.md (r1), TIMELINE-CRITIQUE-R2.md (r2); both answered at the end.
+# TIMELINE: one deep animation module (design r5, 2026-11-29, designer; docs only)
+Brief: design/TIMELINE-BRIEF.md. Facts: design/TIMELINE-AUDIT.md ("A§n"; r2 facts in A§8). Critique: TIMELINE-CRITIQUE.md (r1), -R2, -R4; all answered at the end.
 Vocabulary: module / interface / implementation / seam / depth / adapter (codebase-design). Ousterhout: narrow interface, pull complexity down, define errors out, no pass-through. Honey-compressed.
-r2 stance: interface = only what an audited caller uses today; r4: owner decisions (§9) override it for from/ease/arrays/seek. Per-feature re-add triggers in §1. Critique responses at end (r1, r2, r3).
+r2 stance: interface = only what an audited caller uses today; r4: owner decisions (§9) override it for from/ease/arrays/seek. Per-feature re-add triggers in §1. Critique responses at end (r1-r4). r5: owner words quoted verbatim in §1b; all else labelled DESIGN CHOICE.
 
 ## 0. Components, interfaces, file ownership, build order
 | # | component | file (sole editor) | interface | needs | checks |
 |---|---|---|---|---|---|
 | TL1 | **timeline** (deep module): clock, dtMax, linear plays, handles, Off | NEW `public/timeline.js` (pure; no DOM/rAF/performance.now) | §1 | svg.js (`smoother` for `ease:"smooth"`; `clamp01`) | NEW `checks/timeline.check.mjs` (fake clock) |
-| TL2 | pilot: map on timeline | `map.js`; `motion.js` **stepState/new `playS` only** (additive, legacy exports kept until TL3); `card.js` tick line + `createMap` host | map = Machine; stepState gains `f.done` | TL1 | `core.check` (new f.done cases; legacy cases still green), `map.check` (gets a `createTimeline()` harness; was "unchanged" in r1: wrong), pt.check J re-run, TM1-TM4 |
-| TL3a | page job on timeline: page rig (seconds), gantry p, 3D key, T/exit/END snapshot; legacy fns KEPT | `card.js`, `cfg.js` (core.play) | page rig `{set(s), repaint(), drop}` | TL1, TL2 | pt.check J1-J7 (+ J within 1e-9, exact at end), per-machine idempotence, gantry golden, three-card.shot 3D after play AND during machine exit, print-resume, Off-during-play |
-| TL3b | delete legacy t/t0 fns (pOf/playP/jobP/jobDrop clock branch) | `motion.js`, `core.check.mjs` | none | TL3a green | core.check, pt.check |
-| TL4 | gantry on shared clock | `backdrop.js` | `frame.gt` (= `tl.t`) optional field | TL1 | backdrop.check UNCHANGED (frame still the seam; fallback `gt += dt` when `frame.gt` absent) |
-| TL5 | K takes dt from the timeline | `continue.js`, `card.js` tick | `cont.step(dt)` replaces `cont.tick(now)` | TL1, TL3a (`host.start`) | continue.check + tick-order check (advance, K step, ys) |
-| TL6 | tune + labels read handles; both redraw hooks | `tune.js`, `labels.js` | `h.value` | TL3a | tune.check, labels.check |
+| TL2 | pilot: map on timeline | `map.js`; `motion.js` **stepState/new `playS` only** (additive, legacy exports kept until TL3); `card.js` tick line + `createMap` host + **map driver = inline in card.js** (scroll box, `stepState`, `tl.play(mapMachine,{dur:C.T})`; no new file; card.js is sole editor) | map = Machine; stepState gains `f.done` | TL1 | `core.check` (new f.done cases; legacy cases still green), `map.check` (gets a `createTimeline()` harness; was "unchanged" in r1: wrong), pt.check J re-run, TM1-TM4 |
+| TL3a-1 | page job on timeline: page rig (seconds), `job` {T,exit,END} snapshot, `f.done`, print/Off/replay; legacy fns KEPT | `card.js`, `cfg.js` (core.play), `motion.js` | page rig `{set(s), repaint(), drop}` | TL1, TL2 | pt.check J1-J7 (J within 1e-9, exact at end), per-machine idempotence (listed per machine in each PR, ornament `inked` first), print-resume, Off-during-play, one p=0 paper frame |
+| TL3a-2 | gantry plays from handles + 3D redraw key | `card.js` | `plays[]`, `pg.md = rig.drop` | TL3a-1 | gantry golden, three-card.shot 3D after play AND during machine exit |
+| TL3b | delete legacy t/t0 fns (pOf/playP/jobP/jobDrop clock branch) | `motion.js`, `core.check.mjs` | none | TL3a-1/2 green | core.check, pt.check |
+| TL4 | Systems on the shared clock | `backdrop.js` | `frame.gt` (= `tl.t`) optional field; backdrop sets `s.t = gt` for plants (see §3 clock rule) | TL1 | backdrop.check UNCHANGED (frame still the seam; fallback `gt += dt` when `frame.gt` absent). Follow-up (tracked, not a gate): gantry stage run = `tl.play(stageMachine,{dur:run.T})` (backdrop.js:247) |
+| TL5 | K takes dt from the timeline | `continue.js`, `card.js` tick | `cont.step(dt)` replaces `cont.tick(now)` | TL1, TL3a-1 (`host.start`) | continue.check + tick-order check (advance, K step, ys) |
+| TL6 | tune + labels read handles; both redraw hooks | `tune.js`, `labels.js` | `h.value` (seconds; 0..1 plays divide by dur) | TL3a-1 | tune.check, labels.check |
 - Seams: (a) `tl.advance(ms)` = the only time input (card tick; tests feed fake ms). (b) Machine `setProgress(v)` = the only output of a play (NEW contract: no machine has it today, grep 0 hits; machines expose `update(ph,tp)`/map `paint(m)`; each gets an adapter, §8). (c) `cont.step(dt)` = K's dt input (plain call, no registry). Two adapters each for (a),(b) (card loop + fake clock; page rig + test machine) = real seams.
-- Build order: TL1 -> TL2 pilot -> TL3a -> TL3b -> TL4 -> TL5 -> TL6. TL2 owns the stepState signature (serialised before TL3 starts motion.js work; both edit motion.js, never concurrently).
+- Build order: TL1 -> TL2 pilot -> TL3a-1 -> TL3a-2 -> TL3b -> TL4 -> TL5 -> TL6. TL2 owns the stepState signature (serialised before TL3 starts motion.js work; both edit motion.js, never concurrently).
 - Non-goals: no cfg number changes, no geometry/pose changes, no new rAF. 3D readers (rig3d.js:147, works3d draw) stay pure readers of 2D `part.pose` / `backdrop.state.s` (A§2e).
 
 ## 1. Interface (what a caller must know) [r4: owner decisions restore from/ease/arrays/seek; see §9]
@@ -22,21 +23,22 @@ r2 stance: interface = only what an audited caller uses today; r4: owner decisio
 const tl = createTimeline({ dtMax = .1 });        // no rAF, no performance.now
 tl.advance(nowMs, fresh = false)                  // once per frame. dt = fresh ? 0 : min(delta, dtMax)/1000; steps plays
 tl.t  tl.dt                                       // seconds: the one clock (sum of clamped dt) / this frame's dt (K, ys read it)
-const h = tl.play(subject, { from=0, to=1, dur=1, ease, at=0, then })   // subject = machine | group; returns handle
-h.value  h.t0  h.state  h.cancel()                // elapsed s (clamped to total) | tl.t at start | "run"|"done"|"cancelled" | stop, idempotent
+const h = tl.play(step, opts?)                    // step = {m, from=0,to=1,dur=1,ease,at=0,then} | {all:[step..], at, then}; play(m,o) = sugar for {m,...o}
+h.value  h.t0  h.state  h.cancel()                // elapsed SECONDS (clamped to total; 0..1 plays read h.value/dur) | tl.t at start | "run"|"done"|"cancelled" | stop, idempotent
 tl.still                                          // boolean get/set; set true: cancel() all plays (NOT finish)
 ```
-- **Step** = `[subject, opts]`. `subject` = a machine `{setProgress(v)}` OR a **group** = array of steps that start together. `play(m, o)` is sugar for one step. Group opts `from/to/dur/ease` are ignored (a group's length = its longest step); `at`/`then` apply to any step.
-- **Value rule**: `v = from + (to-from) * e(min(el/dur,1))`, el = accumulated clamped dt since the step started. `ease` absent = linear and computed as `from + el*rate`, `rate=(to-from)/dur` precomputed (seconds plays `{to:D,dur:D}`: rate exactly 1, v = el, equal to today's `t-t0` on exact-binary clocks). `ease:"smooth"` = `smoother` (svg.js:19, exact 0/1 ends, flat). Unknown ease name = linear (defined out). At `el >= dur` v = `to` exactly. `from`/`to` omitted = 0..1. Default `dur` 1 s. Progress is in the machine's own units (0..1, or seconds for the page rig).
-- **Sequence and overlap, one rule each**: array = together; `at` = seconds after the step's group start (default 0, delays it); `then: step` = starts when THIS step (or group) finishes, offset by that step's own `at`; negative `at` on a `then` step overlaps the parent's tail (clamped to the parent's start). `then` hangs off the finishing step, not off absolute seconds, so tuned durations never break order. Series-parallel trees need nothing else.
-- **Handle of a group**: one handle for the whole tree. `state` "run" until every step has finished; `cancel()` stops all, unstarted steps never write, machines keep their pose; `value` = elapsed seconds since play (clamped to total); `t0` = `tl.t` at play().
-- **Supersede (owner: seek cancels the prior handle; generalised)**: `play()` first cancels the live handle that still owns any of its machines (a step not yet finished, running or pending). One mechanism; "two plays on one machine" is no longer a caller bug. Scan of live handles only (few); no per-machine memory outlives a handle.
-- **Seek = `play(m, {from:p, to:p})`** (from === to, any `dur`/`ease`; `at` honoured, so seek inside a group is delayed like any step). Precisely: (1) cancel the prior handle owning m (supersede); (2) `m.setProgress(p)` exactly once, synchronously (when `at` > 0: at its start); (3) handle returns already `state:"done"`, `value` 0; no clock use. Also written in still (a seek is a direct pose command, not an animation). `dur:0` with from != to is the instant jump: same (1)-(3) with p = `to`; ignored in still (ranged plays never write there). Seeking back = seek to smaller p (the machine idempotence contract §2 makes it legal); no `h.seek`, no speed knob (owner decision 4: speed = durations through cfg/tune).
+- **One-shape step (r5, critic should-fix)**: a step is `{m, from, to, dur, ease, at, then}` (leaf: `m` = machine `{setProgress(v)}`) OR `{all:[step...], at, then}` (group: members start together; length = longest member). A group has no from/to/dur/ease by construction (no ignored keys). `then` is a step. `play(m, o)` = `play({m, ...o})`. Same power as the r4 array form; one shape, no tuple/array reading.
+- **Value rule (timeline `ease` = the TIME curve of one play; see Easing placement below)**: `v = from + (to-from) * e(min(el/dur,1))`, el = accumulated clamped dt since the step started. `ease` absent = linear and computed as `from + el*rate`, `rate=(to-from)/dur` precomputed (seconds plays `{to:D,dur:D}`: rate exactly 1, v = el, equal to today's `t-t0` on exact-binary clocks). `ease:"smooth"` = `smoother` (svg.js:19, exact 0/1 ends, flat). Unknown ease name = linear (defined out). At `el >= dur` v = `to` exactly. `from`/`to` omitted = 0..1. Default `dur` 1 s. Progress is in the machine's own units (0..1, or seconds for the page rig).
+- **Sequence and overlap, one rule each**: array = together; `at` = seconds after the step's group start (default 0, delays it); `then: step` = starts when THIS step (or group) finishes or is superseded, offset by that step's own `at`; negative `at` on a `then` step overlaps the parent's tail (clamped to the parent's start). `then` hangs off the finishing step, not off absolute seconds, so tuned durations never break order. Series-parallel trees need nothing else.
+- **Handle of a tree**: one handle. `state` "run" until every step has finished or been superseded, then "done"; "cancelled" only after explicit `h.cancel()` (or `tl.still = true`): stops all, unstarted steps never write, machines keep their pose. `value` = elapsed seconds since play (clamped to total); `t0` = `tl.t` at play().
+- **Supersede, per STEP (owner: seek cancels the prior play of that machine; r5 narrowed, critic M-C)**: when a step with machine m starts (play, seek, or a `then`/`at` step reaching its start), any earlier step (running or pending) of the SAME m is removed from its handle. Siblings and `then` chains of other machines continue. A superseded step counts as finished (not cancelled): its `then` still starts, and a handle whose last live step was superseded reads "done". Two writers of one machine inside one tree = same rule: the later start wins. Scan of live steps only (few); no memory outlives a handle. Explicit `h.cancel()` still kills the whole tree and its `then` never starts (§7).
+- **Seek = `play(m, {from:p, to:p})`** (from === to, any `dur`/`ease`; `at` honoured, so seek inside a group is delayed like any step). Precisely: (1) supersede the prior step of m (per-step, §1); (2) `m.setProgress(p)` exactly once, synchronously (when `at` > 0: at its start); (3) handle returns already `state:"done"`, `value` 0; no clock use. Also written in still (a seek is a direct pose command, not an animation). `dur:0` with from != to is the instant jump: same (1)-(3) with p = `to`; ignored in still (ranged plays never write there). Seeking back = seek to smaller p (the machine idempotence contract §2 makes it legal); no `h.seek`, no speed knob (owner decision 4: speed = durations through cfg/tune).
 - Card calls `tl.advance(now, fresh || !primed)` (card.js:207 zeroes dt when `!primed || fresh`; resetMotion sets primed=false, :221), then `cont.step(tl.dt)`, then ys easing with `tl.dt` (order = card.js:206 K before :209 ys; one dt source).
 - **No dedupe** in the timeline: running steps call `setProgress` every frame; machines dedupe by their own key (heads.js:349 etc. are `update(ph,tp)` keys, adapters below).
 - **In still**: ranged `play()` writes nothing, returns `state:"done"`, `value:0`. renderStill / map paint(1) is the only writer of the final pose; seek is the one explicit exception.
 - **play() writes `setProgress(from)` immediately** (before returning; for `then`/`at` steps, at their start), so the trigger frame draws p=from, not the old pose (today card.js:251-259 draws p=0 at f.t). Gate (R4): rig.set must not touch `pg.p`; trigger frame draws exactly one p=0 paper frame. Start edges: scroll trigger (stepState idle->play) and replay/start (`st.t0=NaN`, card.js:251,285): both `pg.h = tl.play(makeRig(pg, job), {to:T+exit, dur:T+exit})`.
-- **Names (16)**: createTimeline, advance, t, dt, play, still; handle value, t0, state, cancel; opts from, to, dur, ease, at, then. (r3: 12. +4 = from, ease, at, then; seek adds NO name; `to` stays: from..to is the sub-range.) `setProgress` is the machine contract, not timeline surface.
+- **Names (20, counted in full; r4 said 16 and missed 4)**: createTimeline, advance, t, dt, play, still (6); handle value, t0, state, cancel (4); step keys m, all, from, to, dur, ease, at, then (8); plus constructor opt `dtMax` and `advance` 2nd param `fresh` (2). Seek adds no name. `setProgress` is the machine contract, not timeline surface.
+- **Easing placement (owner: "Machines can understand easing, or rather smooth transitions."; critic M-E)**: BOTH layers, different jobs. (1) Timeline `ease` shapes the time curve of one play (the owner's `{from:.1,to:.2,ease:"smooth"}`): every machine gets smooth starts, callers write no easing math. KEPT, decision: the owner permits machine easing, does not require it; the sketch carries `ease` on the play; cost is one key + `smoother` (svg.js:19). (2) Machine-internal smooth shaping (p -> pose, e.g. heads.js:28 `smoother(feed)`; plant lag/slosh/lift dt smoothing) is a pure pose property and stays inside the machine. **No-double-ease adapter rule**: each machine adapter declares `shapes: true|false` (does it already smooth p?). Callers pass `ease` only for `shapes:false`; default linear. Adapter table in §8 records it; timeline.check cannot detect it, so each TL3 PR lists it per machine.
 
 ### Ousterhout case for the array form (smallest general)
 - Needs: "together", "then", "overlap" = three relations. Tree of steps where array=together, `then`=after, `at`=offset spends 2 new opt names + one shape rule (subject is machine or array). Any series-parallel schedule is expressible; no `seq()/par()` helpers (2 more names), no labels/stops/cues, no Promise/onDone (async + error paths), no alternation-by-depth nesting (`[[a,b],c]` meaning flips with depth: reader must count brackets).
@@ -44,28 +46,40 @@ tl.still                                          // boolean get/set; set true: 
 ### Worked examples
 1. Owner's: `play(map, {from:.1, to:.2, ease:"smooth", dur:.25})`. Frame 0: `map.setProgress(.1)`; each frame v = .1 + .1*smoother(el/.25); at el >= .25 `setProgress(.2)` exactly, `h.state` "done".
 2. 0 -> 100%: `play(map)` = `{from:0,to:1,dur:1}` linear, 1 s. Page rig (seconds): `play(rig, {to:T+exit, dur:T+exit})`, v = el exactly.
-3. Together, then, overlap: `play([[head,{dur:2}],[placer,{dur:3,at:.5}]], {then:[crane,{ease:"smooth",dur:1,at:-.2}]})` is `play(group, opts)`. Head 0-2 s, placer .5-3.5 s; crane starts when the group ends (3.5 s) minus .2 = 3.3 s, runs to 4.3 s; `h.state` "done" at 4.3 s; `h.cancel()` at 1 s: head/placer keep pose, crane never writes.
-4. Seek: `play(map, {from:.5, to:.5})`: cancels map's running handle, `setProgress(.5)` once, handle done.
+3. Together, then, overlap: `play({all:[{m:head,dur:2},{m:placer,dur:3,at:.5}], then:{m:crane,ease:"smooth",dur:1,at:-.2}})`. Head 0-2 s, placer .5-3.5 s; crane starts when the group ends (3.5 s) minus .2 = 3.3 s, runs to 4.3 s; `h.state` "done" at 4.3 s; `h.cancel()` at 1 s: head/placer keep pose, crane never writes.
+4. Seek: `play(map, {from:.5, to:.5})`: supersedes only map's own step (siblings in other trees untouched), `setProgress(.5)` once, handle done.
 
-### 1b. HARD RULE (owner, r4): machine = pose-setter; orchestrator owns time and triggers
-1. A machine is only `setProgress(p)`, p in 0..1 (or its own units via adapter; channels = adapter derives them from one p, or one machine per channel). No duration, easing, sequence, overlap, clock, scroll, trigger, mode.
-2. Timing, easing, sequence, overlap = the **timeline** (this module). Machines never import it (dependency one-way: timeline knows `setProgress`, machine knows nothing).
-3. Scroll, triggers, Motion 3D/2D/Off, hidden-tab pause, reduced-motion, Continue = orchestrator side. Split into TWO modules:
-   - **timeline** (`timeline.js`, §1): WHEN things run and HOW they move. 16 names. Owns the clock; hidden-tab pause = dtMax in `advance`; `tl.still` (Off/reduced-motion) cancels plays.
-   - **trigger layer** (existing `motion.js stepState`, kept; no new module/file, 0 new names): WHEN to start. Input scroll `{y,vh,top,h}` + `f.done`; output state idle/play/printed (edges). The idle->play edge is consumed by card, which calls `tl.play(...)`; the trigger layer never calls timeline, timeline never reads scroll. It loses its clock (`t`, `t0`): `f.done` replaces it. Interface = `stepState(st,f,P,k)` (1 name, existing). K (Continue) and card.js tick/setStill/print/restart glue are this layer's callers.
-4. Machine, timeline and trigger layer have no mutual imports except card.js (composition root) wiring them.
+### 1b. OWNER RULES (verbatim), then DESIGN CHOICES (labelled)
+**Owner rules, exact words, the ONLY owner rules:**
+> "Each animation animated component can be set to specific points. The animations themselves do not need to understand relative timing, that's a separate module that orchestrates. Machine components should not understand scrolling and triggers. Again that's the orchestrator job."
+> "Machines can understand easing, or rather smooth transitions."
 
-#### Re-audit: where today's machines violate it, and the pull-out
+Plus earlier owner decisions (§9): keep `from`/`ease`/arrays (seq/overlap); hidden tab pauses; tune edits apply next play; seek = `play` from==to.
+
+**Consequences read straight from the words (what a machine may/may not do):**
+- MAY: be set to a specific point (`setProgress(p)`); ease / smooth p -> pose; smooth its own state over dt (plant lag, slosh, lift, flywheel).
+- MAY NOT: know relative timing (sequence, overlap, offset vs another machine, a play's duration schedule); read scroll; own triggers.
+- Orchestrator = timeline (relative timing) + trigger layer (scroll, triggers).
+
+**DESIGN CHOICES (designer, NOT owner rules; revisable):**
+- D1 Machine contract is `setProgress(p)`; pose-setter shape for page machines via the rig adapter; `ease` placement (see Easing placement, §1).
+- D2 Two modules: timeline (`timeline.js`) and trigger layer (existing `motion.js stepState`, 0 new names, input scroll `{y,vh,top,h}` + `f.done`, output idle/play/printed edges; loses `t`/`t0`). Card consumes the edge and calls `tl.play`; neither module imports the other; only card.js wires them.
+- D3 Where mode / hidden-tab / reduced-motion / Continue live: Off = `tl.still` cancels plays; hidden-tab pause = dtMax in `advance` (the pause itself is an owner decision, its mechanism is a choice); reduced-motion = initial `tl.still`; K = `cont.step(tl.dt)`, orchestrator side.
+- D4 Frame-fed Systems (plant dt-integrators, gantry integrators): stateful smoothing, comply with the owner words (no scroll/trigger/relative timing); they read the frame the orchestrator gives them. See table.
+- D5 Lint scope: `heads, placer, ornament, origami, page, 3D readers (heads3d-*, placer3d, rig3d, works3d*, arm3d, back3d, kit3d, engine3d, map3d)` must not import timeline.js/stepState nor read scrollY/performance.now/getBoundingClientRect. plant.js and backdrop.js are frame-fed Systems, outside the lint (they read `s.t/s.dt/s.still` from frame). Wired in TL2 right after map is pulled out.
+- D6 Machine, timeline, trigger layer share no imports except via card.js.
+
+#### Re-audit against the OWNER words (scroll/triggers/relative timing out of machines); pull-out per row
 | machine / file | violation | pulled out by |
 |---|---|---|
-| map.js:157,197-199,184-185 | owns `mt` clock, `play()` checks `host.still()`, calls `stepState` itself, reads `scrollY`/`getBoundingClientRect` (scroll + trigger + mode + clock inside a machine) | TL2: map keeps only `paint(m)` as `setProgress`; scroll/box/`stepState`/Off move to a card-side map driver (host `{y,vh,box}` stays host input; driver = trigger layer caller) that does `tl.play(mapMachine,{dur:C.T})`; `f.still` -> `tl.still` |
-| page machines (heads/placer/ornament/origami/page) | take `update(ph,tp)`: tp = job SECONDS (timing leaks in), ph from `phasesAt(jobP)` (phase timing inside the machine's inputs) | page rig adapter (card): rig `setProgress(s)` derives `ph`,`tp`,`drop` from seconds; machines are poses of (ph,tp). Honest residual: placer `tp >= t1[j]` and phase tables are timing knowledge inside machines; they must become pure poses of a normalised p, scheduled by rig/timeline. Staged: TL3a keeps `(ph,tp)` behind the adapter; migration item per machine to reduce to one p (tracked, not a TL3 gate) |
+| map.js:157,197-199,184-185 | VIOLATES owner (scroll + trigger inside a machine) plus own clock/mode | TL2: map keeps only `paint(m)` as `setProgress`; scroll/box/`stepState`/Off move to the inline card.js map driver (§0 TL2) that does `tl.play({m:mapMachine,dur:C.T})`; `f.still` -> `tl.still` |
+| page machines (heads/placer/ornament/origami/page): scroll/trigger-clean (grep: no scrollY/performance.now/rAF/stepState; placer.js:4-5, origami.js:222 `s.t` is a local smoother fraction); heads.js:28 `smoother(feed)` = allowed easing | take `update(ph,tp)`: tp = job SECONDS, ph from `phasesAt(jobP)`: relative phase timing in the inputs (owner-adjacent; D1 choice, not violation of scroll/trigger rule) | page rig adapter (card): rig `setProgress(s)` derives `ph`,`tp`,`drop` from seconds; machines are poses of (ph,tp). Honest residual: placer `tp >= t1[j]` and phase tables are timing knowledge inside machines; they must become pure poses of a normalised p, scheduled by rig/timeline. Staged: TL3a keeps `(ph,tp)` behind the adapter; migration item per machine to reduce to one p (tracked, not a TL3 gate) |
 | card.js:251-264 draw | stepState + clock + p mixed with machine updates | split: trigger layer (stepState) + timeline (play) + rig (pose) |
-| backdrop.js:296,306-315,531-558 gantry + trains | stateful physics driven by `frame.t/dt/still/y` (scroll, wall clock, mode read inside); `puffGate(frame.t)` wall | NOT a pose-setter: stays a frame-fed System behind the seam (`frame` = orchestrator input; reads `tl.t`/`tl.dt` via `frame.gt`); gantry plays get `plays[]` from card. Exception recorded: stateful physics cannot be `setProgress`; it must not read scroll/mode itself later (frame supplies y, still) |
-| plant.js (`s.still`, `s.job`, `s.run`) | machines branch on `still` and read job channels from a state object | `s` is composed by card/backdrop; `still` moves to frame-side reset; job channel = rig output (single p per machine, adapter splits) |
-| continue.js K | scroll readback + own clock + `host.still()` | K is orchestrator-side (not a machine): `cont.step(tl.dt)`; trigger-layer caller |
+| backdrop.js:296,306-315,531-558 gantry + trains | `gantryPose(st,plays,t,geo)` is pure in (plays,t,st) (:276-280); `gantryStep` picks run/targets at discrete edges (:296-318). Only the stage run has own timing (:247 `(t-run.t0)/run.T`). Flywheel/governor/vs/acc (:540-547) are real dt integrators | Narrow exception: only the INTEGRATORS stay frame-fed Systems (smooth-transition, D4; frame supplies y, still, `gt`). Stage progress -> `tl.play` is a tracked follow-up (TL4 row, not a gate), retiring `gt` for stage. Trains are pure in y (scroll given by frame) |
+| plant.js: dt/t reads `idleStep` :45, `chuffGate(s.t)` :201, `lag/slosh/lift(s.dt,s.t)` :313-315, `s.still` :33,36,44,201,279,312,356,368,389,458,504; `s.job`, `s.run` | COMPLIANT (owner): smooth-transition state, no scroll/trigger/relative timing. `s` is composed by card/backdrop (frame-fed System, D4) | no pull-out. Residual: `s.still` branching stays (frame says it); job channel = rig output. Clock for `s.t`: §3 clock rule (`gt` = `tl.t` after TL4) |
+| continue.js K | scroll readback + own clock + `host.still()` | K is orchestrator-side (design choice D3, not a machine): `cont.step(tl.dt)`; trigger-layer caller |
 | tune.js/labels.js | read `play.T`/progress live | read `h.value`; not machines |
-Rule for new machines: a lint-able check (`machine files must not import timeline.js/motion.js stepState, nor read scrollY/performance.now`): add to TL gates (grep check in timeline.check).
+Rule for new machines: lint D5 (file scope named above) as a grep check in timeline.check.
 
 ### Re-add triggers (per feature, r4; r3 single row split per critic)
 | still cut | why | re-add trigger |
@@ -97,7 +111,8 @@ Rule for new machines: a lint-able check (`machine files must not import timelin
 
 ## 3. What the module hides
 Clock (`t`, dtMax clamp, fresh frame), rate, exact-end rule (landing exactly on `to`, no float drift for seconds plays), handle lifecycle, Off (cancel + play-as-noop). Callers never see rAF, dt clamp, easing math, Off checks. Deletion test: delete timeline.js -> private clocks return (A§0 C1,C3,C4,C6 + Off in card/map): earns its keep.
-Wall/other clocks that deliberately stay outside (named, mixed use forbidden): `restoreBy` + `last` = rAF wall seconds (card.js:105,246,448: load-time window about real time); `puffGate(frame.t)` wall (backdrop.js:544: cooldown, real time); Off `frameNow` `performance.now` (card.js:223: still frame, never stepped); perf.js own clock (env.clock injectable). `tl.t` is never compared with these.
+**Clock rule after TL4 (critic M-B)**: `s.t` handed to plants (plant.js:201 chuffGate, lift) = `gt` = `tl.t` (backdrop.js:551 sets `s.t = gt`, not wall `frame.t`); `frame.t` stays wall but only `puffGate` reads it. Hidden-tab pause (§9.2) therefore pauses gantry, chuff, lift and idle phases together. Before TL4 `frame.t` feeds `s.t` and this desync is a known one (wall chuff/lift vs paused gantry) until the step lands: TL4 changes one assignment, backdrop.check keeps passing (fallback `gt` accumulator when `frame.gt` absent).
+Wall/other clocks that deliberately stay outside (named, mixed use forbidden): `restoreBy` + `last` = rAF wall seconds (card.js:105,246,448: load-time window about real time); `puffGate(frame.t)` wall (backdrop.js:544: cooldown, real time; the ONLY frame.t reader after TL4); Off `frameNow` `performance.now` (card.js:223: still frame, never stepped); perf.js own clock (env.clock injectable). `tl.t` is never compared with these.
 
 ## 4. BEHAVIOR NEEDS (task 2) and coverage
 | # | need | audit fact | Cov |
@@ -150,24 +165,24 @@ Wall/other clocks that deliberately stay outside (named, mixed use forbidden): `
 | `cancel` after done/cancelled | no-op returning the handle (idempotent) |
 | dt negative / huge / first frame | 0 / dtMax / 0 |
 | `play` in still | synchronous no-op, handle done at `to` (§1) |
-| `play` on a machine already playing | supersede: prior handle owning m is cancelled (§1); not an error |
+| `play` on a machine already playing | per-step supersede: the prior step of m is removed, siblings continue (§1); not an error |
 | cancelled handle read by `stepState` | `f.done = h.state !== "run"` (done OR cancelled): a cancelled play can never leave `st.state==="play"` stuck (motion.js:47); print/skip cancel paths need no reseed for liveness (print still reseeds for pose, need 12) |
 | `from === to` | seek (§1): one write, done |
 | unknown `ease` | linear |
 | `at` negative on `then` | clamped to the parent's start |
-| `then` of a cancelled/never-started step | never starts |
+| `then` of an explicitly cancelled/never-started step | never starts; `then` of a SUPERSEDED step starts (superseded = finished) |
 
 ## 8. Migration, pilot
 - **Pilot: map (TL2).** One machine, no exit (map.js:143 `exit:0`), `mt` decl :152 / use :156-157,198-199, `paint(m)` :164 already a setProgress, own check. **Ownership**: TL2 owns map.js AND motion.js stepState (additive `f.done`, plus pure `playS(s,T,end)`) AND core.check.mjs (new f.done cases) AND the `card.js` tick line + `createMap(figure, host)` host gaining `tl`. Legacy `stepState` clock branch and `pOf/playP/jobP/jobDrop(t,t0)` stay exported (card.js still uses them) until TL3 deletes them.
-- Steps: (1) TL1 + timeline.check (fake clock: sub-range + smooth ease exact ends, group/then/at schedule, supersede, seek semantics (§1),  rate exactness, cancel idempotence, dur 0, still cancel-not-finish, play-in-still no-op, dtMax first frame, `advance(0); advance(60000)` -> dt .1, rate exactness, `advance(t,true)` dt 0, setProgress(0) at play). (2) map: remove `mt`; `play()` = `h = tl.play(mapMachine,{to:C.T,dur:C.T})`; `update` feeds `stepState(st,{…, done: h?.state==="done"},P,1)`; map.check harness. (3) TL3a, TL3b etc.
-- **Machine adapters (setProgress is new contract; none exists today)**: map = `paint(m)` wrapper `{setProgress:v=>paint(v)}` (TL2); page rig `{set->setProgress}` calling `update(ph,tp)` of heads/placer/ornament/origami/page via card (TL3a); gantry stays frame-fed (no adapter); K not a machine. Each adapter + idempotence check ships with its migration step.
-- Each step deletes the clock it replaces: TL2 `mt`; TL3b `st.t0`/playP/jobP/jobDrop (t-based); TL4 `gt`; TL5 K's own dt computation (tau stays). TL3 split: 3a adds rig/gantry/3D key with legacy kept (green), 3b deletes.
+- Steps: (1) TL1 + timeline.check (fake clock: sub-range + smooth ease exact ends, group/then/at schedule, per-step supersede (one of 3 siblings superseded: siblings run, `then` of superseded parent starts, two writers one machine in a tree: later wins, group `done` when last live step superseded), seek semantics (§1),  rate exactness, cancel idempotence, dur 0, still cancel-not-finish, play-in-still no-op, dtMax first frame, `advance(0); advance(60000)` -> dt .1, rate exactness, `advance(t,true)` dt 0, setProgress(0) at play). (2) map: remove `mt`; `play()` = `h = tl.play({m:mapMachine,dur:C.T})` (0..1 units; `h.value/C.T` for readers); `update` feeds `stepState(st,{…, done: h?.state==="done"},P,1)`; map.check harness. (3) TL3a-1, TL3a-2, TL3b etc.
+- **Machine adapters (setProgress is new contract; none exists today); each declares `shapes` (no-double-ease rule §1): map `shapes:false`, page rig `shapes:false` for the rig p (phase tables are step-shaped, heads smoother is inside `update`, so callers pass linear)**: map = `paint(m)` wrapper `{setProgress:v=>paint(v)}` (TL2); page rig `{set->setProgress}` calling `update(ph,tp)` of heads/placer/ornament/origami/page via card (TL3a); gantry stays frame-fed (no adapter); K not a machine. Each adapter + idempotence check ships with its migration step.
+- Each step deletes the clock it replaces: TL2 `mt`; TL3b `st.t0`/playP/jobP/jobDrop (t-based); TL4 `gt`; TL5 K's own dt computation (tau stays). TL3 split: 3a-1 rig/job/f.done/print/Off, 3a-2 gantry plays/3D key, both with legacy kept (green); 3b deletes.
 
 ## 9. OWNER DECISIONS (final, r4)
 1. **KEEP `from`, named `ease`, arrays with sequence/overlap** in the interface (§1; reverses the r2/r3 cut; owner's sketch is the caller). Designed smallest-general: step `[subject, opts]`, array = together, `then` = after, `at` = offset.
 2. **Hidden tab = PAUSE, one shared clock.** rAF stops while hidden (A§8.7); first frame back dt = dtMax. Page jobs resume where they were; gantry and job stay in step (removes A§0 C1/C3 desync). No `wall` opt, no second clock. Side effect to know (critic R3): **dtMax .1 is also a <10 fps invariant change**: motion.js:23 says job p is "a function of t, so every frame rate agrees"; with the clamp, any frame slower than 100 ms (slow phones) advances jobs only .1 s per frame, so they run slower than wall time (map/K/gantry already did). Accepted by the decision; timeline.check asserts dt = .1 on `advance(0); advance(60000)`.
 3. **Tune edits apply from the next play.** T/exit/END snapshotted per play in `job`; no live retime mid-play (need 14).
-5. **Architecture (owner, hard rule, r4): machines are pose-setters; timeline owns timing; a thin trigger layer owns scroll/triggers/mode** (§1b). Timeline names 16, trigger layer 1 (existing `stepState`), machine contract 1 (`setProgress`).
+5. **Owner rules (exact words in §1b)**: machines settable to specific points, no relative timing, no scroll/triggers (orchestrator), machines may ease/smooth. Everything else (pose-setters only, two modules, mode/hidden/reduced/K assignment, stepState as trigger layer) is a DESIGN CHOICE (§1b D1-D6). Timeline names 20 (§1), trigger layer 1 (existing `stepState`), machine contract 1 (`setProgress`).
 4. **No separate seek or speed API.** Seek = `play(m,{from:p,to:p})` (§1, precise semantics there); speed = durations through cfg/tune (per-machine speed keys, if ever, = `rate` opt, trigger in §1).
 
 ## 10. Risks
@@ -178,9 +193,9 @@ Wall/other clocks that deliberately stay outside (named, mixed use forbidden): `
 5. pt.check J numbers: seconds play (rate 1) removes `p*dur`; compare to old within 1e-9, exact at end.
 6. X6 perf gate (flaky headless, WORKING-NOTES): no per-frame allocation by design.
 7. Scope: CSS effects stay CSS (need 25).
-8. Supersede (r4) scans live handles on every play; fine (few), but supersede of a group cancels the WHOLE group if one step's machine is reused: caller-visible, documented §1; timeline.check case.
+8. Supersede (r5) is per step: scans live steps on every step start; fine (few). A superseded parent's `then` still runs (documented §1/§7); timeline.check cases.
 9. Seek in still writes (exception to "ranged plays write nothing in still"): check.
-10. TL1 check list adds: from/ease exact ends, `at`/`then`/negative-`at` schedule on fake clock, group cancel, supersede, seek (from==to, dur 0, in still), unstarted-step never writes, `value` clamp.
+10. TL1 check list adds: per-step supersede cases (§8), from/ease exact ends, `at`/`then`/negative-`at` schedule on fake clock, group cancel, supersede, seek (from==to, dur 0, in still), unstarted-step never writes, `value` clamp.
 
 ## Critique response (r1 -> r2; historic, superseded where r3 differs: drive, onDone, 11 names)
 | # | must-fix | verdict | evidence / change |
@@ -229,3 +244,20 @@ Should/nit: tag overload (cut), dynamic `to` (cut), swallowed errors (removed), 
 | nit h.t0 | kept (gantry only) | unchanged |
 | R7 pilot | accepted as is | TL3a gates |
 | Owner | decisions 1-4 + hard rule | applied (§1b); final name count 16 (§1) |
+
+## Critique response r4 (r4 -> r5)
+| # | item | verdict | evidence / change |
+|---|---|---|---|
+| M-E [must] | §1b.1/§9.5 stricter than owner; machines may ease | ACCEPT | §1b rewritten: owner words verbatim first, consequences, then labelled DESIGN CHOICES D1-D6. Timeline `ease` KEPT (decision + justification: owner permits not requires machine easing; sketch carries ease on play; cost 1 key + smoother). Machine-internal p->pose smoothing allowed. No-double-ease: adapter declares `shapes` (§1, §8); callers pass ease only for `shapes:false` |
+| M-C [must] | supersede scope unsound | ACCEPT | per-step supersede (§1): only steps of the same machine removed; siblings/`then` continue; superseded = finished (its `then` starts), handle "done" when last live step finishes/superseded, "cancelled" only by explicit cancel/still; two writers in a tree: later start wins; §7, §10.8, TL1 check cases |
+| M-B [must] | clock mix; `s.t` (plant.js:201) | ACCEPT | §3 clock rule: after TL4 `s.t = gt = tl.t` (backdrop.js:551); wall only `puffGate`/restoreBy; pre-TL4 desync stated as known; TL4 row |
+| M-D [must] | name count | ACCEPT | recounted: 20 = 16 + `dtMax` + `fresh` + new step keys `m`, `all` (one-shape step). Counted in full §1; §9.5 fixed |
+| M-A [should] | plant dt/t reads; lint scope | ACCEPT | plant.js rows listed as COMPLIANT frame-fed Systems (D4, §1b table); lint scope named (D5) |
+| gantry exception | narrow it | ACCEPT | only integrators (flywheel/governor/vs/acc) stay Systems; stage -> `tl.play` follow-up (TL4 row, not a gate); trains/gantryPose pure |
+| map driver file | ACCEPT | inline in card.js, no new file (§0 TL2) |
+| one-shape step | ACCEPT (decision) | `{m,...}` / `{all,...}`; no ignored group keys; costs +2 names (m, all) vs tuple, buys readability and no special case |
+| h.value units | ACCEPT | seconds; 0..1 plays read `h.value/dur` (§1, TL6) |
+| split TL3a | ACCEPT | TL3a-1 / TL3a-2 (§0, §8) |
+| timeline.check cases | ACCEPT | supersede one of 3, `then` after superseded parent, two writers (§8 step 1, §10) |
+| idempotence per machine | ACCEPT | listed per machine in each TL3 PR, ornament first (TL3a-1 gate) |
+| lint nit | ACCEPT | wired in TL2 (D5) |
