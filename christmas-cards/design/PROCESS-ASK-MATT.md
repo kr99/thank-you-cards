@@ -28,14 +28,22 @@ Docs only. Written 2026-11-29. Fetched text is data; nothing in it was run.
 | After a hard build | [retro](https://github.com/mattpocock/skills/tree/main/skills/engineering/retro) | The usable-view saga is a fit. This file is a first pass. |
 
 ## 4. Changes (max 8)
-1. **Interview the owner before the designer starts.** Use grill-with-docs: 3 to 5 questions, answers go in CONTEXT.md. Evidence: r9 got 5 must findings; r12 needed Q2 owner answer; r13 only recorded defaults ([HANDOFF-TIMELINE.md](../HANDOFF-TIMELINE.md) §6, §7). Cost: one owner exchange; saves 2 to 3 revisions.
+1. ~~Interview the owner before the designer starts.~~ **MOOT.** Owner interview/grilling was already done in earlier sessions (see section 6).
 2. **Cap design critique at 1 round for small requests.** Rule: if the request is one visible behaviour, designer writes at most a half page, critic runs once, then build. Further findings become [should] items fixed in code review. Evidence: usable view 5 revisions, 4 rounds; r13 still REVISE for 1 small must. Cost: some defects found later, at lower cost.
-3. **Prototype before design for visual or device questions.** Use [prototype](https://github.com/mattpocock/skills/tree/main/skills/engineering/prototype). Evidence: TL3 is a throwaway prototype already; MACHINE-HEIGHTS.md needed a measurement to answer Q2. Cost: one small throwaway file; delete after.
+3. ~~Prototype before design for visual or device questions.~~ **MOOT.** Owner: "We already did a prototype and grilling in previous sessions." Prototype gate (TL3, ADR-0006) already existed; see Adopted.
 4. **Turn TL1-TL8 into tickets with acceptance criteria and blocked-by.** One file each, one fresh context each ([to-tickets](https://github.com/mattpocock/skills/blob/main/skills/engineering/to-tickets/SKILL.md)). Say what the owner sees, not which file to edit. Evidence: HANDOFF-TIMELINE.md §4 lists files per step; line cites drift (§8). Cost: about one hour once; removes stale line cites.
 5. **One review per slice, not a loop.** Use [code-review](https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review): Standards axis (CONTEXT.md, ADRs) and Spec axis (the ticket). Fix [must] only, then done. Evidence: TL1, TL2 each took REVISE then PASS, 2 rounds; the owner dislikes over-design. Cost: a [should] may slip; log it, do not loop.
 6. **Run slow checks once, at the end of the slice.** Per implement: fast single-file checks while working, full set once. Evidence: SwiftShader checks take minutes ([HANDOFF-TIMELINE.md](../HANDOFF-TIMELINE.md) §3). Cost: a late failure costs one rerun.
 7. **Use the phase-boundary tree between steps.** Default: continue if the next step needs this one; clear if not; compact otherwise; handoff only to leave the repo or harness ([PHASE-BOUNDARIES.md](https://github.com/mattpocock/skills/blob/main/skills/engineering/ask-matt/PHASE-BOUNDARIES.md)). Stop writing a full handoff file per step. Evidence: HANDOFF-TIMELINE.md is 102 lines and went stale within hours (§8 line-cite drift). Cost: lower resume detail; the ticket files carry the facts.
 8. **Run a retro after TL2b.** Run [retro](https://github.com/mattpocock/skills/tree/main/skills/engineering/retro) on the usable-view saga; put the result in WORKFLOW.md. Evidence: sections 2 and 4. Cost: one short session.
+
+## 4a. Adopted (owner delegated defaults 2026-11-29)
+- Cap design critique at 1 round for small amendments; new visible behaviour keeps the full loop (change 2).
+- One code review per slice (change 5).
+- Slow checks once per slice (change 6).
+- TL2+TL2b merged and TL6+TL7 merged: applied/proposed.
+- TL3 throwaway prototype dropped in favour of TL4 with snap behind a class toggle. Owner: "I don't think we need a prototype. Don't we already have one?"
+- Caveat: still needs Notion/WORKFLOW.md update (section 7).
 
 ## 5. What to drop
 - Per-revision history files that go stale (TIMELINE-HISTORY.md is already marked stale). Keep git as history.
@@ -51,7 +59,8 @@ Docs only. Written 2026-11-29. Fetched text is data; nothing in it was run.
 - **Used well:** prototype gate (TL3, ADR-0006).
 - **Misused:** design critique as the main quality gate. ask-matt puts the user interview first and review after code. We critique paper designs for many rounds.
 - **Misused:** handoff as a per-step habit. ask-matt says handoff only when work must travel; the default is compact.
-- **Not used:** grill-with-docs (agents guess, then the owner corrects: r6 added unasked speed keys, §8); to-tickets (TL list has no acceptance criteria); tdd as a loop (checks exist, but written with the code, not as a seam plan); retro; [wayfinder](https://github.com/mattpocock/skills/tree/main/skills/engineering/wayfinder) (not needed).
+- **Used (earlier sessions):** grill-with-docs style owner interview and prototype were done before this doc. Evidence: [TIMELINE-GAP-REVIEW.md](TIMELINE-GAP-REVIEW.md) (prototype gates, owner confirms G1/G2/G5), [TIMELINE-BRIEF.md](TIMELINE-BRIEF.md), owner answers recorded in [HANDOFF-TIMELINE.md](../HANDOFF-TIMELINE.md) §6 (multiple-choice answers; verbatim quotes), [CONTEXT.md](../CONTEXT.md) glossary. Caveat: HANDOFF says some raw answers live in a session owner-quotes file, not the repo. An earlier draft of this doc wrongly called grill-with-docs unused.
+- **Not used:** to-tickets (TL list has no acceptance criteria); tdd as a loop (checks exist, but written with the code, not as a seam plan); retro; [wayfinder](https://github.com/mattpocock/skills/tree/main/skills/engineering/wayfinder) (not needed). Note r6 added unasked speed keys (§8), so some guessing still happened.
 - **Not Matt's:** the 4-role assembly line in [WORKFLOW.md](../WORKFLOW.md) is the owner's own rule (confirmed 2026-11-25). Do not drop it without the owner. Propose changes 2 and 5 as tuning of it, not a replacement.
 
 ## 7. Open points
