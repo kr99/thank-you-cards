@@ -374,6 +374,15 @@ if (mode === "on" || mode === "seams") {
     tap(knobs()[8], 1); frames(2); // page 9 is still idle; the knob's own click is check 8
     ok(state(8) === "idle", "a pointer tap on a knob started page 9 through the tap path");
   });
+  check("T4 map on the Director: blank at the hero; at its Stop at rest it plays to the base fit; Off shows the end state at once; back On un-prints it below the reader", () => {
+    const fig = d.querySelector("#message > figure.map"), a = () => (fig.getBoundingClientRect().width / 1000).toFixed(4);
+    const atEnd = () => [...fig.querySelectorAll(".mp-pl")].every(e => e.getAttribute("transform") === `matrix(${a()} 0 0 ${a()} 0.00 0.00)`);
+    Y = 0; seconds(1); ok(!atEnd() && fig.querySelector("button.rp").getAttribute("aria-label") === "Play the map", "printed or not idle at the hero");
+    const top = fig.getBoundingClientRect().top + Y; Y = Math.round(top + (FIG - VH) / 2); seconds(.5);
+    ok(!atEnd() && fig.querySelector("button.rp").getAttribute("aria-label") === "Replay the map", "did not start at its Stop at rest");
+    seconds(13); ok(atEnd(), "not at the base fit after T");
+    toOff(); ok(atEnd(), "Off: not the end state"); toOn(); Y = 0; seconds(1); ok(!atEnd(), "On at the hero: still printed");
+  });
 
 }
 
@@ -460,8 +469,9 @@ check("14 folds: every data-fold has 2–3 names, one O slot per name (seams, ju
 
 if (mode === "seams") {
   const s = S();
-  check("S1 stops: 10 entries {y, i} in order, each the page's centred y (map stub: none); scrolling to each leaves that page REST", () => {
-    const stops = s.host.stops();
+  check("S1 stops: one {y, i} per page in order, each the page's centred y, plus the map's (card.js reads the figure's box, whatever createMap is); scrolling to each leaves that page REST", () => {
+    const all = s.host.stops(), stops = all.filter(x => x.i !== "map");
+    ok(all.filter(x => x.i === "map").length === 1 && all.length === N + 1 && Number.isFinite(all.find(x => x.i === "map").y), `map stop ${JSON.stringify(all.filter(x => x.i === "map"))}`);
     ok(stops.length === N && stops.every((x, i) => x.i === i && Math.abs(x.y - stopOf(i)) < 1e-6), `stops ${JSON.stringify(stops)}`);
     for (const { y, i } of stops) { Y = y; seconds(.5); if (state(i) === "idle") s.host.start(i); seconds(PT + TAU5); ok(isRest(i), `page ${i + 1} not REST at its stop`); }
   });
@@ -523,11 +533,11 @@ if (mode === "seams") {
     ok(s.parts === p1 + N, `part() calls on: ${s.parts - p1}`);
     frames(2);
   });
-  check("S5 map seam (M): createMap(figure, host) with host.play(); the Director binds the figure (class stop), reads its width per measure and writes its pose (p 0 at the seed, then none at rest)", () => {
+  check("S5 map seam (M): createMap(figure, host) with host.play(); the Director binds the figure (class stop), reads its width per measure and writes its pose (p 0 at the seed, p 1 in still, none at rest)", () => {
     const L = s.mapLog;
     ok(s.figure?.matches("figure.map") && typeof s.mapHost?.play === "function", "host");
     ok(s.figure.classList.contains("stop"), "figure not bound as a Stop");
-    ok(L.includes("read") && L.filter(x => x[0] === "p").every(x => x === "p0"), `log ${L.slice(0, 6)}`);
+    ok(L.includes("read") && L.filter(x => x[0] === "p").every(x => x === "p0" || x === "p1"), `log ${L.slice(0, 6)}`); // p1: still (Off, print)
     const n0 = L.length; frames(3); ok(L.length === n0, `an idle map was written: ${L.slice(n0)}`);
   });
 }
