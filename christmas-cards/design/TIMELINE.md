@@ -1,8 +1,120 @@
-# TIMELINE: one deep animation module (design r5, 2026-11-29, designer; docs only)
-Brief: design/TIMELINE-BRIEF.md. Facts: design/TIMELINE-AUDIT.md ("A§n"; r2 facts in A§8). Critique: TIMELINE-CRITIQUE.md (r1), -R2, -R4; all answered at the end.
-Vocabulary: module / interface / implementation / seam / depth / adapter (codebase-design). Ousterhout: narrow interface, pull complexity down, define errors out, no pass-through. Honey-compressed.
-r2 stance: interface = only what an audited caller uses today; r4: owner decisions (§9) override it for from/arrays/seek (r5: owner drops timeline `ease`). Per-feature re-add triggers in §1. Critique responses at end (r1-r4). r5: owner words quoted verbatim in §1b; all else labelled DESIGN CHOICE.
+# TimelineDirector: one deep orchestration module (design r6, 2026-11-29, designer; docs only)
+Binding vocabulary: CONTEXT.md (Machine, Progress, Keyframe/Offset (machine-internal), Segment, Speed multiplier, Duration (return value), Smoothing (machine-owned), TimelineDirector, Trigger, Stop, Release). Facts: TIMELINE-AUDIT.md ("A§n"). Lenses: codebase-design (module/interface/seam/depth), Ousterhout, honey. r6 = rewrite of the interface and trigger model on the owner's glossary; r5 body kept below as Appendix (r6 wins on conflict; conflict list in §10).
+Owner words are quoted from CONTEXT.md; everything else is DESIGN CHOICE and listed in §9 (Open design choices).
 
+## 1. Interface (what a caller must know)
+```js
+const td = createTimelineDirector({ dtMax = .1 });   // no rAF, no performance.now
+td.advance(nowMs, fresh = false)                      // once per frame; dt = fresh ? 0 : min(delta,dtMax)/1000
+td.t  td.dt                                           // the one clock (seconds) / this frame's dt
+const h = td.play(machine, { from = 0, to = 1, speed = 1, at = 0, then })   // ONE play function
+const h = td.play({ all: [segment...], at = 0, then })                      // together
+h.duration  h.elapsed  h.state  h.cancel()            // seconds at this speed / seconds so far / "run"|"done"|"cancelled" / stop, idempotent
+td.still                                              // boolean get/set (Off, reduced motion)
+const un = td.bind({ machine, el, stop: { y, breakAway }, click })          // Trigger (§4)
+```
+- **Segment** = `{machine, from, to, speed, at, then}` or group `{all, at, then}`. Progress is 0..1 (= 0..100%). `play(machine, o)` = `play({machine, ...o})`.
+- **Reverse = from > to. Instant seek = from === to** (one `setProgress(p)`, handle `done`, `duration` 0; also in still: a seek is a pose command). No `dur`, no `ease`, no `seek`/`reverse`/`pause` names.
+- **Speed multiplier is the only timing parameter a caller gives a Segment** (1 normal). **Duration is a return value**: `h.duration = machine.span(from,to) / speed` (seconds, fixed at play start; for a group = longest member end; for a `then` chain = estimate, see §3).
+- **Together / sequence / overlap unchanged from r5**: `all` = together; `then` starts when the parent finishes or is superseded; `at` = seconds after its group start (negative on `then` = overlap, clamped to the parent start). `at` is a RELATION between segments (TimelineDirector territory per CONTEXT: "relative timing"), not a segment duration; flagged §9.7.
+- **Value rule (linear; the Director has no easing knowledge)**: each frame `p = from + (to-from) * clamp01(el / duration)`; `machine.setProgress(p, td.dt)`; at `el >= duration` p = `to` exactly. `play` writes `setProgress(from)` synchronously (trigger frame draws `from`).
+- **Supersede, still, cancel, group handle, dedupe**: as r5 (per-segment supersede of the same machine; superseded = finished so `then` runs; cancel kills the tree; still: ranged plays write nothing, seek writes; no dedupe in the Director).
+- **Sequencing is by FINISH, never by computed time.** `then` hangs off the finishing segment, so a target that moves (gantry carry toward a page that scrolls, scroll segment to a moving stop) never breaks order. `h.duration` after play is informational (progress bars, tune readout, tests); nothing in the Director schedules from it except `at` offsets inside a group, which are caller-given.
+- **No separate duration query** (owner: only if needed). `h.duration` after `play` suffices for every audited caller (§3). Re-add trigger: a caller that must know a duration BEFORE deciding to play (none found; a "dry-run" `span` already exists on the machine, §2, if ever wanted).
+
+## 2. Machine contract (CONTEXT: Machine, Progress, Keyframe, Smoothing)
+```js
+machine.setProgress(p, dt?)   // required. Idempotent in p; exactly the pose of p when p stops changing
+machine.span(from, to)        // required. natural seconds at speed 1 (machine knows how long it should take)
+machine.repaint?()            // rebuild hook, as r5
+```
+- Keyframes and Offsets live inside the machine; the Director never names them. Phase tables inside page machines (A§7.2; r5 residual) stay machine-internal; migration to one normalised p per machine is tracked, not a gate.
+- **Smoothing is machine-owned and hidden.** Two mechanisms, invisible to the Director: (A) shape p through a curve (heads.js:28 `smoother`); (B) chase p over time (plant lag/slosh/lift, plant.js:313-315; map's drawn m). A machine that chases must land exactly on p when p stops changing (snap within eps) and treat `setProgress(p)` without dt (seek, tests, still) as "set directly".
+- **How a machine gets dt (DESIGN CHOICE, §9.1)**: candidates (1) optional 2nd arg `setProgress(p, dt)` handed through (current); (2) a read-only `ctx.dt` injected at construction; (3) CSS transition (no dt, but Off-killed `html.still *` base.css:111 and not drivable by a fake clock). Least leaky = (1): the Director passes an opaque number it already owns and never interprets it; the machine has no clock, no import of the Director, nothing to mock but a number; (2) adds a construction seam per machine and a shared mutable; (3) hides time from tests. Recommend (1). A machine that needs NO smoothing ignores dt.
+- `span` replaces every `dur` a caller used to pass. It may read geometry/cfg at call time (snapshot at play start; tune edits apply from the next Segment, CONTEXT).
+
+## 3. Duration callers -> machine-owned natural duration + speed multiplier
+Source: audit A§5/A§1-2; lines verified in public/*.js.
+| caller | today (file:line) | derives from | r6 |
+|---|---|---|---|
+| page job (T 6.6, exit 1) | cfg.js:33 `core.play.{T,exit}`; card.js:259; motion.js:24,47,66 | FIXED config | page machine `span(a,b) = |b-a| * (T+exit)`; seconds rig and `job` snapshot become the machine's span snapshot (r5 rig/job collapse into the machine) |
+| map | cfg.js:316 `map.T` 12; map.js:143,157,198 | FIXED config | `span = |b-a| * map.T` |
+| gantry stage | cfg.js:178 `stage.T` 4; backdrop.js:325 (floor) | FIXED floor | see next row |
+| gantry carry | backdrop.js:325 `T = max(stage.T, 1.875*L/(vmax*(PH.carry-PH.lift)))`, :260 cap `vmax*dur/1.875` | DISTANCE (L between pick and drop) | `span` = that expression evaluated at play start; moving target (the next page scrolls): estimate only, finish drives `then` |
+| K glide | continue.js:33 `D = min(|y1-y0|/fast, maxS)`, :37 `dur = D + (ei+eo)/2` | DISTANCE | scroll segment (Director-internal scroll machine, §4): `span = |dy|/fast` clamped to maxS plus ramp time; ramps (smootherstep :34-37) = its own shaping |
+| placer arm vmax | placer.js:86 `dTravel = vmax*travel*(1-ramp)` | DISTANCE CAP inside the fixed page T (audit A§5 calls vmax a speed; code reads as a reach cap: VERIFY, §9.8) | stays a machine config key (not a speed multiplier) |
+| velTau | backdrop.js:540,547; cfg.js:161 | not a duration: smoothing time constant | machine-owned Smoothing, no mapping |
+- **Count**: derive duration from distance = 2 (gantry carry backdrop.js:325/:260, K glide continue.js:33). Fixed config = 3 (page job, map, stage floor) + 1 fixed-with-distance-cap (placer). Non-duration smoothing taus = 1+ (velTau; lift.tau cfg.js:33, valve.tau cfg.js:240).
+- **tune.js 0.5-2x -> speed multiplier**: tune.js:60 builds each range as `def * TU.range` (0.5..2) over cfg durations/speeds (A§5: no speed multiplier exists, tuning edits T/vmax). Now each machine gets one tune key `speed.<machine>` (range 0.5..2, default 1) passed as `speed` to its next `play`; T/vmax stay natural-duration config. Edit applies from the next Segment (CONTEXT). Cfg keys `core.play.T`, `map.T`, `works.gantry.vmax` keep their meaning (natural duration) and stay tunable as authoring values.
+
+## 4. Triggers (CONTEXT: Trigger, Stop, Release); scroll never sets progress
+The TimelineDirector watches scroll and click; `td.bind` registers a machine's zone. Scroll position is only classified into events; it is never mapped to p. Every effect is a `play`.
+State machine per bound machine (p = current Progress, kept by the machine; the Director reads it through `h`'s last value it sent):
+| state | event | next | action (owner rule) |
+|---|---|---|---|
+| IDLE (p=0, not in view) | enters view / reaches its Stop | PLAYING | `play(m,{from:p,to:1,speed})` ("plays when it scrolls into view") |
+| IDLE | click (Continue/knob) | SCROLLING | scroll segment to the Stop (Director animates scroll position like any other segment, §4.2); on finish -> PLAYING |
+| PLAYING | scroll within stop (jitter, snaps back) | PLAYING | ignored ("does not change playback") |
+| PLAYING / HELD | Release up (machine moves down and out) | REVERSING | `play(m,{from:p,to:0,speed})` ("reverses from its current progress, at speed") |
+| PLAYING / HELD | Release down (machine moves up and out) | FINISHING | `play(m,{from:p,to:1,speed:max(speed,releaseSpeed)})`, releaseSpeed = 5 tuning value ("5x or more") |
+| REVERSING | reader reverses direction | PLAYING | `play(m,{from:p,to:1,speed})` instantly, from current p (supersede) |
+| FINISHING | reader reverses direction | REVERSING | `play(m,{from:p,to:0,speed})` instantly from current p |
+| PLAYING | segment `done` | DONE | none (page lift, next-machine staging read `done`, r5 need 20) |
+| REVERSING | `done` (p=0) | IDLE | re-entry replays |
+| DONE | Release up | REVERSING | per CONTEXT applied to the machine as it stands; OWNER SILENT on a finished machine (§9.4) |
+| any | `td.still` | still | cancel; machines go straight to end state (CONTEXT: Off/reduced motion) |
+| any | hidden tab | frozen | clock pause = dtMax (CONTEXT: hidden tab pauses) |
+- Events classified by the Director from scroll: "enters view" = machine box vs viewport at threshold `at` (cfg `core.play.at` .95; `lead` .6 chaining TBD, §9.5); "within stop" = |scrollY - stop.y| <= `breakAway`; Release = |scrollY - stop.y| > breakAway with sign giving up/down; direction flip = sign of scroll delta changes while in REVERSING/FINISHING.
+- **4.2 Click -> scroll**: the Director holds an internal scroll machine `{setProgress(p) = scrollTo(0, lerp(y0,y1,shaped p)), span(0,1) = |y1-y0|/fast clamp maxS + ramps}` and plays it like any segment; `then` = the bound play. User wheel/touch/key/scrollbar input cancels the handle (trigger, owner-side). It reads no machine file; it is Director code, not a Machine, so the grep gate (§6) has no exemption. Replaces K's own tau, readback and `cont.step(dt)` (continue.js:138-146; r5 TL5 deleted).
+- **4.3 Hold the viewport on a Stop during playback (snap/resistance)**. Minimal interface: `bind({stop:{y, breakAway}})`: while the machine is PLAYING the Director keeps scroll at `y` unless input exceeds `breakAway`; outside playback no hold. Implementation RISK (§9.2): (a) CSS `scroll-snap-type: y mandatory` toggled by a class while playing: cheap and native momentum, but `breakAway` cannot be set, snap fights the Director's own scrollTo (turn it off during scroll segments), iOS rubber-band, per-browser difference; (b) JS resistance (non-passive wheel/touch handlers accumulate virtual delta, `preventDefault`, release when > breakAway): exact rule, but breaks native momentum, a11y (keyboard, scrollbar drag, find-in-page), passive-listener warnings. Recommend (b) behind `stop` so the rule is testable with fake events; prototype before commit. The Release event is the same either way.
+
+## 5. Audit scroll-driven findings under "triggers only": what changes
+1. **Page lift** (motion.js:54 `pOf` end+(1-end)*shown; liftAt :26; lift.from/to/tau cfg.js:33; A§2a paper, A§7.3 two p per page): today scroll position drives the paper's p continuously (eased). That is scroll controlling progress. Change: the paper becomes a machine; its end->1 lift is a Segment started by a trigger (`done` of the page job, or Release), played at `speed`; `lift.tau/snap` become that machine's Smoothing; `lift.from/to` become trigger thresholds only. VISUAL CHANGE: no scroll-proportional lift. Owner to confirm (§9.3).
+2. **Map scroll read** (map.js:183-186 box/stopY, :198-199 `stepState(... y, vh, top, h)`): map keeps only `setProgress`/`span`; box, y, vh, stop move to its `bind`; same state machine as pages (kills the duplicated trigger logic, A§2b quirk).
+3. **Continue glide** (continue.js:138-146 `scrollTo(prof.at(tau))`, `last=scrollY` readback, drift cancel :139): becomes the Director scroll segment (§4.2); drift/user-input cancel = Director trigger; K no longer owns tau, profile clock, readback; `profileOf` survives only as the scroll machine's shaping and `span`.
+4. **stepState** (motion.js:43; idle/play/printed): replaced by the trigger state machine (§4); loses `t`/`t0`/clock branch (r5 TL3b); `done` = segment state; `printed` = DONE; `lead` (prev page centre, motion.js:32) and `at` need an owner call (§9.5).
+5. **Not in the audit's list but scroll-as-progress**: trains/flywheel/governor/gauge/puff/plant shafts read eased scroll `y` or scroll velocity (backdrop.js:144,540-547; A§2c, A§3). They are scroll responses, not Progress. §8 and §9.6.
+6. ys easing (card.js:209, motion.js:10) is scroll smoothing for those readers, not progress; stays outside machines.
+
+## 6. Machine-rule grep gate (restated; wired in TL2 as before)
+Scope (r5 D5): heads, placer, ornament, origami, page, feed, paper, map machine, heads3d-*, placer3d, rig3d, works3d*, arm3d, back3d, kit3d, engine3d, map3d. Fail on any match:
+- `scrollY|scrollTo|innerHeight|getBoundingClientRect|IntersectionObserver|addEventListener\(["'](scroll|wheel|touch|pointer|click|key)`: machines do not read scroll or watch events (Triggers are the Director's).
+- `performance\.now|requestAnimationFrame|setTimeout|setInterval`: machines own no clock; time arrives only as the optional `dt` argument.
+- `stepState|bind\(|TimelineDirector|timeline-director` and any `import` path resolving to `timeline-director.js`/`motion.js` trigger code: machines do not import the Director or read Triggers.
+- Allowed: smoothing math on `dt`, `span`, `setProgress`, keyframe tables.
+Systems outside the lint (frame-fed: plant.js, backdrop.js integrators) are an OPEN choice, not an exemption by default (§8, §9.6).
+
+## 7. Interface names, recounted (r5 said 19; r6)
+- Director top level (7): createTimelineDirector, advance, t, dt, play, still, bind.
+- Handle (4): duration, elapsed, state, cancel (r5 `value`->`elapsed`, `t0` dropped: gantry run identity = `td.t` captured by card at play).
+- Segment keys (7): machine, all, from, to, speed, at, then (r5 `dur` -> `speed`; `m` -> `machine`).
+- Options (2): `dtMax` (constructor), `fresh` (advance).
+- `bind` spec keys (6): machine, el, stop (nested y, breakAway), click.
+- Total 26 (7+4+7+2+6; r5 19: +7 = `bind` and its 6 keys; net 0 on play; `cont.step` and stepState scroll inputs retire). Machine contract (3): setProgress, span, repaint (+ optional dt arg, not a name).
+- Removed vs r5: `ease`, `dur`, `value`, `t0`, `cont.step`, stepState scroll inputs.
+
+## 8. Stateful machines (gantry, flywheel, governor, puff): UNCONFIRMED design choice (owner has not answered)
+Recommendation: NO exemption. The gantry follows the same rule: set to Progress; internal state (carry/ghost/return history, integrators) is the machine's private Smoothing. Evidence (backdrop.js): `gantryPose(st,plays,t,geo)` is pure in (plays,t,st) (:276-280); `gantryStep` mutates only at discrete edges (:296-318: run/targets, ghost, lastI); stage progress is already `(t-run.t0)/run.T` (:247) = a segment in disguise; carry duration is distance-derived (:325), i.e. `span`. Therefore gantry = machine with `span` (§3) and `setProgress(p, dt)`; `gt` accumulator retires (r5 TL4 follow-up becomes the rule, not a follow-up).
+Does NOT fit: flywheel `run += k*vs*dt` (:543) with `vs = smoothVel(vs, frame.vel, frame.dt, velTau)` (:540), governor `hold` (:547), puff gate on `frame.vel` (:544-547), trains `s.y` (:144). These integrate SCROLL VELOCITY: they are not a function of progress and cannot be set to a progress; under "machines do not read scroll" they cannot be machines at all. Options in §9.6.
+
+## 9. Open design choices (all UNCONFIRMED unless noted)
+1. dt to machines: (1) optional `setProgress` arg (recommended) / (2) injected `ctx.dt` / (3) CSS. §2.
+2. Stop hold mechanism: CSS scroll-snap vs JS resistance; `breakAway` threshold; risk list §4.3. Needs a prototype.
+3. Page lift: scroll-proportional today; trigger-started segment in r6 (visible change). Owner confirm.
+4. DONE machine + Release up: reverse a finished page (re-un-print) or stay done? CONTEXT silent. Also re-entry of a DONE machine from above.
+5. `at` (.95) and `lead` (.6, prev-page chaining) as in-view rules; owner said only "scrolls into view". Keep `at`, drop `lead`? Drop = pages start only on view.
+6. Scroll-velocity systems (flywheel/governor/puff/plant shafts/trains): (A) remain frame-fed Systems outside the Machine lint (an exemption, but they set no Progress and are no Segment); (B) become time-driven idle machines (idle phases exist, plant.js:43-49; loses scroll response, visible change); (C) Director feeds them a Trigger-derived `speed` instead of progress. Recommend (A) with the lint scope stated; owner call.
+7. `at` offset as a caller key (relation between segments) vs `then`-only overlap: kept for together-with-delay and overlap (owner keeps arrays/then/at, r4 §9.1).
+8. placer vmax: reach cap in fixed T (code) vs speed (audit): verify before tune mapping; if cap, it is not a speed key.
+9. releaseSpeed: `max(speed, 5)` (floor) vs `5 * speed`; value is a tuning key.
+10. Hidden tab: dtMax .1 invariant and <10 fps caveat carried from r5 §9.2.
+11. CONTEXT.md holds glossary only ("no implementation details"): the §4 state machine is derived from its Playback rules and kept here, not written into CONTEXT.md. If the owner wants the rules table in CONTEXT.md, move §4's first four columns.
+
+## 10. r5 conflicts (r6 wins)
+tl -> td/TimelineDirector; `dur`/`dur:` -> `speed` + `machine.span`; `h.value` -> `h.elapsed`; `h.t0` dropped; `play(...)` seconds rigs (`to:T+exit,dur:T+exit`) -> page machine progress 0..1 with `span`; `cont.step(dt)`/TL5 -> Director scroll segment; stepState/`f.done` trigger layer -> `bind` state machine (§4); r5 §1 Interface and §1b D2/D3 superseded; names count 19 -> 26.
+
+---
+# APPENDIX: r5 body (kept, historic; read with §10)
 ## 0. Components, interfaces, file ownership, build order
 | # | component | file (sole editor) | interface | needs | checks |
 |---|---|---|---|---|---|
@@ -197,6 +309,7 @@ Wall/other clocks that deliberately stay outside (named, mixed use forbidden): `
 9. Seek in still writes (exception to "ranged plays write nothing in still"): check.
 10. TL1 check list adds: per-step supersede cases (§8), from exact ends, `at`/`then`/negative-`at` schedule on fake clock, group cancel, supersede, seek (from==to, dur 0, in still), unstarted-step never writes, `value` clamp.
 
+## Critique responses r1-r4 (historic, pre-r6 names)
 ## Critique response (r1 -> r2; historic, superseded where r3 differs: drive, onDone, 11 names)
 | # | must-fix | verdict | evidence / change |
 |---|---|---|---|
@@ -268,3 +381,8 @@ Should/nit: tag overload (cut), dynamic `to` (cut), swallowed errors (removed), 
 - (c) ~~mode / hidden-tab / reduced-motion / Continue are the orchestrator's by owner rule~~ -> design choices, not owner rules (§1b D3); only the hidden-tab pause itself is an owner decision.
 - (d) ~~stepState is the trigger layer; two-module split (owner hard rule)~~ -> design choice; the owner only says the orchestrator handles scrolling and triggers; the timeline/trigger-layer split is optional (§1b D2).
 - (e) ~~16 names~~ -> 18 including `dtMax` and `fresh` (r4 critique), and 19 after r5 (`ease` dropped, step keys `m` and `all` added; §1).
+- (f) ~~scroll drives progress / scroll-position-controlled playback~~ -> triggers only: the TimelineDirector watches scroll and click; a trigger starts or redirects a segment; scroll never sets progress (CONTEXT; §4-§5).
+- (g) ~~timeline `ease`~~ and ~~duration as a parameter (`dur`)~~ -> speed multiplier in, Duration out (return value `h.duration`; machine knows its natural duration via `span`) (§1, §3).
+- (h) ~~tween~~ -> segment.
+- (i) ~~orchestrator / timeline module~~ -> TimelineDirector (also ~~stepState trigger layer~~ -> `bind` trigger state machine).
+- (j) ~~easing/smoothing as a timeline concern~~ -> Smoothing is machine-owned and hidden (already (b); now a glossary term).
