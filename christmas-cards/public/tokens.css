@@ -1,0 +1,55 @@
+/* Shared design tokens (component A): colour, type and size, plus the classes for svg.js markup.
+   Victorian steampunk: cast iron and brass, copper and steel parts, cream paper, engraving ink.
+   Dark scheme as in v2. Components keep their own prefixed tokens (--hd-*, --orn-* …) in their own CSS.
+   No layout here. checks/A.check.mjs holds ink/text contrast at or above v2. */
+
+:root {
+  color-scheme: dark;
+  /* ground (v2) */
+  --bg: #111c18; --bg-glow: #18271f; --bg-deep: #0a120f;
+  /* metals */
+  --iron-hi: #3a4541; --iron: #1c2622; --iron-lo: #0f1512;
+  --brass-hi: #f1d894; --brass: #c9a24a; --brass-lo: #6e531f;
+  --copper: #b8693e; --copper-lo: #6a361c;
+  --steel: #8a9692; --steel-lo: #3b4643;
+  /* paper and ink (emboss uses --ink too; shadows stay local to their owner) */
+  --paper-hi: #fbf4e2; --paper: #f1e6c9; --paper-lo: #e2d3ad;
+  --ink: #24150a;
+  /* text on the ground (v2) */
+  --text: #efe3c4; --text-soft: #d9c9a0; --text-muted: #b9ab86;
+  /* type */
+  --font-display: Cinzel, Georgia, serif;
+  --font-text: "EB Garamond", Georgia, serif;
+  --type-body: 17px; --type-sub: 19px; --type-cue: 15px; --type-sign: 21px;
+  --text-size: 18.5px;
+  /* size */
+  --col: 620px;            /* page column width (as v2) */
+  --gutter: 16px;
+  --page-pad: 24px 30px;
+}
+
+@media (max-width: 420px) { :root { --page-pad: 20px; --text-size: 17.5px; } }
+
+/* ---- svg.js parts ---- */
+/* --gf/--gs let a <use> clone recolour a gear (S: walls, sun mask); --gd/--hd are a face's own fill (a turned gradient) that
+   a clone's --gf still overrides. Custom properties inherit into <use> shadow trees. */
+.gear { fill: var(--gf, var(--gd, var(--brass))); stroke: var(--gs, var(--brass-lo)); stroke-width: 1; }
+.gear.cu { fill: var(--gf, var(--copper)); stroke: var(--gs, var(--copper-lo)); }
+.gear.st { fill: var(--gf, var(--steel)); stroke: var(--gs, var(--steel-lo)); }
+.gear.fe { fill: var(--gf, var(--iron-hi)); stroke: var(--gs, var(--iron-lo)); }
+.hub { fill: var(--gf, var(--hd, var(--iron))); stroke: var(--gs, var(--brass-lo)); }
+/* S finish (svg.js finishGear): wall offsets are baked into each <use>'s transform attribute (Safari), so .wall only names them */
+.eng { fill: none; stroke: var(--gs, color-mix(in srgb, var(--ink) 55%, transparent)); stroke-width: .9; }
+.eng-hi { fill: none; stroke: var(--gs, var(--brass-hi)); stroke-width: .5; opacity: .7; }
+.ridge { fill: none; stroke: var(--gs, var(--brass-hi)); stroke-width: .8; stroke-linecap: round; opacity: .75; }
+.bolt { fill: var(--gf, url(#wk-bolt)); stroke: var(--gs, var(--brass-lo)); stroke-width: .5; }
+.cap { fill: var(--gf, var(--iron-lo)); stroke: var(--gs, var(--steel-lo)); stroke-width: .8; }
+.rivet { fill: var(--brass-hi); stroke: var(--brass-lo); stroke-width: .8; }
+.plate-fe { fill: var(--iron); stroke: var(--iron-hi); stroke-width: 1.5; }
+.filigree { fill: none; stroke: var(--brass); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dial-bezel { fill: var(--brass-lo); stroke: var(--brass); stroke-width: 2; }
+.dial-face { fill: var(--paper); stroke: var(--brass-lo); }
+.dial-tick { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.dial-tick.minor { stroke-width: .8; }
+/* font-size comes from the dial's group attribute, so no font shorthand here */
+.dial-num { fill: var(--ink); font-family: var(--font-display); font-weight: 600; text-anchor: middle; dominant-baseline: central; }

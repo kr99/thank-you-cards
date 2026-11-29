@@ -1,0 +1,45 @@
+/* Glyph stamps, stamping arm and Christmas lights (component F; design/F.md). Colours here, numbers in cfg.js (orn).
+   Only the lights animate, and only their glow's opacity: the base state is fully lit, so B's motion-off rule
+   (html.still: animation none) leaves steady bulbs, and print hides the strings (base.css). */
+:root {
+  --orn-red: #e0453b; --orn-green: #3fae5f; --orn-gold: #f3c24f; --orn-blue: #4b90e2;
+  --orn-glow: #fff2c2;  /* filament */
+  --orn-ink: #9a1c22;   /* crimson stamp ink (≥ 3:1 on --paper-lo, checked) */
+  --orn-wire: #17110c;
+}
+
+/* the stamped glyph: base.css sizes it and keeps it invisible until .inked */
+.mark { color: var(--orn-ink); }
+
+/* ---- the stamping arm (front rig layer) ---- */
+.orn-arm .orn-link { fill: none; stroke: var(--brass-lo); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.orn-arm .orn-link.hi { stroke: var(--brass); stroke-width: 2.6; }
+.orn-arm .orn-pivot { fill: var(--brass-hi); stroke: var(--brass-lo); stroke-width: 1; }
+.orn-arm .orn-die { fill: var(--brass); stroke: var(--brass-lo); stroke-width: .8; stroke-linejoin: round; }
+.orn-arm .orn-die-side { fill: var(--brass-lo); stroke: var(--brass-lo); stroke-width: .8; stroke-linejoin: round; }
+.orn-arm .orn-lip { fill: none; stroke: var(--orn-ink); stroke-width: 1.2; stroke-linecap: round; }
+.orn-arm .orn-handle { fill: var(--steel); stroke: var(--steel-lo); stroke-width: .8; }
+.orn-arm .orn-knurl { fill: none; stroke: var(--steel-lo); stroke-width: .7; }
+.orn-arm.narrow .orn-link { stroke-width: 4; }
+.orn-arm.narrow .orn-link.hi { stroke-width: 2; }
+
+/* ---- light strings (div.lights between pages) ---- */
+.orn-red { color: var(--orn-red); } .orn-green { color: var(--orn-green); }
+.orn-gold { color: var(--orn-gold); } .orn-blue { color: var(--orn-blue); }
+.lights .orn-wire { fill: none; stroke: var(--orn-wire); stroke-width: 2.4; }
+.lights .orn-twist { fill: none; stroke: var(--brass-lo); stroke-width: .9; stroke-dasharray: 2.2 2.8; }
+.lights .orn-hook { fill: none; stroke: var(--brass); stroke-width: 1.6; stroke-linecap: round; }
+.lights .orn-glass { fill: currentColor; fill-opacity: .9; stroke: rgba(0, 0, 0, .35); stroke-width: .6; }
+.lights .orn-fil { fill: none; stroke: var(--orn-glow); stroke-width: .8; stroke-linecap: round; }
+.lights .orn-cap { fill: var(--brass); stroke: var(--brass-lo); stroke-width: .7; }
+.lights .orn-rib { fill: none; stroke: var(--brass-lo); stroke-width: .7; }
+
+/* twinkle: one of four rhythms per bulb; lightsSVG sets each glow's period and delay and the string's --orn-dim */
+.lights .orn-glow { animation: orn-tw0 4s ease-in-out infinite; }
+.lights .orn-glow.tw1 { animation-name: orn-tw1; }
+.lights .orn-glow.tw2 { animation-name: orn-tw2; }
+.lights .orn-glow.tw3 { animation-name: orn-tw3; }
+@keyframes orn-tw0 { 50% { opacity: var(--orn-dim); } }
+@keyframes orn-tw1 { 70% { opacity: 1; } 82% { opacity: var(--orn-dim); } 94% { opacity: 1; } }
+@keyframes orn-tw2 { 20%, 60% { opacity: var(--orn-dim); } 40%, 80% { opacity: 1; } }
+@keyframes orn-tw3 { 35%, 55% { opacity: var(--orn-dim); } }

@@ -1,0 +1,51 @@
+<!-- D3 C3 brightness parity X1 (data, not a suite): one stage each for the 2D flat gear with the fixed sun (the owner's
+     picked look, gears-picks flatGear), the 2D flat without it, the kit 3D flat at the 2D's scale and place (oblique camera,
+     kit lights/env, pass target + compositor), and the r5 sample 3D flat. Serve a folder holding public/ (-> ../public) and
+     three/ (-> three@cfg build/) over http; screenshot in headless Chrome (SwiftShader) at 1280×880 DPR 2 and 390×1520 DPR 3,
+     ?th=<pose>&theme=dark|light[&env=<json merged into the kit env>][&t3=<json merged into cfg three>], then:
+     python3 kit-parity-metric.py shot.png <stage px: 400 | 358> <dpr> <columns: 3 | 1> -->
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="public/tokens.css"><link rel="stylesheet" href="public/backdrop.css">
+<style>
+:root { color-scheme: light; --pg-bg: #f4eedf; }
+:root[data-theme="dark"] { color-scheme: dark; --pg-bg: #0c1411; }
+html, body { margin: 0; background: var(--pg-bg); }
+#row { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; }
+.st { width: var(--S); height: var(--S); background: radial-gradient(ellipse at 50% 40%, var(--bg-glow), var(--bg) 75%); position: relative; }
+.st > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+svg.works.stage { position: absolute; z-index: auto; }
+</style>
+<div id="row"><div class="st" id="s2d"></div><div class="st" id="s2p"></div><div class="st" id="s3k"><canvas></canvas></div><div class="st" id="s3s"><canvas></canvas></div></div>
+<script type="module">
+import * as THREE from "./three/three.module.js";
+import { mount, buildFlat } from "./public/three-gears.js";
+import * as kit from "./public/kit3d.js";
+import { three as T3, gear } from "./public/cfg.js";
+import { gearGeom, gearSVG, finishGear, finishDefs, deg } from "./public/svg.js";
+const q = new URLSearchParams(location.search), th = +(q.get("th") ?? .7), S = Math.min(400, innerWidth - 32);
+document.documentElement.dataset.theme = q.get("theme") ?? "dark";
+document.documentElement.style.setProperty("--S", `${S}px`);
+const env = q.get("env") ? JSON.parse(q.get("env")) : null; const t3 = q.get("t3") ? JSON.parse(q.get("t3")) : {}; for (const [k, v] of Object.entries(t3)) T3[k] = typeof v === "object" && !Array.isArray(v) ? { ...T3[k], ...v } : v; // a sweep's override of the works env (kit), merged deep
+const { N, m } = T3.flat, g = gearGeom(N, m), r = g.ra + 3, w = gear.finish.walls, vb = [-r - 8, -r - 8, 2 * r + 16 + w.n * w.dx, 2 * r + 16 + w.n * w.dy];
+const sc = S / Math.max(vb[2], vb[3]);
+// 2D: the sample's flatGear (finishGear on a plain gear), sun on (the owner's picked look) and off (most card gears)
+for (const [id, sun] of [["s2d", true], ["s2p", false]]) {
+  const f = finishGear(`pk-${id}`, g, "", { sun });
+  document.getElementById(id).innerHTML = `<svg class="works stage" viewBox="${vb.join(" ")}" preserveAspectRatio="xMidYMid meet">${finishDefs()}<defs>${f.defs.join("")}</defs>${f.back}` +
+    `<g class="spin" id="pk-${id}" transform="rotate(${deg(th)})">${gearSVG(N, m)}${f.face}</g>${f.over}</svg>`;
+}
+// 3D sample (r5 mount), and the kit at the 2D's scale and place
+const a = mount(THREE, document.getElementById("s3s"), "flat"); a.pose(th); a.render();
+const host = document.getElementById("s3k"), canvas = host.querySelector("canvas"), css = k => getComputedStyle(host).getPropertyValue(k).trim();
+const dpr = devicePixelRatio, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(dpr); renderer.setSize(S, S, false); renderer.autoClear = false; renderer.setClearColor(0, 0);
+const cam = kit.frame(THREE, kit.camera(THREE), S, S), scene = new THREE.Scene();
+const E = env ? { ...T3.wenv ?? T3.env, ...env, key: { ...(T3.wenv ?? T3.env).key, ...env.key }, fill: { ...(T3.wenv ?? T3.env).fill, ...env.fill } } : undefined;
+kit.relight(THREE, scene, css); scene.environment = kit.environment(THREE, renderer, css, E); scene.environmentIntensity = (E ?? T3.wenv ?? T3.env).k;
+const v = buildFlat(THREE, css), holder = new THREE.Group();
+const cx = S / 2 + (-vb[0] - vb[2] / 2) * sc, cy = S / 2 + (-vb[1] - vb[3] / 2) * sc; // the 2D gear's centre in the stage
+holder.position.set(cx, -cy, 0); holder.scale.setScalar(sc); v.spin.position.z = -T3.flat.depth; holder.add(v.spin); scene.add(holder); v.pose(th);
+const t = kit.target(THREE, renderer, S * dpr, S * dpr), comp = kit.compositor(THREE);
+renderer.setRenderTarget(null); renderer.clear(); renderer.setRenderTarget(t); renderer.clear(); renderer.render(scene, cam); comp.blit(renderer, t, 1, true, null);
+document.title = "done";
+</script>

@@ -1,0 +1,30 @@
+/* Origami folder (component E; design/E.md, E4.md). Colours here, numbers in cfg.js (fold). Nothing animates in CSS:
+   the folder is redrawn from ph by origami.js; it is in the rig, which motion off (html.still) and print hide.
+   The paper colours (.of-p, .of-red …) also dress O's items (placer.css). */
+:root {
+  /* paper backs: aliases of F's light colours, with E's own fallbacks so E stays styled if F's CSS changes */
+  --fold-red: var(--orn-red, #d8453b); --fold-blue: var(--orn-blue, #4b8fdc);
+  --fold-green: var(--orn-green, #3fa65c); --fold-gold: var(--orn-gold, #ecbd4c);
+  --fold-front: var(--paper-hi);
+  --fold-edge: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.of-red { --of-c: var(--fold-red); } .of-blue { --of-c: var(--fold-blue); }
+.of-green { --of-c: var(--fold-green); } .of-gold { --of-c: var(--fold-gold); }
+
+/* paper: white front, coloured back, a fine ink edge at any scale */
+.of-p { fill: var(--fold-front); stroke: var(--fold-edge); stroke-width: .7px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.of-p.of-b { fill: var(--of-c); }
+
+/* ---- the folder (back rig layer) ---- */
+.of-post { fill: var(--iron-hi); stroke: var(--iron-lo); stroke-width: 1; }
+.of-table { fill: var(--brass); stroke: var(--brass-lo); stroke-width: 1; }
+.of-hopper { fill: var(--brass-lo); stroke: var(--brass); stroke-width: 1.2; stroke-linejoin: round; }
+.of-slot { fill: none; stroke: var(--iron-lo); stroke-width: 2.4; stroke-linecap: round; }
+.of-blade { fill: none; stroke: var(--brass-hi); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.of-crank { fill: none; stroke: var(--steel); stroke-width: 2.2; stroke-linecap: round; }
+.of-knob { fill: var(--brass-hi); stroke: var(--brass-lo); stroke-width: .8; }
+.of-sleeve { fill: var(--iron-lo); stroke: var(--iron-hi); stroke-width: .8; }
+.of-ram { fill: var(--brass-hi); stroke: var(--brass-lo); stroke-width: .8; }
+.of-lip { fill: var(--brass); stroke: var(--brass-lo); stroke-width: .8; }
+
+/* (O landing) instead of span.fold placed in the page's corner -> O's brackets (placer.css); the .fold rules are gone. */

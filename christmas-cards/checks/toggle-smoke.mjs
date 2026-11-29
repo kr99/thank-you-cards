@@ -1,0 +1,24 @@
+// v2 only: checks the old v2/ toggle (argv[2] = path to v2/, argv[3] = "reduce"). v3 is covered by smoke-v4.mjs.
+import { JSDOM } from "jsdom";
+import fs from "fs";
+const dir = process.argv[2], reduce = process.argv[3] === "reduce";
+const html = fs.readFileSync(dir + "/index.html", "utf8").replace(/<script[^>]*><\/script>/, "");
+const dom = new JSDOM(html, { pretendToBeVisual: true });
+const w = dom.window;
+let mqListeners = [];
+w.matchMedia = q => ({ matches: q.includes("reduced-motion") ? reduce : false, addEventListener: (e, f) => mqListeners.push(f) });
+w.ResizeObserver = class { observe() {} };
+Object.defineProperty(w.HTMLElement.prototype, "offsetWidth", { get() { return 358; } });
+w.HTMLElement.prototype.getBoundingClientRect = function () { const i = [...w.document.querySelectorAll(".plate")].indexOf(this); return { top: 900 + 400 * i }; };
+Object.defineProperty(w, "innerWidth", { value: 390 }); Object.defineProperty(w, "innerHeight", { value: 844 });
+Object.defineProperty(w.document.documentElement, "clientHeight", { value: 844 });
+Object.defineProperty(w.document.documentElement, "scrollHeight", { value: 4000 });
+for (const k of ["window","document","matchMedia","ResizeObserver","requestAnimationFrame","innerWidth","innerHeight","addEventListener","HTMLElement"]) globalThis[k] = w[k];
+Object.defineProperty(globalThis, "scrollY", { get: () => w.scrollY });
+await import(dir + "/card.js");
+const d = w.document, btn = d.querySelector(".motion-toggle");
+const plates = () => [...d.querySelectorAll(".plate")].map(p => p.style.getPropertyValue("--x") + "/" + p.style.getPropertyValue("--ink"));
+console.log("start", reduce ? "reduce" : "normal", btn.getAttribute("aria-checked"), btn.textContent, plates().join(" "));
+console.log("sign:", d.querySelector(".sign").textContent);
+btn.click(); console.log("after click", btn.getAttribute("aria-checked"), btn.textContent, plates().join(" "));
+btn.click(); console.log("after 2nd", btn.getAttribute("aria-checked"), btn.textContent, plates().join(" "));

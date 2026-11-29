@@ -1,0 +1,26 @@
+/* Page cycle (component C): the three layers of a page's stage, in flow in both modes (C5).
+   Layers, back to front, each its own stacking context: svg.rig.back (bed, rollers, folder), .persp (the page,
+   the only 3D context: card.js writes perspective and its origin inline), svg.rig.front (head, arm).
+   No preserve-3d, will-change, backface tricks or transitions on .page. If Safari sorts the layers wrongly
+   (PHONE-CHECKLIST), the fallback is: svg.rig.front { transform: translateZ(1px); }
+   Corrections (2026-11-26, C5): instead of a pinned, vh-tall sticky stage -> the sheet's own flow box, full-bleed. */
+
+svg.rig.back { z-index: 0; }
+svg.rig.front { z-index: 2; }
+/* D3 C10 (design/D3.md §3): the GL rig canvases sit just before their rig SVG at the same z, so each paints under its SVG:
+   back canvas, rig.back (0) < .persp (1) < front canvas, rig.front (2). The Safari fallback above applies to the front
+   canvas too: canvas.rig3d.front { transform: translateZ(1px); } */
+canvas.rig3d.back { z-index: 0; }
+canvas.rig3d.front { z-index: 2; }
+
+/* every stage is full-bleed (R.md §3.3's C4 rule, now for every .stage): x 0 is the viewport's left edge */
+.stage { width: var(--vw, 100vw);
+  margin-inline: calc(50% - var(--vw, 100vw) / 2 - var(--rail-pad, 0px) / 2) calc(50% - var(--vw, 100vw) / 2 + var(--rail-pad, 0px) / 2); }
+.persp { position: relative; z-index: 1; isolation: isolate; display: grid; padding-block: 8px; }
+.page { justify-self: center; margin-left: var(--rail-pad, 0px);
+  width: min(calc(var(--vw, 100vw) - 2 * var(--gutter) - var(--rail-pad, 0px)), var(--col)); }
+/* print: O's strip of items takes --op-print-pad at the page's left while the origami switch is on (placer.css) */
+@media print { .stage { width: auto; margin-inline: 0; } .page { width: auto; margin-left: var(--op-print-pad, 0px); } }
+
+/* the feed bed: cast iron under the flat page */
+.feed-bed { fill: var(--iron-lo); stroke: var(--iron-hi); stroke-width: 1.5; stroke-linejoin: round; }

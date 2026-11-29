@@ -1,0 +1,44 @@
+/* Brass map (M, design/M.md); S's finish. */
+figure.map { position: relative; margin: 0; }
+/* D3 C10 (design/D3.md §3, §6.6): canvas.map3d under the map's SVG (a static SVG would paint under a positioned canvas, so
+   the SVG is positioned too); shown only while 3D shows. Until C17's map builder lands it stays blank and nothing is
+   marked data-gl. Instead of .map-frame { position: relative } alone -> isolation: isolate too, so the canvas's z 0 stays
+   inside the frame. */
+.map-frame { aspect-ratio: 5 / 3; overflow: hidden; position: relative; isolation: isolate; }
+.map-frame svg { display: block; width: 100%; position: relative; z-index: 1; }
+canvas.map3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+html:not([data-motion="3d"]) canvas.map3d, html.still canvas.map3d, html.printing canvas.map3d { display: none; }
+html[data-motion="3d"] .map-frame text.lb-tag { visibility: visible; }
+/* C10 review nit (for C17): print keeps data-motion="3d" while canvas.map3d is hidden, so a GL twin must show in print */
+html.printing .map-frame [data-gl] { visibility: visible; }
+@media print { .map-frame [data-gl] { visibility: visible !important; } }
+.map-frame * { vector-effect: non-scaling-stroke; }
+.map-alt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+figure.map > .rp { top: 0; right: 0; margin: -15px -15px 0 0; }
+.mp-sea { fill: var(--iron-lo); }
+.mp-grat { fill: none; stroke: var(--iron-hi); stroke-width: .6; }
+.mp-sh { fill: var(--bg-deep); opacity: .55; }
+.mp-w1 { fill: color-mix(in srgb, var(--brass) 60%, var(--bg-deep)); }
+.mp-w2 { fill: color-mix(in srgb, var(--brass) 45%, var(--bg-deep)); }
+.mp-w3 { fill: color-mix(in srgb, var(--brass) 30%, var(--bg-deep)); }
+.mp-face { fill: url(#mp-g); stroke: var(--brass-lo); stroke-width: .9; }
+.mp-eng { fill: none; stroke: var(--brass-lo); stroke-width: .6; opacity: .6; }
+.mp-rod { fill: var(--iron); stroke: var(--brass); stroke-width: 2; stroke-linecap: round; }
+.mp-route { fill: none; stroke: var(--brass-hi); stroke-linecap: round; }
+.mk-pl, .mk-tw, .mk-hd, .cmp path { fill: var(--brass); stroke: var(--brass-lo); stroke-width: .7; }
+.mk-ndl, .mk-rl, .mk-sl path { fill: none; stroke: var(--brass-lo); stroke-width: 1.2; }
+.mk-sl .mk-bl { fill: var(--brass-hi); }
+.mp-dot { fill: var(--brass-hi); stroke: var(--brass-lo); }
+.mp-leads { fill: none; stroke: var(--brass); }
+.co-box { fill: var(--iron); stroke: var(--brass); }
+.co-t { font: 11px var(--font-display); fill: var(--brass-hi); }
+.mp-bezel, .mp-rule { fill: none; stroke: var(--iron-hi); stroke-width: 3; }
+.mp-rule { stroke: var(--brass-lo); stroke-width: 1; }
+html.still .map-frame * { transition: none !important; }
+@media print {
+  canvas.map3d { display: none !important; }
+  figure.map { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .mp-sea { fill: none; }
+  .mp-grat, .mp-bezel, .mp-rule { stroke: var(--ink); stroke-width: .5; }
+  .mp-face { stroke: var(--ink); }
+}

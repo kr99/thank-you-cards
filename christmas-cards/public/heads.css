@@ -1,0 +1,34 @@
+/* Print heads (component D): cast iron, brass and steel on the front rig layer; the inked roller; the emboss page's
+   blind-emboss shadow. Static: nothing here animates (heads.js moves the parts from ph). The text colour stays
+   var(--ink) everywhere (A's contrast check); only the emboss shadow tones are local. */
+:root {
+  --hd-iron: #46524d;                      /* frame iron, lifted off the dark ground (A's --iron is ~1.1:1 on --bg) */
+  --hd-iron-edge: var(--brass-lo);         /* brass-lined edges keep frames legible over ground and paper alike */
+  --hd-ink: #1d1712;                       /* roller ink */
+  --hd-ink-hi: #5a4a3a;                    /* roller flutes catching the light */
+  --hd-emboss-hi: rgba(255, 251, 238, .9); /* blind emboss: lit lower edge */
+  --hd-emboss-lo: rgba(36, 21, 10, .22);   /* ... and shaded upper edge */
+}
+
+.head .hd-iron { fill: var(--hd-iron); stroke: var(--hd-iron-edge); stroke-width: 1.4; stroke-linejoin: round; }
+.head .hd-iron.skel { fill-rule: evenodd; }
+.head .hd-edge { fill: var(--brass-lo); stroke: var(--brass); stroke-width: .8; stroke-linejoin: round; }
+.head .hd-brass { fill: var(--brass); stroke: var(--brass-lo); stroke-width: 1; }
+.head .hd-drum { fill: var(--brass-lo); stroke: var(--brass); stroke-width: 1; }
+.head .hd-pin { fill: var(--brass-hi); stroke: var(--brass-lo); stroke-width: .6; }
+.head .hd-type { fill: var(--iron-lo); }
+.head .hd-rod { fill: none; stroke: var(--steel); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.head .hd-rod.thin { stroke-width: 1.6; }
+.head .hd-axle { fill: none; stroke: var(--steel-lo); stroke-width: 4; stroke-linecap: round; }
+.head .hd-roller { fill: var(--hd-ink); stroke: var(--iron-hi); stroke-width: 1; }
+.head .hd-flute { fill: none; stroke: var(--hd-ink-hi); stroke-width: 1; }
+
+/* the embossed page: a pressed-in look on the text, revealed with the ink at contact */
+.page p[data-machine="emboss"] { text-shadow: 0 1px 0 var(--hd-emboss-hi), 0 -.5px 0 var(--hd-emboss-lo); }
+@media print { .page p[data-machine="emboss"] { text-shadow: none; } }
+
+/* D4: rack silhouettes for G4's gantry; one tint so they read as machines in storage, not working heads */
+.hi { --hi-tint: var(--hd-iron); }
+.hi .hi-body { fill: var(--hi-tint); stroke: var(--hd-iron-edge); stroke-width: 1.2; stroke-linejoin: round; }
+.hi .hi-line { fill: none; stroke: var(--hi-tint); stroke-width: 2.4; stroke-linecap: round; }
+.hi .hi-eye  { fill: none; stroke: var(--steel); stroke-width: 1.6; }

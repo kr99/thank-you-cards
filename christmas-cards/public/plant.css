@@ -1,0 +1,81 @@
+/* Plant (component P, design/P.md r1.1): machinery parts G4 places in svg.works. Colours come from tokens.css and
+   backdrop.css (--wk-steam, --wk-red). plant.js writes only transforms and the puff class.
+   Puffs restart by switching between two identical keyframes (puff-a / puff-b), so no layout read is needed.
+   Motion off (html.still): no animation, steam hidden. The device's reduced-motion setting only starts the switch.
+   Correction (2026-11-26): instead of clockwork clocks -> pistons, valves, vessels, pipes and linkages. */
+
+:root {
+  --pl-puff: .9s;       /* = cfg plant.vessel.valve.T (check 16) */
+  --pl-puff-short: .5s; /* = cfg plant.mill.chuff.T (check 16) */
+}
+
+/* iron frames, beds, cylinders */
+.pl-plate, .pl-chest, .pl-cyl, .pl-tank { fill: var(--iron); stroke: var(--iron-hi); stroke-width: 1; }
+.pl-cyl { fill: var(--iron-lo); }
+.pl-cover, .pl-xhead, .pl-spool { fill: var(--brass-lo); stroke: var(--brass); stroke-width: .8; }
+/* S shading (design/S.md §2.5): static gradients from svg.js finishDefs (svg.works only); a mirrored <use> clone sets
+   MIRROR_VARS so asymmetric ones (vertical bore, vessel shell, rivet focus) point at their mirrored copies. The plain fill
+   above each stays as the fallback where a gradient is missing. No objectBoundingBox gradient on a straight stroke. */
+.works .pl-cyl { fill: url(#wk-cylG); stroke: var(--bg-deep); stroke-width: .6; }
+.works .pl-cyl.v { fill: var(--cylV, url(#wk-cylV)); }
+.works .pl-cover, .works .pl-xhead { fill: url(#wk-brassV); stroke: var(--iron-lo); stroke-width: .6; }
+.works .pl-band { fill: url(#wk-brassV); }
+.works .pl-tank { fill: var(--vesG, url(#wk-vesG)); stroke: var(--bg-deep); stroke-width: .6; }
+.works .rivet { fill: var(--rivG, url(#wk-rivG)); }
+.pl-seam { fill: none; stroke: var(--bg-deep); stroke-opacity: .4; stroke-width: .8; }
+.pl-glint { opacity: .45; }
+.works .pl-sheen { fill: url(#wk-glass); }
+.pl-rod-hi { fill: none; stroke: color-mix(in srgb, var(--steel) 55%, var(--paper-hi)); stroke-width: .8; }
+/* S set pieces: crown drive and deck engine */
+.pl-cdisc { fill: var(--gf, var(--brass-lo)); }
+.pl-turned { stroke: var(--brass-lo); stroke-width: 1; }
+.pl-cap { fill: var(--paper-lo); }
+.pl-pshaft { fill: none; stroke: var(--steel); stroke-width: 4; stroke-linecap: round; }
+.pl-bed { fill: var(--iron); stroke: var(--iron-hi); stroke-width: 1; }
+.pl-bedside { fill: var(--iron-lo); }
+.pl-standr { fill: var(--iron-hi); }
+.pl-guide-s { fill: var(--steel); }
+.pl-conrod-s, .pl-rod-s { fill: var(--steel); }
+.works .pl-conrod-s, .works .pl-rod-s { fill: url(#wk-rodG); }
+.pl-stand, .pl-guide { fill: none; stroke: var(--iron-hi); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pl-guide { stroke-width: 2; }
+
+/* moving iron and steel */
+.pl-beam { fill: var(--iron); stroke: var(--iron-hi); stroke-width: 1; }
+.pl-conrod, .pl-rod, .pl-lever { fill: none; stroke: var(--steel); stroke-width: 3; stroke-linecap: round; }
+.pl-rod { stroke-width: 2.2; }
+.pl-rod.thin, .pl-lever { stroke-width: 1.6; }
+.pl-piston, .pl-pin, .pl-weight { fill: var(--steel-lo); stroke: var(--steel); stroke-width: .8; }
+.pl-eye { fill: var(--iron-lo); stroke: var(--steel); stroke-width: 1; }
+.pl-disc, .pl-sheave { fill: var(--iron-lo); stroke: var(--brass-lo); stroke-width: 1; }
+
+/* pipes, glass, water */
+.pl-pipe { fill: none; stroke: var(--copper); stroke-linecap: butt; stroke-linejoin: round; }
+.pl-pipe-hi { fill: none; stroke: color-mix(in srgb, var(--brass-hi) 45%, transparent); stroke-linejoin: round; }
+.pl-pipe-sec { fill: var(--copper-lo); stroke: var(--copper); stroke-width: .8; }
+.pl-flange { fill: var(--copper-lo); stroke: var(--copper); stroke-width: .8; }
+.pl-glassbg { fill: color-mix(in srgb, var(--steel-lo) 60%, transparent); }
+.pl-glass { fill: none; stroke: var(--brass); stroke-width: 1; }
+.pl-water { fill: color-mix(in srgb, var(--steel) 70%, #5f8fa0); }
+.pl-steamline { fill: none; stroke: var(--wk-steam); stroke-width: 3; stroke-linecap: round; opacity: .8; }
+.pl-plate-v { fill: none; stroke: var(--brass); stroke-width: 2; stroke-linecap: round; }
+.pl-needle { fill: none; stroke: var(--copper-lo); stroke-width: 1.2; stroke-linecap: round; }
+
+/* steam puffs: three circles rise and fade; plant.js swaps puff-a / puff-b to restart them */
+.pl-steam circle { opacity: 0; fill: var(--wk-steam); transform-box: fill-box; transform-origin: center; }
+.pl-steam.puff-a circle { animation: pl-puff-a var(--pl-puff) ease-out both; }
+.pl-steam.puff-b circle { animation: pl-puff-b var(--pl-puff) ease-out both; }
+.pl-steam.short circle { animation-duration: var(--pl-puff-short); }
+.pl-steam.puff-a circle:nth-child(2), .pl-steam.puff-b circle:nth-child(2) { animation-delay: .12s; }
+.pl-steam.puff-a circle:nth-child(3), .pl-steam.puff-b circle:nth-child(3) { animation-delay: .24s; }
+@keyframes pl-puff-a {
+  0%   { opacity: .85; transform: translate(0, 0) scale(.6); }
+  100% { opacity: 0;   transform: translate(-6px, -22px) scale(2.2); }
+}
+@keyframes pl-puff-b {
+  0%   { opacity: .85; transform: translate(0, 0) scale(.6); }
+  100% { opacity: 0;   transform: translate(-6px, -22px) scale(2.2); }
+}
+html.still .pl-steam circle { animation: none; opacity: 0; }
+/* Correction (2026-11-26, G4-S r3): instead of a prefers-reduced-motion rule that won after Motion was turned on -> none:
+   the Motion switch alone decides (owner 11-25: the device setting is only its starting state). */

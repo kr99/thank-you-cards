@@ -1,0 +1,25 @@
+/* Replay knob (component B, B4r §5): 30 px brass crank on an iron bracket, centred on the page's rest top-right corner
+   (card.js writes left/top), so half of it sits off the paper. 44 px hit area; hidden while still and in print. */
+.rp {
+  position: absolute; z-index: 3; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0;
+  border: 0; border-radius: 50%; background: none; cursor: pointer; color: inherit;
+}
+.rp::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; } /* 44 px hit area */
+.rp:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+.rp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rp-bracket { fill: var(--iron); stroke: var(--iron-hi); stroke-width: 1.2; stroke-linejoin: round; }
+.rp-knob { transform: rotate(var(--rp, 0turn)); }
+.rp-face { fill: var(--brass); stroke: var(--brass-lo); stroke-width: 1.2; }
+.rp-arrow { fill: none; stroke: var(--brass-lo); stroke-width: 1.3; stroke-linecap: round; }
+.rp-head { fill: var(--brass-lo); }
+.rp-crank { stroke: var(--brass-lo); stroke-width: 2; stroke-linecap: round; }
+.rp-handle { fill: var(--brass-hi); stroke: var(--brass-lo); stroke-width: .8; }
+.rp-hub { fill: var(--iron); stroke: var(--brass-lo); stroke-width: .6; }
+.rp-lamp { fill: var(--steel-lo); }
+.rp-play .rp-lamp { fill: var(--copper); }
+/* PT1 cue: the lamp glows while the page's job runs (print and exit); deferred: tunable (the glow's size) */
+.rp-play .rp-lamp { filter: drop-shadow(0 0 2.5px var(--copper)); }
+.rp-done .rp-lamp { fill: var(--brass-hi); }
+.rp:hover .rp-face { fill: var(--brass-hi); }
+html.still .rp, html.printing .rp { display: none; }
+@media print { .rp { display: none !important; } }

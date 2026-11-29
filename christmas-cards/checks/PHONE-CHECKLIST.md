@@ -1,0 +1,70 @@
+# Phone checklist (manual, real devices)
+
+Run on a newer phone (~390 px wide, Safari and Chrome) and a laptop with a notched scroll wheel. Tick each before publishing.
+
+- [ ] Hero, nameplate and the Motion toggle look as in v2.
+- [ ] Notched wheel and fast flicks: margin gears and every part move smoothly, with no jumps; End/Home and anchors ease too.
+- [ ] Toggle at 390 px: Motion off shows every page finished, flat and readable, nothing moving; Motion on resumes; the page you were reading stays in view both ways.
+- [ ] Device "reduce motion" on: the card opens with Motion off; the toggle still turns motion on.
+- [ ] Narrow screen: margin gears tucked at the edges and dimmed, never over the text.
+- [ ] Print preview: every page finished and unclipped, no machinery, lights, controls or knobs; after closing, the toggle label and scroll are unchanged.
+- [ ] `?debug`: points sit on page corners.
+- [ ] Safari z-order: rigs, page and front parts stack back to front (fallback `translateZ(1px)` on `svg.rig.front`).
+- [ ] Motion off: pages stack without gaps or overlap (C's line).
+- [ ] Phone (390 px): the stamp's moment of contact is in view above the Motion toggle (bed .90).
+- [ ] Landscape (844×390): the toggle still covers part of the stamp, arm and bed; judge whether that's acceptable.
+- [ ] Fast flick: governor spreads, gauge climbs, one puff (G).
+- [ ] (G4) 390 px: scrolling, the machinery shows mainly in the gaps between paragraphs; at least one whole short part (mill engine, gear pair or pipe) shows in a gap now and then; nothing moves in O's lane beside the paragraphs.
+- [ ] (G4) As a page starts printing at the bottom of the screen: the ram slides the rack, the crane picks the right machine, carries it across and lowers it onto the page's top edge, and it fades as the real head appears; the crane then returns. Judge the speed of the carry.
+- [ ] (G4) Hero at load: runway, rack, trolley and engine unit read as a workshop at the top; Motion off shows the same, still. With Motion on, the next machine is already waiting at mid-height before you scroll.
+- [ ] (G4) 844 × 390: the gantry band (about 70 px) doesn't crowd the short screen; the engine unit sits under the runway at the top-right.
+- [ ] (G4) Fast flick: the engines run and coast to a stop; the mill engine chuffs; a long fast scroll lifts the receiver's safety valve with a puff.
+- [ ] (S) Settled, Motion on: the beam, boiler-house mill and pump tick over slowly on their own (row 22); after switching tabs and back, nothing jumps; Motion off: all still.
+- [ ] (S) Hero at 390: the crown drive above page 1 (teeth interleave with the pinion, wall height reads, not under the controls); laptop: beside the column, clear of the boiler.
+- [ ] (S) End of the card: the deck engine (tilted bed, gears, con-rod, piston) above the controls at 390 × 844.
+- [ ] (S) A walled gear and its mirrored copy: both lit from the top left, walls to the lower right; train 4's sunlit wheel in a gap on the phone.
+- [ ] `?perf`: overlay readable, clear of the toggle, dcl and fonts filled; note fps with the backdrop running (H, G).
+- [ ] Origami shapes legible at 16 px on the page corner (the crane is the weakest; E).
+- [ ] At a page's exit, the rising head passes over the tucked folder cleanly (folder already faded; E, D).
+- [ ] Stamped glyph legible at 16 px; lights twinkle smoothly (F).
+- [ ] Safari: `var()` inside `@keyframes` (lights twinkle), gradient `currentColor` (bulbs), `vector-effect` (origami paper), `color-mix()`, `transform-box: fill-box` (steam puff).
+- [ ] Page 2 (cylinder, fed from the bottom), page 4 (music box) and the signature (type wheel): the head lifts clear before the stamping arm comes in, with no visible clash (ornament.check 9 holds it on mocked boxes).
+- [ ] (B4r) A page prints as it scrolls in, waits flat, then lifts upright as you scroll; scrolling back lays it flat again.
+- [ ] (B4r) The replay knob by touch and by keyboard (Print page N while idle, Replay page N after).
+- [ ] (B4r) While printing, the front rig (heads, stamp arm) may paint over the knob; it stays clickable (the rig has pointer-events none). Accepted.
+- [ ] (B4r) 390 px: the knob's hit area clipped at the right edge is still easy to hit.
+- [ ] (B4r) A tap on an idle page starts it; a scroll-drag doesn't.
+- [ ] (B4r) Reload mid-card: the paragraph being read is shown at once, not reprinting.
+- [ ] (B4r) 844×390: pages taller than the viewport start at the threshold and are upright by the time their centre passes .6 of the height.
+- [ ] (B4r) The last page (the signature) can be scrolled up far enough to stand upright (main's bottom padding is at least .4·vh).
+- [ ] (B4r) The controls (bottom-right) over the printing zone: nothing important hides under them on 390 and 844×390.
+- [ ] (C5) Wishes (page 9, top feed): the paper's start reads well. The clamp never bites in the checks, so the feed is not shortened.
+- [ ] (C5) Rig parts over the light string above (the rig overlaps the 56 px slot by design).
+- [ ] (C5/D) Very short strike pages (about 70 px): the leaving head fades out before the rig top rather than covering the page above.
+- [ ] (K) 390 px: a Next page press glides (about 1 s) to the next page, centred; that page is printing or starts printing on arrival, then waits flat until scrolled; the lever throws, the knob glows, the ratchet clicks round.
+- [ ] (K) 360×740, 390×844, 480 and 600 px wide (end state too): L, O's switch, the lever and Motion in one row, nothing overlapping, no text clipped in the plate; a laptop shows "Next page".
+- [ ] (K) Holding Enter on the lever moves one page, not to the end.
+- [ ] (K) A finger flick, wheel or arrow key mid-glide stops it at once, with no tug-of-war.
+- [ ] (K) Last page: "Top" glides to the top in about 3.4 s or less.
+- [ ] (K) VoiceOver and TalkBack: "Next page, button"; arrival reads "Paragraph n of 10" and the first sentence (the map: "Travel map").
+- [ ] (K) Motion off: each press jumps to the next paragraph.
+- [ ] (E4) At 390, three items fold one after another and slide down the lip toward the lane (until O lands: they fade over the chute).
+- [ ] (E4) The windmill and plane read as themselves in the folder and at item size (24 px).
+- [ ] (E4) At 800–979, the folder sits above the page, right of the lane, chute pointing left; at 1280 it stands left of the lane at the bed, chute pointing right (needs O's lane).
+- [ ] (E4) The knob's replay refolds from a blank sheet.
+- [ ] (E4) At 390, every page has a folder (10 of 10); on short pages it sits in the gap above the page and may overlap the paper's top edge. Judge that it reads as behind the page, not on it.
+- [ ] (K) Labels on: the continue tag shows above the lever, not clipped by the plate.
+- [ ] (K) Motion off with short last pages: presses read "Paragraph 9 of 10", then "10 of 10", then "Top of the card".
+- [ ] (O) At 390, each item is picked off the lip, swung into the lane and set on its bracket beside the paragraph. On the travel pages the carriage moves at a steady machine pace, not a blur.
+- [ ] (O) The fill order reads as intended: the item that folds first goes to the spot farthest from the folder.
+- [ ] (O) The origami switch works by touch and by keyboard. Off leaves the paragraphs bare, with no arm and no reflow. On brings the items back. A reload keeps the choice.
+- [ ] (O) With Motion off, the items rest on their brackets and nothing moves.
+- [ ] (O) Printing with the switch on shows each page's strip of items at its left. With the switch off, it shows none.
+- [ ] (O) At 1280, the claw picks from the margin folder's lip without touching its art, and the items sit just right of the chute.
+- [ ] (O r2) At 390, the brass cup waits beside the exit while each item slides out. It then reaches over the item, seats on it and lifts it. Every swing looks level, with no swoop up.
+- [ ] (O r2) At 1280, before the arm travels down after setting an item, the cup steps aside over the screw. The link passes in front of the items, and the cup never drags across one.
+- [ ] (O r2.3) At 1280 or 1024, on a short page (one or two lines), the arm waits beside the screw. The carried fold passes in front of a resting one, which should read as machinery working in front of the shelf. On the 3-fold H108 pages, the cup stack briefly sits in front of the fold above (≤ .27 s). Does it read as acceptable?
+- [ ] (O r2.3) The tight-page reach (.19 s from the side pose) and its tip speed (design: no cap; judge it here).
+- [ ] (M) At 390, after the trees paragraph the map plays as it scrolls in: plates slide in from all sides, the USA lifts bigger against Canada and Mexico as the view pans, a dotted route with a plane runs to the Netherlands, Europe lifts while the Americas sink, the windmill's sails turn, Paris and the Eiffel Tower pop up. It ends flat, with both name plates readable in their corners and clear of each other and of the routes.
+- [ ] (M) A tap on the idle map starts it; the knob ("Play the map", then "Replay the map") replays it by touch and by keyboard. With Motion off, the finished map shows and the knob is hidden. VoiceOver reads the caption.
+- [ ] (M, open) Reading on at a normal pace from the trees paragraph, is the Paris part (8.6–10 s in) still on screen? If not, the owner may ask for a shorter map.T. At 1280, the same, and the map's tags read at L's size with Labels on.

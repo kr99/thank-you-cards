@@ -1,0 +1,122 @@
+/* Core layout (component B): hero, nameplate and toggle (moved from v2 card.css), page sections and their flow
+   stages, light-string slots, the controls row, motion off (html.still) and print.
+   Corrections (2026-11-26, B4r): instead of pinned sticky stages -> flow spacing in both modes, the rig drawn over the
+   flow box; instead of the output tray -> no tray; instead of the Motion toggle alone at bottom-right -> a .controls row. Colours and type come from
+   tokens.css; B's own tokens are --card-*. Each component's own look lives in its own CSS file. */
+
+:root {
+  --card-nameplate-hi: #2a3530; --card-nameplate-lo: #18211d; /* v2 */
+  --card-holly: #b3262c; --card-leaf: #2f6a45;                /* v2 */
+  --card-lights-h: 56px; /* light-string slot between pages */
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, var(--bg-glow), var(--bg) 55%, var(--bg-deep)) fixed;
+  color: var(--text); font: var(--type-body)/1.6 var(--font-text); overflow-x: clip;
+}
+
+/* ---- page column ---- */
+main {
+  position: relative; z-index: 1; max-width: calc(var(--col) + 2 * var(--gutter) + var(--rail-pad, 0px)); margin: 0 auto;
+  padding: 0 var(--gutter) max(calc(var(--clear, 64px) + 32px), var(--tail, 0px)) calc(var(--gutter) + var(--rail-pad, 0px));
+  /* the last page clears the toggle, and its centre can scroll up to lift.to (B writes --tail); O writes --rail-pad */
+}
+
+/* ---- title (v2) ---- */
+.hero { min-height: 92svh; display: grid; place-content: center; text-align: center; padding: 48px 0; }
+.nameplate {
+  padding: 34px clamp(20px, 6vw, 56px) 30px; border-radius: 10px; border: 2px solid var(--brass);
+  background: linear-gradient(160deg, var(--card-nameplate-hi), var(--card-nameplate-lo));
+  box-shadow: inset 0 0 0 6px var(--bg-deep), inset 0 0 0 7px var(--brass-lo);
+}
+.nameplate h1 { margin: 0; font: 700 clamp(38px, 9vw, 64px)/1.05 var(--font-display); letter-spacing: -.01em; color: var(--brass-hi); text-wrap: balance; }
+.nameplate .sub { margin: 14px 0 0; font-style: italic; font-size: var(--type-sub); color: var(--text-soft); }
+.holly { display: block; margin: 0 auto 14px; width: 64px; height: 28px; }
+.holly .leaf { fill: var(--card-leaf); }
+.holly .berry { fill: var(--card-holly); }
+.cue { margin: 34px 0 0; font-size: var(--type-cue); color: var(--text-muted); }
+.cue svg { display: block; margin: 8px auto 0; width: 18px; height: 26px; fill: none; stroke: var(--brass); stroke-width: 2; }
+.cue circle { fill: var(--brass); stroke: none; }
+
+/* ---- page sections: section.sheet > .stage > [svg.rig.back, .persp > (.page, button.rp), svg.rig.front] ----
+   card.js writes --vh, --vw, --clear and --rig-up on :root. Every sheet is in flow, the same height in both modes;
+   the rig reaches --rig-up px above the stage, over the light-string slot. */
+.sheet { position: relative; }
+.stage { position: relative; }
+svg.rig { position: absolute; left: 0; top: calc(-1 * var(--rig-up, 56px)); width: 100%; height: calc(100% + var(--rig-up, 56px));
+  overflow: visible; pointer-events: none; }
+html.still svg.rig { display: none; }
+/* D3 C10 (design/D3.md §3): each stage's GL rig canvases, the box of svg.rig; page.css stacks them (back z 0, front z 2).
+   Shown only while 3D shows: hidden in 2D, Off (html.still) and print. A GL part's SVG twin gets data-gl (hidden in 3D,
+   backdrop.css); its label tags stay visible over the canvas, as the works' tags. */
+canvas.rig3d { position: absolute; left: 0; top: calc(-1 * var(--rig-up, 56px)); width: 100%; height: calc(100% + var(--rig-up, 56px));
+  pointer-events: none; }
+html:not([data-motion="3d"]) canvas.rig3d, html.still canvas.rig3d, html.printing canvas.rig3d { display: none; }
+html[data-motion="3d"] svg.rig text.lb-tag { visibility: visible; }
+html.still main { padding-bottom: calc(var(--clear, 64px) + 32px); } /* --tail is for the lift; the static card keeps its spacing */
+svg.rig .debug circle { fill: var(--card-holly); stroke: var(--paper-hi); stroke-width: 1; } /* ?debug: G.debugPts */
+
+/* the paper: cream stock, a fine engraved border, text in engraving ink */
+.page {
+  position: relative; padding: var(--page-pad); border-radius: 3px; color: var(--ink);
+  background: linear-gradient(175deg, var(--paper-hi), var(--paper) 45%, var(--paper-lo));
+  box-shadow: inset 0 0 0 7px var(--paper), inset 0 0 0 8px color-mix(in srgb, var(--brass-lo) 45%, transparent),
+              0 6px 18px var(--bg-deep);
+}
+.page p { margin: 0; font-size: var(--text-size); line-height: 1.62; text-wrap: pretty; }
+.page .sign { text-align: center; font: 600 var(--type-sign)/1.4 var(--font-display); }
+/* the Christmas glyph stamped in the bottom-right padding: invisible until inked (F's arm, or B when shown finished).
+   F's ornament.css gives it colour. (O landing: span.fold is gone; O's items sit on brackets beside the page.) */
+.mark { position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; opacity: 0; pointer-events: none; }
+@media (max-width: 420px) { .mark { right: 2px; bottom: 2px; width: 16px; height: 16px; } }
+.mark.inked { opacity: 1; }
+.mark svg { display: block; width: 100%; height: 100%; }
+
+/* ---- light strings between pages: full viewport width ---- */
+.lights { display: block; height: var(--card-lights-h); width: var(--vw, 100%); margin-inline: calc(50% - var(--vw, 100%) / 2); pointer-events: none; }
+.lights svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- controls row, fixed bottom-right: origami switch (O, order 0), Next page (K, order 1), Motion (order 2).
+   L's Labels switch is not in it: labels.js puts it bottom-left on its own. ---- */
+.controls { position: fixed; z-index: 5; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; }
+
+/* ---- motion on/off switch (v2) ---- */
+.motion-toggle {
+  order: 2; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--brass); border-radius: 22px; cursor: pointer;
+  background: var(--card-nameplate-lo); color: var(--text-soft); font: 500 var(--type-cue)/1 var(--font-text);
+  box-shadow: 0 2px 8px var(--bg-deep);
+}
+.motion-toggle:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+.motion-toggle .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--steel-lo); }
+/* D3 (C1): a plain button cycling 3D -> 2D -> Off; lamp brass-hi (3D), brass (2D), steel-lo (Off). instead of
+   role=switch aria-checked (two states only, WAI-ARIA 1.2 switch) -> data-state on a labelled button. */
+.motion-toggle[data-state="3d"] .lamp { background: var(--brass-hi); box-shadow: 0 0 6px var(--brass); }
+.motion-toggle[data-state="2d"] .lamp { background: var(--brass); }
+/* the one-line note when 3D falls back to 2D (no WebGL, failed load, lost context): above the row, out of its flow */
+.motion-note { position: absolute; right: 0; bottom: calc(100% + 6px); margin: 0; width: max-content; max-width: min(300px, calc(100vw - 24px));
+  padding: 4px 10px; border-radius: 8px; background: var(--card-nameplate-lo); color: var(--text-soft);
+  font: var(--type-cue)/1.35 var(--font-text); text-align: right; }
+.motion-note:empty { display: none; }
+
+/* ---- D3: the 3D works canvas (card.js mounts it before svg.works); shown only while 3D shows; kept, hidden, in 2D and Off ---- */
+.works3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; visibility: hidden; }
+html[data-motion="3d"] .works3d { visibility: visible; }
+html.printing .works3d { display: none; }
+
+/* ---- motion off: nothing animates, no machinery, every page finished in flow ---- */
+html.still *, html.still *::before, html.still *::after { animation: none !important; transition: none !important; }
+
+/* ---- print: the finished card only (card.js also renders the still state on beforeprint) ---- */
+@media print {
+  .works, .rig, .lights, .cue, .controls, .rp { display: none !important; }
+  .works3d { display: none !important; }
+  canvas.rig3d, canvas.map3d { display: none !important; } /* D3 C10: the rig and map canvases too */
+  body { background: none; }
+  main { padding-bottom: 0; } /* no controls to clear and no lift: no trailing blank sheet */
+  .page { transform: none !important; opacity: 1 !important; margin-bottom: 16px; break-inside: avoid; box-shadow: none; border: 1px solid var(--paper-lo); }
+  .page p { clip-path: none !important; }
+}

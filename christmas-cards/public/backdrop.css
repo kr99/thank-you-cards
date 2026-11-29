@@ -1,0 +1,82 @@
+/* Background machinery and governor (component G; G4a): svg.works, fixed behind main (z 0). Colours come from tokens.css;
+   G's own tokens are --wk-*. backdrop.js writes the parallax, rotations, the dimming opacity, the gantry and .puff-a/b.
+   Motion off: base.css kills the puff keyframe (html.still); print: base.css hides .works.
+   Correction (2026-11-26): instead of clockwork clocks (wall-clock escapement, Roman-numeral dial) -> real steampunk machinery; the dial is a pressure gauge. */
+
+:root {
+  --wk-steam: #e8e2d2;
+  --wk-puff: .9s; /* one steam puff */
+  --wk-red: #b3262c; /* the pressure gauge's red line */
+}
+
+.works { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 0; }
+
+/* pipes and fittings */
+.wk-pipe { fill: none; stroke: var(--copper); stroke-linecap: butt; }
+.wk-pipe-hi { fill: none; stroke: color-mix(in srgb, var(--brass-hi) 45%, transparent); }
+.wk-flange { fill: var(--copper-lo); stroke: var(--copper); stroke-width: .8; }
+
+/* chain: an iron band under steel links */
+.wk-chain-band { fill: none; stroke: var(--iron-lo); stroke-width: 5; }
+.wk-chain { fill: none; stroke: var(--steel); stroke-width: 3.2; }
+
+/* rods, cam follower */
+.wk-rod, .wk-spindle { fill: none; stroke: var(--steel); stroke-width: 2.4; stroke-linecap: round; }
+.wk-spindle { stroke: var(--brass); stroke-width: 3; }
+.wk-guide { fill: none; stroke: var(--iron-hi); stroke-width: 3; stroke-linecap: round; }
+.wk-foot, .wk-sleeve { fill: var(--steel-lo); stroke: var(--steel); stroke-width: .8; }
+.wk-ball { fill: var(--brass); stroke: var(--brass-lo); stroke-width: 1; }
+.wk-stand { fill: var(--iron); stroke: var(--iron-hi); stroke-width: 1.2; }
+.wk-needle { fill: none; stroke: var(--copper-lo); stroke-width: 1.6; stroke-linecap: round; }
+
+/* pressure gauge: red line and unit (the face, ticks and numerals are tokens.css .dial-*) */
+.dial-red { fill: none; stroke: var(--wk-red); stroke-linecap: butt; }
+.dial-unit { fill: var(--ink); font-family: var(--font-text); font-style: italic; text-anchor: middle; dominant-baseline: central; }
+
+/* D3 3D mode (C3, design/D3.md §3–4): works3d.js marks each live GL pass's SVG twin [data-gl]. visibility, not display:
+   the hidden twin keeps its geometry (getBBox) for labels.js, and its label tags stay visible over the meshes (CSS 2.1
+   §11.2: a visible descendant shows inside a hidden ancestor). The steam puffs are never marked. */
+html[data-motion="3d"] [data-gl] { visibility: hidden; }
+html[data-motion="3d"] .works text.lb-tag { visibility: visible; }
+/* D3 C7: the plant's steam puffs (.pl-steam, inside their part's marked group) stay SVG over the GL twin, as g.wk-steam (§1) */
+html[data-motion="3d"] .works .pl-steam { visibility: visible; }
+
+/* engine unit: behind the pages, a little dimmer than full (= cfg three.engineO, the GL engine pass) */
+.wk-engine { opacity: .85; }
+
+/* steam puff: three circles rise and fade; backdrop.js swaps .puff-a/.puff-b (identical keyframes) to restart it */
+.wk-steam circle { fill: var(--wk-steam); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.wk-steam.puff-a circle { animation: wk-puff-a var(--wk-puff) ease-out both; }
+.wk-steam.puff-b circle { animation: wk-puff-b var(--wk-puff) ease-out both; }
+.wk-steam[class*="puff-"] circle:nth-child(2) { animation-delay: .12s; }
+.wk-steam[class*="puff-"] circle:nth-child(3) { animation-delay: .24s; }
+/* Off (html.still) pauses a puff mid-flight instead of dropping it (base.css's html.still * { animation: none } would): the
+   Off press changes no pixel (D3 X12; critique impl-D3-C1C2 nit). Same names, so the running animation is kept, not restarted. */
+html.still .wk-steam.puff-a circle { animation: wk-puff-a var(--wk-puff) ease-out both !important; animation-play-state: paused !important; }
+html.still .wk-steam.puff-b circle { animation: wk-puff-b var(--wk-puff) ease-out both !important; animation-play-state: paused !important; }
+html.still .wk-steam[class*="puff-"] circle:nth-child(2) { animation-delay: .12s !important; }
+html.still .wk-steam[class*="puff-"] circle:nth-child(3) { animation-delay: .24s !important; }
+@keyframes wk-puff-a {
+  0%   { opacity: .85; transform: translate(0, 0) scale(.6); }
+  100% { opacity: 0;   transform: translate(-6px, -22px) scale(2.2); }
+}
+@keyframes wk-puff-b {
+  0%   { opacity: .85; transform: translate(0, 0) scale(.6); }
+  100% { opacity: 0;   transform: translate(-6px, -22px) scale(2.2); }
+}
+
+/* G4 gantry (top band): runway and rack, trolley, magazine on its carriage, ram. The machines are <use>s of heads' icons. */
+.gn-beam { fill: var(--iron); stroke: var(--iron-hi); stroke-width: 1; }
+.gn-rack { fill: none; stroke: var(--steel); stroke-width: 1.6; }
+.gn-track { fill: none; stroke: var(--iron-hi); stroke-width: 2; }
+.gn-carriage { fill: var(--iron-lo); stroke: var(--iron-hi); stroke-width: .8; }
+.gn-peg { fill: none; stroke: var(--steel); stroke-width: 1.4; }
+.gn-body { fill: var(--iron-lo); stroke: var(--iron-hi); stroke-width: 1; }
+.gn-wheel { fill: var(--steel-lo); stroke: var(--steel); stroke-width: .8; }
+.gn-drum { fill: var(--brass-lo); stroke: var(--brass); stroke-width: 1; }
+.gn-spoke { fill: none; stroke: var(--brass-hi); stroke-width: .8; }
+.gn-cable { fill: none; stroke: var(--steel); stroke-width: 1.2; }
+.gn-hook { fill: var(--steel-lo); stroke: var(--steel); stroke-width: .8; }
+
+/* Correction (2026-11-26, G4-S r3): instead of a prefers-reduced-motion rule here -> none: the Motion switch alone decides
+   (owner 11-25: the device setting is only its starting state); Motion off is html.still, which base.css stills. */

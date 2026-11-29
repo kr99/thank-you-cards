@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clockwork Christmas Card</title>
+<meta name="description" content="A clockwork Christmas card: scroll to run the press.">
+<meta property="og:title" content="Merry Christmas">
+<meta property="og:description" content="A clockwork Christmas card: scroll to run the press.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#111c18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="heads.css">
+<link rel="stylesheet" href="origami.css">
+<link rel="stylesheet" href="ornament.css">
+<link rel="stylesheet" href="backdrop.css">
+<link rel="stylesheet" href="plant.css">
+<link rel="stylesheet" href="perf.css">
+<link rel="stylesheet" href="labels.css">
+<link rel="stylesheet" href="replay.css">
+<link rel="stylesheet" href="continue.css">
+<link rel="stylesheet" href="map.css">
+<link rel="stylesheet" href="placer.css">
+<script type="module" src="card.js"></script>
+</head>
+<body>
+<svg class="works" aria-hidden="true"></svg>
+<main>
+  <header class="hero">
+    <div class="nameplate">
+      <svg class="holly" viewBox="0 0 64 28" aria-hidden="true"><path class="leaf" d="M32 16c-6-10-18-12-26-8 6 2 8 6 7 11 5-4 12-5 19-3zM32 16c6-10 18-12 26-8-6 2-8 6-7 11-5-4-12-5-19-3z"/><circle class="berry" cx="28" cy="18" r="4"/><circle class="berry" cx="36" cy="18" r="4"/><circle class="berry" cx="32" cy="23" r="4"/></svg>
+      <h1>Merry Christmas</h1>
+      <p class="sub">From our workshop to your home</p>
+    </div>
+    <p class="cue">Scroll to run the press<svg viewBox="0 0 18 26" aria-hidden="true"><rect x="1" y="1" width="16" height="24" rx="8"/><circle cx="9" cy="8" r="2.5"/></svg></p>
+  </header>
+
+  <!-- EDIT THE MESSAGE HERE: one <p> per printed page. Keep class="sign" on the last one.
+       [Square brackets] mark filler for review: keep them visible until the wording is settled.
+       Each <p> picks its machinery (an unknown name falls back to the first one and logs a warning):
+         data-machine  print head: crank, cylinder, clamshell, musicbox, emboss, typewheel
+         data-feed     where the paper comes from: bottom, top, left, right, diag, diag-r (cylinder: bottom or top only)
+         data-fold     2–3 origami shapes, space-separated, folded in this order (3 at most; more are dropped with a
+                       warning): crane, boat, house, bird, box, tree, star, heart, windmill, plane; each is placed on a bracket beside
+                       the paragraph (the origami switch, bottom-right, turns this off)
+         data-glyph    Christmas stamp: star, snowflake, holly-cog, bell, bauble, tree-pine, gift
+       The two travel paragraphs (copy/travel-v1.md) follow the trees one; the brass map figure goes just before them.
+       Parker's line is copy/parker-v1.md. Both await the owner's OK; edit the wording here and in copy/ together.
+       Corrections (2026-11-25): instead of "With love, Your Name" -> "With love, the Robinsons".
+       Corrections (2026-11-26): instead of 8 paragraphs -> 10 (two travel paragraphs, Netherlands then France);
+         instead of one origami shape per page -> data-fold may list several (travel pages first);
+         instead of scroll-scrubbed pinned pages -> each page prints on its own clock as it scrolls in (or on a tap),
+         waits face up, and lifts into place as you scroll; a replay knob per page; no output tray;
+         instead of the last origami shape in the page's corner -> every folded item set on a bracket beside the paragraph (O).
+       Corrections (2026-11-27): instead of one kids paragraph -> three, one per child (Garrett, Ellie, Parker; owner comment);
+         12 paragraphs, the map after the 8th. -->
+  <article id="message">
+    <p data-machine="crank" data-feed="left" data-fold="crane heart" data-glyph="star">[Every year reminds us that the best things are built slowly, one careful turn at a time. Thank you for being one of the gears that kept our year moving.]</p>
+    <p data-machine="cylinder" data-feed="bottom" data-fold="boat star" data-glyph="snowflake">Kimball had a stressful year at work. Software engineering is changing fast with AI, which is exciting and sometimes stressful, and money and management pressures at CHG made it harder. In June his team was eliminated in a layoff, and three levels of management above him also left the company. The job search was slow at first, but at the end of November he started a new job that lets him work from home two days a week, and it came out to a raise.</p>
+    <p data-machine="clamshell" data-feed="right" data-fold="house heart" data-glyph="holly-cog">Kari started a new job at the beginning of the year, working 15 hours a week. [It turned out to be a good fit for our family.]</p>
+    <p data-machine="musicbox" data-feed="diag" data-fold="bird star" data-glyph="bell">Garrett kept the house full of music on trumpet and piano.</p>
+    <p data-machine="typewheel" data-feed="right" data-fold="crane heart" data-glyph="snowflake">Ellie started piano this year and did really well.</p>
+    <p data-machine="cylinder" data-feed="bottom" data-fold="boat house" data-glyph="gift">Parker is now in second grade. He loves to get outside (just not to walk to school) and loves playing with his older siblings. His conversation is full of questions and guesses about the world, and he uses bigger words than most kids his age, though sometimes he makes up words we don't understand.</p>
+    <p data-machine="emboss" data-feed="left" data-fold="box crane box" data-glyph="bauble">Garrett took up paper crafts, and Kimball took up box crafting, with a little help from Garrett. The TV and craft room is always covered in cardboard scraps, and Kari has been very patient about it. Garrett's paper crafts fill every corner of his room, and his workshop often spills into the hallway, the great room and any other open space.</p>
+    <p data-machine="crank" data-feed="diag-r" data-fold="tree tree tree" data-glyph="tree-pine">This summer we planted a ginkgo, a pear tree and a peach tree. That brings us to seven trees, up from the one that was here when we moved in.</p>
+    <figure class="map"><figcaption class="map-alt">A brass map of North America and Europe. Pins mark Amsterdam and the countryside near Leiden (October 2024) and Paris (October 2025), with dotted routes across the Atlantic.</figcaption></figure>
+    <p data-machine="emboss" data-feed="right" data-fold="plane windmill boat" data-glyph="snowflake">In October 2024 we took advantage of a price drop and took all three kids to the Netherlands for fall break. From our Airbnb in the quiet countryside near Leiden, we walked the canals of Amsterdam, spent hours in the Van Gogh Museum and the Rijksmuseum, and wandered Gouda, Delft and Leiden, stopping in Gouda for warm, fresh stroopwafels. In Utrecht we climbed the Dom Tower, and at Kinderdijk we saw the centuries-old windmills that kept the low land dry. A major highlight was Efteling, a storybook theme park of fairy-tale castles and classic carousels, where Garrett braved a couple of the scariest roller coasters and declared them worth it.</p>
+    <p data-machine="clamshell" data-feed="left" data-fold="plane heart star" data-glyph="bell">A year later, another price drop took us to France for fall break. We spent hours wandering the halls, fountains and gardens of Versailles, where the kids loved all that open space to roam. You have to be there to understand its opulence and wonderful excess. The Louvre was robbed the day before our visit and closed, so we joke that we may have come home with some unique souvenirs. The Musée d'Orsay made up for it, with masterpieces by Monet, Van Gogh and many more. We looked out over Paris from the Eiffel Tower, saw Notre-Dame, climbed the cobblestone streets of Montmartre up to Sacré-Cœur with crêpes from a street vendor, and ate dinner at a little restaurant near the Panthéon. We treasure the memories of exploring both countries together.</p>
+    <p data-machine="cylinder" data-feed="top" data-fold="star heart bird" data-glyph="gift">[Wishing you a joyful Christmas and a new year full of steady hands, good work and bright sparks.]</p>
+    <p class="sign" data-machine="typewheel" data-feed="bottom" data-fold="heart star" data-glyph="star">With love, the Robinsons</p>
+  </article>
+</main>
+<!-- Corrections (2026-11-25): instead of reduced motion only from the device setting -> a visible on/off toggle; the device setting is only its starting state. -->
+<!-- Correction (2026-11-26, D3 C1): instead of an on/off switch -> a button cycling Motion: 3D / 2D / Off (card.js adds the note line). -->
+<nav class="controls" aria-label="Card controls"><button class="motion-toggle" type="button" data-state="3d"><span class="lamp" aria-hidden="true"></span><span class="label">Motion: 3D</span></button></nav>
+</body>
+</html>
