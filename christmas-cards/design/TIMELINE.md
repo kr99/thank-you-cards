@@ -142,12 +142,12 @@ Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answ
 4. DONE + enter/Release does nothing (vs re-un-print). DESIGN CHOICE, owner confirm.
 5. Speed after a flip: PLAYING 1, FINISHING RELEASE. DESIGN CHOICE.
 6. Mid-carry reverse of a page: carried machine ghosts out. DESIGN CHOICE, owner confirm (G5).
-7. Page lift becomes trigger Segment (visible change). PENDING owner confirm.
-8. **(a) Continue at the card's end: stop, do nothing. pending owner confirm.**
-9. **(b) On reload/scroll restore/back-forward: passed machines start in END state, current starts normally. pending owner confirm.**
+7. Page lift becomes trigger Segment (visible change). OWNER CONFIRMED 2026-11-29 (migrates last).
+8. **(a) Continue at the card's end: stop, do nothing. OWNER CONFIRMED 2026-11-29.**
+9. **(b) On reload/scroll restore/back-forward: passed machines start in END state, current starts normally. OWNER CONFIRMED 2026-11-29.**
 10. Systems vs Machines rule and gantry as System. DESIGN CHOICE (resolves C§4 vs G5 in G5's favour: gantry reads history/y data, not p).
 11. User input/visibility cancel of the scroll segment, K carry-over. DESIGN CHOICE (existing behaviour).
-13. **DESIGN CHOICE, owner confirm**: (i) "duration query only if needed (not needed)" and (ii) "Off: Continue still scrolls to next, instantly" were relayed, not in CONTEXT.md; (iii) `at` removal narrows CONTEXT's "overlapping". Owner picks: **A** keep removal, 18 names (RECOMMENDED: no caller needs overlap); **B** `overlap` seconds key on `then` (negative offset, 19 names); **C** `at` (seconds after group start, 19).
+13. **DESIGN CHOICE, owner confirm**: (i) "duration query only if needed (not needed)" and (ii) "Off: Continue still scrolls to next, instantly" were relayed, not in CONTEXT.md; (iii) `at` removal narrows CONTEXT's "overlapping". OWNER CHOSE A 2026-11-29 (keep removal, 18 names; overlap added later only if a caller needs it). Options were: **A** keep removal, 18 names; **B** `overlap` seconds key on `then` (negative offset, 19 names); **C** `at` (seconds after group start, 19).
 14. DESIGN CHOICE, owner confirm: enter needs rest + box centre in `enterFrac` band; REVERSING-at-p0 -> IDLE and re-entry replays; Continue never glides to top.
 12. CONTEXT.md holds glossary only; the 4.2 table lives here, not there.
 
