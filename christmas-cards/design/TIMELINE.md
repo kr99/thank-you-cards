@@ -1,6 +1,8 @@
-# TimelineDirector: one deep orchestration module (design r10, 2026-11-29, designer; docs only)
+# TimelineDirector: one deep orchestration module (design r11, 2026-11-29, designer; docs only)
 Binding vocabulary: CONTEXT.md (Machine, Progress, Keyframe/Offset (machine-internal), Segment, Speed multiplier, Duration (return value), Smoothing (machine-owned), TimelineDirector, Trigger, Stop, Release). Facts: TIMELINE-AUDIT.md ("A§n"). Reviews applied: TIMELINE-CRITIQUE-R7.md ("R7§"), TIMELINE-CRITIQUE-R6.md ("C§"), TIMELINE-GAP-REVIEW.md ("G§"). History (r5 appendix, critique responses r1-r4): TIMELINE-HISTORY.md, stale, do not implement from it.
 Labels: **OWNER** = said by the owner (CONTEXT.md or relayed). **PENDING** = owner answer given as a default, awaiting confirm (§9). **DESIGN CHOICE** = designer's, revisable (§9). Nothing else is a rule.
+
+**r11 (2026-11-29, designer; docs only): answers TIMELINE-CRITIQUE-R10.md (§12); §4.1a rewritten (cfg keys in one place, `targetOffset` two lines, clamp containment, `nextStop` tol, `armed` init), §4.2 `armed` rows, §8.1a every check spelled out (no "as r9"), Q2 written as two spec variants (PENDING OWNER).** Q1 DEFAULT (full row); Q2 PENDING OWNER, no default in force (§9.15).
 
 **r10 (2026-11-29, designer; docs only): answers TIMELINE-CRITIQUE-R9.md (§11); §4.1a rewritten (measure rule, wrapper el, one target-offset fn), §4.2 `armed` + REVERSING+passed rows, §8.1a checks.** Q1/Q2 stay DEFAULT pending owner (§9.15), not confirmed.
 
@@ -8,6 +10,7 @@ Labels: **OWNER** = said by the owner (CONTEXT.md or relayed). **PENDING** = own
 
 ## 0. Owner statements this design must honour (verbatim, OWNER)
 Scroll never DIRECTLY does anything to progress; the Director tracks scrolling with triggers, then triggers play. "Continue goes to the next animation and starts it." Segment = partial animation. Smoothing is a detail machines own, hidden from the Director. Release up reverses; release down plays to end at >= 5x. Off: no motion, machines go to end state (CONTEXT:50). Owner wants a SIMPLE interface.
+Visible behaviour, 2026-11-29, verbatim: "The animations happen just outside view because of buttons and things. Make sure the machines are in view for the animations, and be sure to count the space of buttons at bottom and the animation size." (realised by §4.1a; §9.15).
 Relayed, not in CONTEXT.md (R7§2; DESIGN CHOICE until owner confirms, §9): duration query only if needed (not needed); Off: Continue still scrolls to the next Stop, instantly.
 PENDING defaults: (a) Continue at the card's end: stop, do nothing. (b) Reload / scroll restore / back-forward: passed machines start in their END state, the current one starts normally.
 
@@ -60,23 +63,34 @@ These three are the machine contract, not Director interface (C§3).
 ## 4. Triggers (CONTEXT: Trigger, Stop, Release): scroll never sets progress
 ### 4.1 Pure core (G4, C§5)
 `stepTrigger(view, box, state, cfg) -> { state, act }` is a pure function (no DOM, no clock): `view = {y, vh, top, bottom, maxY, p, ended, rest, muted, still}` (top/bottom = usable insets, §4.1a; maxY = docHeight - vh; dir derived from `state.lastY`; rest per 4.3; as built in TL2, TL2-REVIEW Q1), `box` = the cached Stop box from `measure()`, `act` = one of none | play(from,to,speed) | seek. `advance(now,y,vh)` builds `view`, runs `stepTrigger` per bound machine, executes `act` as ordinary Segments. `bind`/`measure` are a thin DOM adapter (rect reads only in `measure`; jsdom rects are 0, so checks feed boxes straight to `stepTrigger`). Same Director tests with a fake clock and fake views. `stepTrigger` is exported for checks only; it is not caller interface.
-### 4.1a Usable view and animation size (r10; OWNER-STATED §9.15; DESIGN CHOICE for the mechanism)
-- **Measure rule (all fixed bottom UI counted)**: adapter `measure()` reads `bottomSpace = max(0, H - min(rect.top))` over every fixed bottom element that is present, not `display:none`, and has a non-zero rect: `.controls` (base.css:83), `.lb-switch` (labels.css:7, bottom-left, not inside `.controls`). Same bottom 12+safe-area today, so the number is equal now; both are read so a future height change is caught. `H` = the same height `advance` gets as `vh` (one source; layout-viewport `innerHeight` or `documentElement.clientHeight`, pick one in TL4, never mixed). Never hardcode 44/12 (cfg.js:198 gantry band hardcodes 12+44+4: out of scope, may disagree). `.controls` is `flex`, no wrap (base.css:83): at 390px it overflows left, width changes, height does not; the "wrapped controls" claim is withdrawn.
-- **Overlays decision**: `.motion-note` (base.css:100, transient, above the row on mode change): EXCLUDED (a toast; it must not move Stops). `.lb-tag` above the lever (continue.css:20) and tuning panel (labels.css:50, z6) and `.perf` (perf.css:4): EXCLUDED, testing-only overlays. Top inset: 0 today, read the same way from fixed top elements if one appears.
-- **Zero-rect / hidden guard + floor**: skip absent, `display:none`, zero-size rects (print hides `.controls`, base.css:115; a zero rect would give top 0 = bottomSpace H). Floor: `uh = max(vh - top - bottom, floorFrac*vh)`, `floorFrac` cfg (e.g. .5); if clamped, `bottom` is reduced to match so one `uh` everywhere. Print/still measure = bottomSpace 0.
-- **Core view fields**: `top`, `bottom` >= 0 plain fields; `uh` as above; usable centre = `y + top + uh/2`. Adapter writes bottomSpace to a CSS var on the root (as card.js:119-121) so `scroll-padding-bottom` tracks it; `scroll-padding-top` = top.
-- **Animation size = a CSS-sized wrapper**: `bind.el` is a wrapper whose CSS box already CONTAINS the whole animation (precedent `--rig-up`, card.js:121; `.stage` + rig reach). `measure()` reads that one rect (`{top,h}`, document px); the wrapper is also the Stop box `next()` and snap target. A container rect cannot see overflow-visible/transformed children (svg.rig, base.css:49,79; GL canvases; page lift), so size lives in CSS, not in a union read. Adapter check `measure-animsize` at p=0 AND p=1: bounding union of the machine's drawn parts equals the wrapper rect (fail if it differs). A machine that cannot be wrapped (gantry carry across the page) is a System (§5), not a Stop size.
-- **ONE target-offset function** `targetOffset(box, view)` (inside trigger-core.js; not interface): `fits = box.h <= uh`; target top = `fits ? centre-aligned : top-aligned (box.top - (y+top))`, clamped to `[0, maxY]` (`nextStop` = first Stop whose CLAMPED target > y; at page top y >= 0). `offsetOf`, enter band, Release (`breakAway`), `passed`, `nextStop`, `seedTriggers`, `next()` and the snap ALL call it; no second copy.
-- **Whole animation inside the usable view (enter rule)**: at rest AND `|off| <= min(enterFrac*uh/2, max(0,(uh-h)/2) + tol)` (tol small px so h≈uh is reachable; taller: top-aligned alignment error `<= enterFrac*uh/2`). Equivalent: box top >= y+top and bottom <= y+vh-bottom within tol. Never enters by a band that leaves the animation behind the buttons.
-- **Taller than usable (`h > uh`)**: DEFAULT pending owner (Q2): top-aligned, bottom clipped, plays anyway (never wait forever). Alt: scale down.
-- **Snap**: adapter sets a per-Stop class (`start` if h > uh else `center`) from measured h vs uh, re-set on every `measure()`; `scroll-snap-align` per class. `passed` = fully above `y+top` (a machine under a future top inset still counts as visible).
+### 4.1a Usable view and animation size (r11; OWNER-STATED §9.15; DESIGN CHOICE for the mechanism)
+- **Scope, stated plainly**: Gantry and Systems (§5: gantry carry, flywheels) are EXCLUDED from animation size; they are not Stops and are not kept above the buttons by this rule. If the owner's "machines" includes the gantry animation, it can still sit under the buttons: owner is told (§9.15 Q3), not decided silently.
+- **cfg keys (one place; core reads `cfg`, defaults in trigger-core.js)**: `enterFrac` (band, fraction of uh/2), `breakAway` (px, clamped to <= band), `flipPx` (px), `tol` px = 2, `floorFrac` = .5 (uh floor, fraction of vh), `margin` px = 0 (breathing gap added to `bottom`; 0 = animation may touch the button row, intended), `release` = 5 (`?? 5`, floor 5), `restMs` (rest detect). Adapter-only: none; the adapter passes `top`,`bottom` (px, already including `margin`).
+- **Measure rule (all fixed bottom UI counted; "full row": both bars always count, Q1)**: adapter `measure()` reads `bottomSpace = max(0, H - min(rect.top))` over every fixed bottom element that is present, not `display:none`, with a non-zero rect: `.controls` (base.css:83, bottom-right) and `.lb-switch` (labels.css:7, bottom-left, not inside `.controls`). Same 12+safe-area today; both read so a height change is caught. `H` = the `vh` that `advance(now,y,vh)` passes (one source, pick in TL4: layout-viewport `innerHeight` or `documentElement.clientHeight`, never mixed). `uh` uses the LIVE `vh` from `advance` and the cached `top`/`bottom` (stored as distances from the edges, so stable if H changes); a `vh` change without `measure()` (address bar) must still give uh = vh-top-bottom (check `vh-change-without-measure`). Never hardcode 44/12. `.controls` is `flex`, no wrap (base.css:83): at 390px it overflows left, height unchanged.
+- **Other clearances (verified)**: cfg.js:198 is `labels.band` = 60 (SVG tag-baseline band at the stage foot, "12 offset + 44 switch + 4"), NOT a gantry band; earlier citation withdrawn. No gantry/stage clearance found by grep; if TL6 finds one, it is a System concern (scope above). `main` has `padding-bottom: max(var(--clear)+32, var(--tail))` (base.css:23; still: base.css:58; print 0, base.css:119): this is what lets the last Stop clear the buttons at page end (see clamp rule).
+- **Overlays decision**: `.motion-note` (base.css:100, toast), `.lb-tag` (continue.css:20), tuning panel (labels.css:50), `.perf` (perf.css:4): EXCLUDED (transient/testing). Top inset: 0 today, read the same way from fixed top elements if one appears.
+- **Zero-rect / hidden guard + floor**: skip absent, `display:none`, zero-size rects (print hides `.controls`, base.css:119). `uh = max(vh - top - bottom, floorFrac*vh)`; when the floor applies, the CORE (using `cfg.floorFrac`) reduces `bottom` to `vh - top - uh` so one `uh` everywhere. Print/still measure = bottomSpace 0.
+- **Core view fields**: `top`,`bottom` >= 0 plain; `uh` as above; usable centre = `y + top + uh/2`. Adapter writes bottomSpace to a root CSS var (as card.js:119-121) so `scroll-padding-bottom` tracks it; `scroll-padding-top` = top.
+- **Animation size = CSS-sized wrapper**: `bind.el` is a wrapper whose CSS box CONTAINS the whole animation (precedent `--rig-up`, card.js:121). `measure()` reads that one rect (`{top,h}`, document px); it is also the Stop box for `next()` and snap. A container rect cannot see overflow/transforms/GL, so size lives in CSS. Adapter check `measure-animsize` at p=0 and p=1: wrapper CONTAINS the union of the machine's drawn parts (svg parts: getBoundingClientRect; GL parts: their canvas CSS box) and wrapper <= union + `slack` (slack = wrapper padding, cfg px; the excess is waste of usable view, fail beyond it). Exact equality is NOT required.
+- **`targetOffset(box, view)`** (one fn in trigger-core.js; not interface), two lines:
+  1. target y (scroll position): `fits = box.h <= uh`; centre: `box.top + box.h/2 - top - uh/2`; start (taller): `box.top - top`; clamp to `[0, maxY]`.
+  2. `off = targetY - y` (SIGN: off > 0 = target is below the current y = machine sits lower/not yet scrolled up to; Release up fires when the reader scrolls the machine down and out, i.e. off grows positive past `breakAway`; Release down when off < -breakAway).
+  `offsetOf`, enter band, Release, `passed`, `nextStop`, `seedTriggers`, `next()`, snap ALL call it.
+- **Enter rule (animation fully inside usable view)**: at rest AND `|off| <= min(enterFrac*uh/2, max(0,(uh-h)/2) + tol)` (taller: `<= enterFrac*uh/2`), AND, whenever targetY was clamped (page end/top), the containment test `box.top >= y+top - tol` and `box.top+box.h <= y+vh-bottom + tol` (when h <= uh). The band implies containment for unclamped targets (it is the stricter intersection when enterFrac is tight and the box small); at a clamp the centre is off-centre, so containment is ANDed explicitly. `main` padding (base.css:23) makes the last Stop's clamped box clear the buttons; check `clamped-containment` asserts it from the core, adapter shot asserts it live.
+- **`nextStop`**: first Stop with clamped target `> y + tol` (proximity snap lands within sub-px/px of target; without tol Continue would return the CURRENT Stop).
+- **`armed` (initial/seed)**: IDLE -> PLAYING enter row sets `armed = true` (enter band <= breakAway, so true by invariant); `seedTriggers` sets `armed = (|off| <= breakAway)` per machine (a fling-missed restore may be far); flip rows leave it unchanged; `to()` transitions preserve it except where a row sets it. Consequence ACCEPTED (consistent): after a flip while far, a PLAYING machine plays at 1x to DONE offscreen with no later Release (PLAYING ignores flips, Release blocked until re-arm at `|off| <= breakAway`).
+- **Taller than usable (`h > uh`)**: PENDING OWNER (Q2), NO default in force until answered. Two spec variants, both implementable:
+  - **Variant A (top-align + clip)**: `targetOffset` start line; plays anyway; bottom `h-uh` px unviewable AT the Stop; scrolling to see it passes `breakAway` and Releases (FINISHING 5x). Release for a tall box: `breakAway` is measured from the top-aligned target, so the reader cannot read the clipped bottom without Release (check `taller-release`). CRITIC's point, stated: this CONTRADICTS the owner's "make sure the machines are in view" and CONTEXT Stop ("kept fully in view at its stop"); and in landscape (vh ~390 minus 56+ controls = uh ~330) most machines are taller than uh, so the owner's complaint would reappear there.
+  - **Variant B (scale-to-fit)**: wrapper gets CSS `max-height: uh` (var `--uh` from adapter) and the machine scales (uniform transform on the wrapper content) so `h <= uh` always; then every Stop `fits`, only the centre line is used, `taller-*` rows vanish, snap class always `center`. Changes the machine's look in short views (smaller, legible floor via `floorFrac`).
+  Spec both; build whichever the owner picks; TL2b may proceed on the `fits` path (shared by both).
+- **Snap**: adapter sets per-Stop class (`start` if h > uh else `center`), re-set each `measure()`. `passed` = fully above `y+top`.
 - **Off / still**: no motion; `next()` still uses `targetOffset`.
-- Terms: say "animation size" and "usable view" as plain words; not bolded terms, not in CONTEXT.md.
+- Terms: "animation size", "usable view" plain words, not in CONTEXT.md.
 ### 4.2 State machine per bound machine (p = the Director's record)
 | state | event | next | action |
 |---|---|---|---|
 | IDLE (p=0) | enter: at rest with the animation fully inside the usable view (§4.1a rule) of the USABLE view (taller: top-aligned, §4.1a), for ANY Stop (a Stop reached, or between Stops after a fling that missed the snap; R7 row 5; DESIGN CHOICE §9.14) | PLAYING | `play(m,{from:p,to:1})` (OWNER: plays when it scrolls into view) |
-| PLAYING | scroll within `breakAway` of the Stop (`armed` set true whenever `|off| <= breakAway`) | PLAYING | ignored (OWNER) |
+| PLAYING | scroll within `breakAway` of the Stop (`armed` set true whenever `|off| <= breakAway`; initial value: enter row sets true, seed sets `|off|<=breakAway`, §4.1a) | PLAYING | ignored (OWNER) |
 | PLAYING | Release up: EDGE, `armed` and `|off| > breakAway` (machine moves down and out); sets `armed=false` | REVERSING | `play(m,{from:p,to:0})` (OWNER) |
 | PLAYING | Release down: EDGE, `armed` and `|off| > breakAway`; sets `armed=false` | FINISHING | `play(m,{from:p,to:1,speed:RELEASE})`, RELEASE = 5 cfg, floor 5 (OWNER: "5x or more") |
 | REVERSING | reader flips down (hysteresis `flipPx`; does NOT re-arm; while `|off| > breakAway` no Release re-fires, so no PLAYING/REVERSING ping-pong, TL2-REVIEW [must]) | PLAYING | `play(m,{from:p,to:1})` speed 1, continues from current p (OWNER). A small peek-up then return plays at 1x, never 5x |
@@ -96,7 +110,7 @@ HELD is deleted (G14). Hold-on-stop is internal (4.5), zero public keys.
 - **Flip hysteresis**: a direction flip counts only after >= `flipPx` (cfg, a few px) of opposite travel; flip exists only in REVERSING/FINISHING (ignored in PLAYING).
 - **Geometry change** (resize, orientation, address bar; G7): `measure()` re-reads boxes, keeps states, mutes Release classification until the next rest.
 ### 4.4 Continue = `td.next()` (G1, OWNER)
-- ONE global control, not a per-bind key. (r9: "below" and the scroll target use the usable view, §4.1a.) Next = the PLAIN next Stop below the current y (OWNER: "goes to the next animation and starts it"), DONE or not, also in Off; scroll there with the Director's scroll segment (4.6), then the normal enter row starts it (includes the map: Continue starts it, G1). If there is none: **stop, do nothing (PENDING (a))**; no glide to top (upward passes every Stop = mass reverse). A DONE machine reached by Continue is not replayed (DONE stays done, §9.4).
+- ONE global control, not a per-bind key. "Below" and the scroll target use the usable view and `targetOffset` (§4.1a); `nextStop` = first Stop with clamped target > y + tol. Next = the PLAIN next Stop below the current y (OWNER: "goes to the next animation and starts it"), DONE or not, also in Off; scroll there with the Director's scroll segment (4.6), then the normal enter row starts it (includes the map: Continue starts it, G1). If there is none: **stop, do nothing (PENDING (a))**; no glide to top (upward passes every Stop = mass reverse). A DONE machine reached by Continue is not replayed (DONE stays done, §9.4).
 - The machine left behind: PLAYING gets Release down once (finishes at RELEASE speed), never reverses.
 - **During a scroll segment (E1)**: only the target Stop's machine may enter; passed-over machines follow the transit rule (seek 1), no flicker. Pressing Continue again mid-glide retargets to the Stop after (continue.js:115).
 - **Off / reduced motion / print**: no motion; machines are at end state; Continue still scrolls to the next Stop, instantly (DESIGN CHOICE, relayed, §9.13). K's `announce` (continue.js:88-113) survives on `next()` (G17).
@@ -134,8 +148,8 @@ Scope: heads, placer, ornament, origami, page, feed, paper, map machine, heads3d
 |---|---|---|---|---|
 | B0 | baseline green or owner-retired | checks/, harness | owner (G12) | smoke-v4 (17 modes), labels L11, continue D13, three-gears, three-card S1/PR1 (HARNESS-RERUN-2026-11-29.md:12-17); restore BRIEF-v3.md, samples/gears-picks.html, PRIVATE_TERMS (owner) or retire; v2-era A.check/toggle-smoke replaced by timeline-invariants/timeline-still checks (owner 2026-11-29); checks/out/ created by tune.check (ENOENT) |
 | TL1 | **pure Director core**, spec in §8.1 | NEW public/timeline.js | B0 | NEW checks/timeline-director.check.mjs (names in §8.1) |
-| TL2b | r10 usable view + animation size + `armed` + REVERSING-passed in trigger-core.js, checks below; TL4 adapter measures fixed bottom UI + wrapper el | trigger-core.js, checks/trigger-core.check.mjs | TL2 | rows in 8.1a |
 | TL2 | `stepTrigger` pure + `seed` + transit rules, fake view | same file or trigger-core.js | TL1 | pure checks: table 4.2 rows, hysteresis, fling, seed, still, geometry mute |
+| TL2b | r10 usable view + animation size + `armed` + REVERSING-passed in trigger-core.js, checks below; TL4 adapter measures fixed bottom UI + wrapper el | trigger-core.js, checks/trigger-core.check.mjs | TL2 | rows in 8.1a |
 | TL3 | prototype: CSS proximity snap + observe-only Release (gate G9) | throwaway sample | TL2 | the devices in 4.5; decide before TL4 |
 | TL4 | pilot: map as Machine on Director, `bind`/`measure` DOM adapter | map.js, card.js (sole editor of tick/host), motion.js | TL2, TL3 | core.check, map.check harness, pt.check J |
 | TL5 | page composite Machine (G6), `next()` + scroll segment (replaces K step), knob/tap | card.js, continue.js, cfg.js | TL4 | continue.check, pt.check J1-J7, per-machine idempotence, one p=0 paper frame, three-card.shot 3D |
@@ -154,21 +168,32 @@ Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answ
 - **Checks** (checks/timeline-director.check.mjs): `linear-exact-ends`, `speed-multiplier-duration`, `reverse-from-gt-to`, `seek-from-eq-to-sync`, `duration-return-value`, `group-longest-duration`, `group-member-superseded`, `unequal-speed-group`, `then-after-finish-carry`, `then-chain-same-advance`, `then-not-on-superseded`, `then-not-on-cancelled`, `then-play-reentrancy-queued`, `zero-duration-then-next-frame`, `zero-duration-then-rearm-next-advance`, `supersede-one-of-three`, `still-writes-to-once`, `still-drops-then`, `still-set-inside-then-drops-queued-then`, `throwing-then-escapes-advance`, `play-while-still`, `cancel-idempotent`, `dt-clamp`, `first-frame-dt-0`, `writes-list-shape`.
 - TL2 checks: one table row per test: every 4.2 row incl. the flip rows, seed, rest-by-clock, fling, band-enter, geometry mute, Continue = plain next.
 
-### 8.1a r9 checks (trigger-core.check.mjs, one row each; adapter rows in TL4 with real DOM/Playwright, jsdom rects are 0)
-- `usable-centre-enter`, `usable-passed`, `usable-release`, `seed-usable`, `nextstop-usable`, `bottom-zero-equals-r8`, `still-unchanged` (+ `next()` uses `targetOffset` in Off): as r9.
-- `animsize-fits-enters`: h <= uh, whole box inside usable view, enters.
-- `band-but-clipped`: h=0.9uh, centre inside band but bottom under the buttons: does NOT enter; enters at aligned target.
-- `h-equals-uh-boundary`: h==uh enters (tol).
-- `taller-top-align-plays`: h > uh enters top-aligned at rest, plays, never waits.
-- `clamped-page-end` and `clamped-page-top`: unreachable centre enters on clamped target; `nextstop-clamped`: skips a Stop whose clamped target == y.
-- `top-inset`: top > 0 case flips enter/passed.
-- `uh-floor`: bottom >= vh gives uh >= floorFrac*vh, no negative band; zero/absent rects ignored.
-- `one-target-fn`: enter, Release, passed, nextStop, seed agree on one box (taller and fitting).
-- `armed-edge-release`: Release fires once on crossing; `armed-flip-while-far`: REVERSING flip down at off >> breakAway does not re-fire (no flicker, states PLAYING stable); `armed-rearm`: re-arms at |off| <= breakAway.
-- `reversing-passed-seek1`, `playing-passed-muted-stays`.
-- `release-cfg-default`: cfg.release undefined/NaN -> speed 5 (`?? 5`); `seed-empty-boxes`.
-- `breakaway-ge-band`: cfg assert over device sizes.
-- adapter (TL4): `measure-bottomspace` (max over `.controls`+`.lb-switch`, ignores hidden/zero; changes with safe-area), `measure-animsize` (p=0 and p=1 union == wrapper), `snap-class-per-stop`, `print-still-measure`, `shot-390x844` portrait and landscape and with safe-area-inset (animation fully above buttons at its Stop; screenshot).
+### 8.1a r11 checks (trigger-core.check.mjs, one row each: input -> expected; adapter rows in TL4 with real DOM/Playwright, jsdom rects are 0)
+Defaults: vh=800, top=0, bottom=56, uh=744, tol=2, enterFrac band e=.25*uh/2.
+- `usable-centre-enter`: h=200 box centred on y+top+uh/2 at rest -> enters (play 0->1); same box centred on full-vh centre (y+400, 28px lower) -> does NOT enter.
+- `usable-passed`: box bottom at y+top-1 -> passed (seek 1 / REVERSING->DONE); bottom at y+top+1 -> not passed.
+- `usable-release`: PLAYING armed, off just over breakAway measured against usable centre -> Release fires; same y with full-vh measure -> would not (regression guard).
+- `seed-usable`: seed at y with box centred on usable centre -> PLAYING at that Stop, earlier boxes DONE(p=1), later IDLE.
+- `nextstop-usable`: from y where the next box is centred on the usable (not full-vh) centre -> that Stop returned, target y uses top/bottom.
+- `bottom-zero-equals-r8`: top=0,bottom=0 -> every decision equals the r8 full-vh function on a sweep of y x h (golden table).
+- `still-unchanged`: still=true -> all machines setProgress(1) once, no act, `next()` uses targetOffset (Off), same targets as motion mode.
+- `animsize-fits-enters`: h <= uh, box inside usable view -> enters.
+- `band-but-clipped`: h=.9uh, centre inside band, bottom edge under the buttons -> does NOT enter; enters at the aligned target.
+- `h-equals-uh-boundary`: h==uh at aligned target -> enters (tol).
+- `taller-top-align-plays`: h=1.3uh at top-aligned target (Variant A) -> enters, plays, never waits. (Variant B: no taller rows; scaled h <= uh enters.)
+- `taller-release` (Variant A): top-aligned tall box playing, scroll down by breakAway+1 -> Release fires (documents that the clipped bottom is unreachable without Release).
+- `clamped-page-end`, `clamped-page-top`: centre unreachable, target clamped -> enters only if containment holds; `nextstop-clamped`: skips a Stop whose clamped target == y.
+- `clamped-containment`: y=maxY, last box laid out with main padding (bottom of box <= y+vh-bottom-... ) -> enters; box 1px below y+vh-bottom+tol -> does NOT enter.
+- `nextstop-snap-epsilon`: y = target-0.5 (and target+0.5) -> returns the NEXT Stop, not the current; y = target-(tol+1) -> returns the current.
+- `top-inset`: top=40 flips a box between enter and passed vs top=0.
+- `uh-floor`: bottom >= vh -> uh = floorFrac*vh, no negative band, `bottom` reduced by core; zero/absent rect inputs ignored.
+- `one-target-fn`: enter, Release, passed, nextStop, seed give identical targetY for taller and fitting boxes.
+- `armed-edge-release`: Release fires once on crossing breakAway, not on later frames. `armed-flip-while-far`: REVERSING flip down at off >> breakAway -> PLAYING, no Release re-fire. `armed-rearm`: re-arms at |off| <= breakAway.
+- `seed-armed`: seed with |off| > breakAway -> armed=false (no Release until back within breakAway); seed within -> armed=true; enter row from IDLE -> armed=true.
+- `reversing-passed-seek1`: REVERSING + passed -> DONE, seek(1). `playing-passed-muted-stays`: PLAYING muted + passed -> unchanged.
+- `release-cfg-default`: cfg.release undefined/NaN -> speed 5. `seed-empty-boxes`: no boxes -> no throw, no act.
+- `breakaway-ge-band`: cfg assert over device sizes (390x844, 844x390 landscape, 1280x800): breakAway >= enter band.
+- adapter (TL4): `measure-bottomspace` (max over `.controls`+`.lb-switch`, ignores hidden/zero; follows safe-area), `measure-animsize` (wrapper contains union at p=0 and p=1, wrapper <= union + slack; GL measured by canvas CSS box), `vh-change-without-measure` (vh 844->760 without measure: uh = vh-top-bottom), `snap-class-per-stop`, `print-still-measure`, `shot-390x844` portrait, landscape and with safe-area-inset: animation fully above both bars at its Stop incl. the last Stop at page end (screenshot).
 
 ## 9. Open choices (PENDING = owner default given; DESIGN CHOICE = designer)
 1. dt to machines: optional `setProgress` arg (recommended) vs injected `ctx.dt` vs CSS. DESIGN CHOICE.
@@ -184,7 +209,7 @@ Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answ
 11. User input/visibility cancel of the scroll segment, K carry-over. DESIGN CHOICE (existing behaviour).
 13. **DESIGN CHOICE, owner confirm**: (i) "duration query only if needed (not needed)" and (ii) "Off: Continue still scrolls to next, instantly" were relayed, not in CONTEXT.md; (iii) `at` removal narrows CONTEXT's "overlapping". OWNER CHOSE A 2026-11-29 (keep removal, 18 names; overlap added later only if a caller needs it). Options were: **A** keep removal, 18 names; **B** `overlap` seconds key on `then` (negative offset, 19 names); **C** `at` (seconds after group start, 19).
 14. DESIGN CHOICE, owner confirm: enter needs rest + box centre in `enterFrac` band; REVERSING-at-p0 -> IDLE and re-entry replays; Continue never glides to top.
-15. **OWNER-STATED visible behaviour (2026-11-29, verbatim)**: "The animations happen just outside view because of buttons and things. Make sure the machines are in view for the animations, and be sure to count the space of buttons at bottom and the animation size." Realised by §4.1a. Mechanism (measured fixed bottom UI, CSS-sized wrapper, one target fn) is DESIGN CHOICE. **Owner questions, DEFAULT pending owner, NOT confirmed:** Q1 the buttons sit bottom-right only; count the full width (recommended, conservative) or only when the machine overlaps the buttons horizontally? Q2 machine taller than the usable view: top-aligned, bottom clipped (default) or scale the machine down (changes the look)? Defaults in force: full row; top-align + clip.
+15. **OWNER-STATED visible behaviour (2026-11-29, verbatim)**: "The animations happen just outside view because of buttons and things. Make sure the machines are in view for the animations, and be sure to count the space of buttons at bottom and the animation size." Realised by §4.1a. Mechanism (measured fixed bottom UI, CSS-sized wrapper, one target fn) is DESIGN CHOICE. **Owner questions (Q1 default, Q2 and Q3 pending, NOT confirmed):** Q1 the buttons sit bottom-right only; count the full width (recommended, conservative) or only when the machine overlaps the buttons horizontally? Q2 PENDING OWNER, no default: machine taller than the usable view: Variant A top-aligned, bottom clipped (contradicts "in view"; landscape makes most machines taller) or Variant B scale to fit (changes the look in short views)? Q3 Gantry/Systems are excluded from animation size and may still sit under the buttons: include them? Default in force: Q1 full row (both bars always count).
 12. CONTEXT.md holds glossary only; the 4.2 table lives here, not there.
 
 Terms (r10): no new glossary term; "usable view" and "animation size" are plain words (owner: "animation size"); "extent" dropped. NOT in CONTEXT.md unless the owner wants a term.
@@ -251,3 +276,27 @@ Owner-level Q1/Q2: DEFAULT (full row; top-align+clip), pending owner, not confir
 - (s) ~~Director shadows machine p; callers poll `h.state` for done~~ -> single Director record; `then`.
 - (t) ~~`then` runs for a superseded parent; Next = nearest not-DONE; one flip speed; enter only at a reached Stop~~ -> `then` on natural completion only; plain next Stop; explicit flip rows; enter by band at rest (r8).
 - (u) r9 owner statement (visible behaviour): the animations were happening just outside view because of the buttons; machines must be in view for their animation, counting the bottom buttons' space and the animation size (§4.1a, §9.15). Earlier design used full `vh` and the `el` box only.
+
+## 12. R10 critique responses (TIMELINE-CRITIQUE-R10.md)
+| finding | verdict |
+|---|---|
+| OWNER Q2 default contradicts "in view" | FIXED: no default in force; Variant A (top-align+clip) and Variant B (scale-to-fit) both specced, PENDING OWNER; critic's contradiction and landscape point written into §4.1a/§9.15 |
+| OWNER Q1 add `.lb-switch` left, `.controls` right | FIXED: stated in §4.1a measure rule and §9.15 (full row = both bars always) |
+| OWNER-adjacent Gantry/Systems excluded | FIXED: stated plainly in §4.1a Scope; Q3 asks owner |
+| cfg.js:198 citation | FIXED: it is `labels.band` (60); no gantry clearance found (grep) |
+| must 1 "as r9" checks | FIXED: §8.1a spells every check input -> expected |
+| must 2 clamped containment | FIXED: containment AND on clamped targets; main padding base.css:23 cited; `clamped-containment` |
+| must 3 `armed` initial | FIXED: enter sets true, seed from |off|, flips unchanged; `seed-armed`; flip-while-far consequence ACCEPTED, stated |
+| must 4 nextStop tol | FIXED: `> y + tol`; `nextstop-snap-epsilon` |
+| should "Equivalent" line | FIXED: now "implies"; band is the stricter intersection |
+| should targetOffset two lines + sign | FIXED |
+| should measure-animsize equality | FIXED: contains + slack; GL via canvas CSS box |
+| should cfg keys in one place; who reduces `bottom` | FIXED: §4.1a list; core via `floorFrac` |
+| should taller Release | FIXED: Variant A text + `taller-release` (moot under B) |
+| should H source / live vh | FIXED: live `vh`, cached top/bottom; `vh-change-without-measure`; H pick stays in TL4 (one source, either is fine) |
+| should breathing gap | FIXED: `margin` cfg, 0 intended |
+| nit §0 quote | FIXED |
+| nit HANDOFF r8/194, r9 | FIXED: refreshed to r11 |
+| nit §8 order | FIXED: TL2 above TL2b |
+| nit §10/§12 placement | DECLINED: cosmetic, cross-refs kept |
+Interface still 18 names (targetOffset, margin, tol, floorFrac, armed, slack are internal/cfg/state).
