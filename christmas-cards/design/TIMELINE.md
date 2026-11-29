@@ -1,6 +1,8 @@
-# TimelineDirector: one deep orchestration module (design r11, 2026-11-29, designer; docs only)
+# TimelineDirector: one deep orchestration module (design r12, 2026-11-29, designer; docs only)
 Binding vocabulary: CONTEXT.md (Machine, Progress, Keyframe/Offset (machine-internal), Segment, Speed multiplier, Duration (return value), Smoothing (machine-owned), TimelineDirector, Trigger, Stop, Release). Facts: TIMELINE-AUDIT.md ("A§n"). Reviews applied: TIMELINE-CRITIQUE-R7.md ("R7§"), TIMELINE-CRITIQUE-R6.md ("C§"), TIMELINE-GAP-REVIEW.md ("G§"). History (r5 appendix, critique responses r1-r4): TIMELINE-HISTORY.md, stale, do not implement from it.
 Labels: **OWNER** = said by the owner (CONTEXT.md or relayed). **PENDING** = owner answer given as a default, awaiting confirm (§9). **DESIGN CHOICE** = designer's, revisable (§9). Nothing else is a rule.
+
+**r12 (2026-11-29, designer; docs only): Q2 answered by owner.** OWNER-STATED (verbatim): "If a machine is too big, I want to scale it down to fit until the paragraph page lifts up to view (and see it in normal size). Hopefully this is unnecessary and not even having to be implemented. But it's a future design consideration if it comes up". Earlier owner words: "Make sure it's a real problem for the printing animation, not page lift." Q2 = Variant B (scale-to-fit), CONDITIONAL and DEFERRED: implement only if measurement (design/MACHINE-HEIGHTS.md) shows a real problem for the printing animation; otherwise not implemented, not in build scope. A scaled machine returns to normal size when the paragraph page lifts up into view (page lift = TL8 Segment). Variant A declined. Open points: §9.15 Q2a-Q2c.
 
 **r11 (2026-11-29, designer; docs only): answers TIMELINE-CRITIQUE-R10.md (§12); §4.1a rewritten (cfg keys in one place, `targetOffset` two lines, clamp containment, `nextStop` tol, `armed` init), §4.2 `armed` rows, §8.1a every check spelled out (no "as r9"), Q2 written as two spec variants (PENDING OWNER).** Q1 DEFAULT (full row); Q2 PENDING OWNER, no default in force (§9.15).
 
@@ -79,10 +81,7 @@ These three are the machine contract, not Director interface (C§3).
 - **Enter rule (animation fully inside usable view)**: at rest AND `|off| <= min(enterFrac*uh/2, max(0,(uh-h)/2) + tol)` (taller: `<= enterFrac*uh/2`), AND, whenever targetY was clamped (page end/top), the containment test `box.top >= y+top - tol` and `box.top+box.h <= y+vh-bottom + tol` (when h <= uh). The band implies containment for unclamped targets (it is the stricter intersection when enterFrac is tight and the box small); at a clamp the centre is off-centre, so containment is ANDed explicitly. `main` padding (base.css:23) makes the last Stop's clamped box clear the buttons; check `clamped-containment` asserts it from the core, adapter shot asserts it live.
 - **`nextStop`**: first Stop with clamped target `> y + tol` (proximity snap lands within sub-px/px of target; without tol Continue would return the CURRENT Stop).
 - **`armed` (initial/seed)**: IDLE -> PLAYING enter row sets `armed = true` (enter band <= breakAway, so true by invariant); `seedTriggers` sets `armed = (|off| <= breakAway)` per machine (a fling-missed restore may be far); flip rows leave it unchanged; `to()` transitions preserve it except where a row sets it. Consequence ACCEPTED (consistent): after a flip while far, a PLAYING machine plays at 1x to DONE offscreen with no later Release (PLAYING ignores flips, Release blocked until re-arm at `|off| <= breakAway`).
-- **Taller than usable (`h > uh`)**: PENDING OWNER (Q2), NO default in force until answered. Two spec variants, both implementable:
-  - **Variant A (top-align + clip)**: `targetOffset` start line; plays anyway; bottom `h-uh` px unviewable AT the Stop; scrolling to see it passes `breakAway` and Releases (FINISHING 5x). Release for a tall box: `breakAway` is measured from the top-aligned target, so the reader cannot read the clipped bottom without Release (check `taller-release`). CRITIC's point, stated: this CONTRADICTS the owner's "make sure the machines are in view" and CONTEXT Stop ("kept fully in view at its stop"); and in landscape (vh ~390 minus 56+ controls = uh ~330) most machines are taller than uh, so the owner's complaint would reappear there.
-  - **Variant B (scale-to-fit)**: wrapper gets CSS `max-height: uh` (var `--uh` from adapter) and the machine scales (uniform transform on the wrapper content) so `h <= uh` always; then every Stop `fits`, only the centre line is used, `taller-*` rows vanish, snap class always `center`. Changes the machine's look in short views (smaller, legible floor via `floorFrac`).
-  Spec both; build whichever the owner picks; TL2b may proceed on the `fits` path (shared by both).
+- **Taller than usable (`h > uh`)**: OWNER-STATED Q2 (r12, verbatim, §9.15) = Variant B (scale-to-fit), CONDITIONAL and DEFERRED. Implement ONLY if design/MACHINE-HEIGHTS.md measurement shows a real problem for the printing animation (not page lift); otherwise NOT implemented, NOT in build scope (TL2b proceeds on the `fits` path alone; no scale code). If built: the machine is scaled down to fit `uh` and returns to normal size when the paragraph page lifts up into view (page lift = TL8 Segment). Mechanism beyond the owner's words is NOT specified here (see §9.15 Q2a-Q2c). Variant A (top-align + clip) was declined by the owner.
 - **Snap**: adapter sets per-Stop class (`start` if h > uh else `center`), re-set each `measure()`. `passed` = fully above `y+top`.
 - **Off / still**: no motion; `next()` still uses `targetOffset`.
 - Terms: "animation size", "usable view" plain words, not in CONTEXT.md.
@@ -180,8 +179,7 @@ Defaults: vh=800, top=0, bottom=56, uh=744, tol=2, enterFrac band e=.25*uh/2.
 - `animsize-fits-enters`: h <= uh, box inside usable view -> enters.
 - `band-but-clipped`: h=.9uh, centre inside band, bottom edge under the buttons -> does NOT enter; enters at the aligned target.
 - `h-equals-uh-boundary`: h==uh at aligned target -> enters (tol).
-- `taller-top-align-plays`: h=1.3uh at top-aligned target (Variant A) -> enters, plays, never waits. (Variant B: no taller rows; scaled h <= uh enters.)
-- `taller-release` (Variant A): top-aligned tall box playing, scroll down by breakAway+1 -> Release fires (documents that the clipped bottom is unreachable without Release).
+- `taller-*` rows: NOT in scope unless Q2 Variant B is triggered by measurement (§4.1a); then rows are TBD after Q2a-Q2c.
 - `clamped-page-end`, `clamped-page-top`: centre unreachable, target clamped -> enters only if containment holds; `nextstop-clamped`: skips a Stop whose clamped target == y.
 - `clamped-containment`: y=maxY, last box laid out with main padding (bottom of box <= y+vh-bottom-... ) -> enters; box 1px below y+vh-bottom+tol -> does NOT enter.
 - `nextstop-snap-epsilon`: y = target-0.5 (and target+0.5) -> returns the NEXT Stop, not the current; y = target-(tol+1) -> returns the current.
@@ -209,7 +207,7 @@ Defaults: vh=800, top=0, bottom=56, uh=744, tol=2, enterFrac band e=.25*uh/2.
 11. User input/visibility cancel of the scroll segment, K carry-over. DESIGN CHOICE (existing behaviour).
 13. **DESIGN CHOICE, owner confirm**: (i) "duration query only if needed (not needed)" and (ii) "Off: Continue still scrolls to next, instantly" were relayed, not in CONTEXT.md; (iii) `at` removal narrows CONTEXT's "overlapping". OWNER CHOSE A 2026-11-29 (keep removal, 18 names; overlap added later only if a caller needs it). Options were: **A** keep removal, 18 names; **B** `overlap` seconds key on `then` (negative offset, 19 names); **C** `at` (seconds after group start, 19).
 14. DESIGN CHOICE, owner confirm: enter needs rest + box centre in `enterFrac` band; REVERSING-at-p0 -> IDLE and re-entry replays; Continue never glides to top.
-15. **OWNER-STATED visible behaviour (2026-11-29, verbatim)**: "The animations happen just outside view because of buttons and things. Make sure the machines are in view for the animations, and be sure to count the space of buttons at bottom and the animation size." Realised by §4.1a. Mechanism (measured fixed bottom UI, CSS-sized wrapper, one target fn) is DESIGN CHOICE. **Owner questions (Q1 default, Q2 and Q3 pending, NOT confirmed):** Q1 the buttons sit bottom-right only; count the full width (recommended, conservative) or only when the machine overlaps the buttons horizontally? Q2 PENDING OWNER, no default: machine taller than the usable view: Variant A top-aligned, bottom clipped (contradicts "in view"; landscape makes most machines taller) or Variant B scale to fit (changes the look in short views)? Q3 Gantry/Systems are excluded from animation size and may still sit under the buttons: include them? Default in force: Q1 full row (both bars always count).
+15. **OWNER-STATED visible behaviour (2026-11-29, verbatim)**: "The animations happen just outside view because of buttons and things. Make sure the machines are in view for the animations, and be sure to count the space of buttons at bottom and the animation size." Realised by §4.1a. Mechanism (measured fixed bottom UI, CSS-sized wrapper, one target fn) is DESIGN CHOICE. **Owner questions (Q1 default, Q3 pending, NOT confirmed; Q2 answered r12):** Q1 the buttons sit bottom-right only; count the full width (recommended, conservative) or only when the machine overlaps the buttons horizontally? Q2 OWNER-STATED (r12, verbatim): "If a machine is too big, I want to scale it down to fit until the paragraph page lifts up to view (and see it in normal size). Hopefully this is unnecessary and not even having to be implemented. But it's a future design consideration if it comes up" = Variant B (scale-to-fit), CONDITIONAL and DEFERRED: only if design/MACHINE-HEIGHTS.md shows a real problem for the printing animation (owner: "Make sure it's a real problem for the printing animation, not page lift."); else not implemented. Variant A declined. UNCLEAR, asked not guessed: Q2a what threshold counts as a "real problem" (MACHINE-HEIGHTS.md: only landscape 844x390 flagged)? Q2b exactly when does "until the page lifts up to view" end (TL8 Segment start, or page in view)? Q2c does the scale apply to the rig only or the whole animation extent? Q3 Gantry/Systems are excluded from animation size and may still sit under the buttons: include them? Default in force: Q1 full row (both bars always count).
 12. CONTEXT.md holds glossary only; the 4.2 table lives here, not there.
 
 Terms (r10): no new glossary term; "usable view" and "animation size" are plain words (owner: "animation size"); "extent" dropped. NOT in CONTEXT.md unless the owner wants a term.
@@ -232,7 +230,7 @@ Terms (r10): no new glossary term; "usable view" and "animation size" are plain 
 | nit 9.15 order | DECLINED: numbering cosmetic, 12 line kept to avoid renumbering cross-refs |
 | nit origami switch height | DECLINED: not a design claim |
 | nit still-unchanged next() | FIXED |
-Owner-level Q1/Q2: DEFAULT (full row; top-align+clip), pending owner, not confirmed. Interface still 18 names (targetOffset, floorFrac, armed are internal/cfg/state, not interface).
+Owner-level Q1: DEFAULT (full row), pending owner, not confirmed. Q2: OWNER-STATED r12 (Variant B, conditional, deferred). Interface still 18 names (targetOffset, floorFrac, armed are internal/cfg/state, not interface).
 
 ## 10. Reviewer decisions
 | item | verdict | why / evidence |
@@ -280,7 +278,7 @@ Owner-level Q1/Q2: DEFAULT (full row; top-align+clip), pending owner, not confir
 ## 12. R10 critique responses (TIMELINE-CRITIQUE-R10.md)
 | finding | verdict |
 |---|---|
-| OWNER Q2 default contradicts "in view" | FIXED: no default in force; Variant A (top-align+clip) and Variant B (scale-to-fit) both specced, PENDING OWNER; critic's contradiction and landscape point written into §4.1a/§9.15 |
+| OWNER Q2 default contradicts "in view" | FIXED r11, superseded r12: owner chose Variant B conditional/deferred, Variant A declined; critic's contradiction and landscape point written into §4.1a/§9.15 |
 | OWNER Q1 add `.lb-switch` left, `.controls` right | FIXED: stated in §4.1a measure rule and §9.15 (full row = both bars always) |
 | OWNER-adjacent Gantry/Systems excluded | FIXED: stated plainly in §4.1a Scope; Q3 asks owner |
 | cfg.js:198 citation | FIXED: it is `labels.band` (60); no gantry clearance found (grep) |
@@ -292,7 +290,7 @@ Owner-level Q1/Q2: DEFAULT (full row; top-align+clip), pending owner, not confir
 | should targetOffset two lines + sign | FIXED |
 | should measure-animsize equality | FIXED: contains + slack; GL via canvas CSS box |
 | should cfg keys in one place; who reduces `bottom` | FIXED: §4.1a list; core via `floorFrac` |
-| should taller Release | FIXED: Variant A text + `taller-release` (moot under B) |
+| should taller Release | MOOT r12: Variant A declined, `taller-release` removed |
 | should H source / live vh | FIXED: live `vh`, cached top/bottom; `vh-change-without-measure`; H pick stays in TL4 (one source, either is fine) |
 | should breathing gap | FIXED: `margin` cfg, 0 intended |
 | nit §0 quote | FIXED |
@@ -300,3 +298,6 @@ Owner-level Q1/Q2: DEFAULT (full row; top-align+clip), pending owner, not confir
 | nit §8 order | FIXED: TL2 above TL2b |
 | nit §10/§12 placement | DECLINED: cosmetic, cross-refs kept |
 Interface still 18 names (targetOffset, margin, tol, floorFrac, armed, slack are internal/cfg/state).
+
+### r12 (owner answer, Q2)
+OWNER-STATED verbatim: "If a machine is too big, I want to scale it down to fit until the paragraph page lifts up to view (and see it in normal size). Hopefully this is unnecessary and not even having to be implemented. But it's a future design consideration if it comes up". Recorded in header, §4.1a, §8.1a, §9.15. Variant A declined. Interface still 18 names.
