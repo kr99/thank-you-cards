@@ -33,7 +33,7 @@ check("seek-from-eq-to-sync", () => {
   const { td, tick } = rig(), m = mk(), h = td.play({ machine: m, from: 0.4, to: 0.4 });
   ok(m.calls.length === 1 && m.calls[0][0] === 0.4, "one sync write");
   ok(h.state === "done" && h.duration === 0, "done, duration 0");
-  tick(16); ok(m.calls.length === 1 || lastP(m) === 0.4, "no motion");
+  tick(16); ok(m.calls.length === 1 && lastP(m) === 0.4, "no motion");
 });
 check("duration-return-value", () => {
   const td = createTimelineDirector(), m = mk(3);
@@ -96,6 +96,13 @@ check("zero-duration-then-next-frame", () => {
   td.play({ machine: m, from: 1, to: 1, then: () => { f++; td.play({ machine: n }); } });
   ok(f === 0, "not yet"); tick(16); ok(f === 1, "next advance"); ok(n.calls.length >= 1, "chained play started");
 });
+check("zero-duration-then-rearm-next-advance", () => {
+  const { td, tick } = rig(), m = mk(); let n = 0;
+  const loop = () => { if (++n < 100000) td.play({ machine: m, from: 1, to: 1, then: loop }); };
+  td.play({ machine: m, from: 1, to: 1, then: loop });
+  tick(16); ok(n === 1, `one re-arm step per advance, got ${n}`);
+  tick(16); ok(n === 2, `second advance runs next, got ${n}`);
+});
 check("supersede-one-of-three", () => {
   const { td, tick } = rig(), a = mk(), b = mk(), c = mk(), h = td.play({ all: [{ machine: a }, { machine: b }, { machine: c }] });
   tick(100); td.play({ machine: b, from: 0, to: 0 });
@@ -106,11 +113,14 @@ check("still-writes-to-once", () => {
   const { td, tick } = rig(), a = mk(), b = mk(), ha = td.play({ machine: a }), hb = td.play({ all: [{ machine: b, from: 1, to: 0.3 }] });
   tick(100); const na = a.calls.length; td.still = true;
   ok(a.calls.length === na + 1 && lastP(a) === 1, "a written to once"); ok(lastP(b) === 0.3, "b to");
-  ok(ha.state === "done" && hb.state === "done", "handles done"); tick(100); tick(100); ok(a.calls.length === na + 1 || lastP(a) === 1, "no more motion");
+  ok(ha.state === "done" && hb.state === "done", "handles done"); tick(100); tick(100); ok(a.calls.length === na + 1 && lastP(a) === 1, "no more motion");
 });
 check("still-drops-then", () => {
   const { td, tick } = rig(), m = mk(); let f = 0;
   td.play({ machine: m, then: () => f++ }); tick(100); td.still = true; tick(100); tick(100); ok(f === 0, "dropped");
+  td.still = false; tick(16);
+  const g = mk(); let h = 0; // queued seek `then` (not yet run) must also be dropped by still
+  td.play({ machine: g, from: 0.5, to: 0.5, then: () => h++ }); td.still = true; tick(100); tick(100); ok(h === 0, "queued seek then dropped");
 });
 check("play-while-still", () => {
   const { td, tick } = rig(), m = mk(); let f = 0; td.still = true;
@@ -143,7 +153,8 @@ check("writes-list-shape", () => {
   ok(w[0][0] === a && w[1][0] === b, "write order"); near(w[0][1], 0.05, "p value");
   td.play({ machine: a, from: 0, to: 1 }); td.play({ machine: a, from: 0.5, to: 0.5 });
   const w2 = tick(0).filter(e => e[0] === a); ok(w2.length === 1 && w2[0][1] === 0.5, "last write wins, once per machine");
-  ok(tick(16).length === 0 || tick(16).every(e => e[0] !== undefined), "idle frame");
+  const w3 = tick(16); ok(w3.length === 1 && w3[0][0] === b, "only b (still playing) written; a idle");
+  b.calls.length = 0; for (let i = 0; i < 40; i++) tick(100); ok(tick(16).length === 0, "fully idle frame: empty list");
 });
 
 if (!ran) { console.log("FAIL: no checks ran"); process.exit(1); }

@@ -56,6 +56,8 @@ function refsOf(name, raw) {
   return out;
 }
 
+// TL1 exemption: remove at TL4 (when map.js/card.js import it). Fails if the exempt file IS reached, so it cannot rot.
+const PENDING_WIRE = ["timeline.js"];
 check("PG1 reach: every file in public/ is index.html or reached from it (HTML src/href, ES imports, CSS @import/url())", () => {
   ok(files.includes("index.html"), "no index.html");
   const seen = new Set(), q = ["index.html"], missing = [];
@@ -65,7 +67,9 @@ check("PG1 reach: every file in public/ is index.html or reached from it (HTML s
     seen.add(f);
     for (const r of refsOf(f, read(f))) q.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), r)).replace(/^\.\//, ""));
   }
-  const stray = files.filter(f => !seen.has(f));
+  const rotted = PENDING_WIRE.filter(f => seen.has(f));
+  ok(!rotted.length, `PENDING_WIRE file now reached from index.html: remove it from PENDING_WIRE (TL4 done): ${rotted.join(", ")}`);
+  const stray = files.filter(f => !seen.has(f) && !PENDING_WIRE.includes(f));
   ok(seen.size > 1, `only ${seen.size} file reached (zero cases)`);
   ok(!stray.length, `not reached from index.html (check-only or leftover): ${stray.join(", ")}`);
   ok(!missing.length, `referenced but missing: ${missing.join(", ")}`);

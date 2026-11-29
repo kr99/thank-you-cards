@@ -7,6 +7,8 @@ export function createTimelineDirector() {
   const byMachine = new Map(); // machine -> its playing segment node
   const writes = new Map();    // machine -> p, since the last advance returned
   let queue = [];              // finished nodes whose `then` is due: { fn, carry }
+  let deferred = [];           // `then`s of zero-duration (seek) finishes: moved into queue at the NEXT advance
+  let deferring = false;
   let last = null;             // last nowMs; null = next advance is a fresh frame (dt 0)
   let stillFlag = false;
   let carryList = null;        // segments started inside a `then`, stepped with the carried overshoot
@@ -18,7 +20,7 @@ export function createTimelineDirector() {
     if (node.state !== "playing") return;
     node.state = state;
     node.handle.state = state;
-    if (state === "done" && node.then && !stillFlag) queue.push({ fn: node.then, carry });
+    if (state === "done" && node.then && !stillFlag) (deferring ? deferred : queue).push({ fn: node.then, carry });
     const par = node.parent;
     if (par && par.state === "playing") {
       if (state === "done") { if (++par.doneCount === par.n) finish(par, "done", carry); }
@@ -59,7 +61,8 @@ export function createTimelineDirector() {
     if (seek) {
       write(m, to);                    // instant seek (or still): one write of `to`
       node.handle.duration = 0;
-      finish(node, "done");            // then dropped by finish when still; else queued for the NEXT advance
+      deferring = true;                // then dropped by finish when still; else runs on the NEXT advance
+      try { finish(node, "done"); } finally { deferring = false; }
       return node;
     }
     write(m, from);                    // the start frame draws `from`
@@ -100,6 +103,7 @@ export function createTimelineDirector() {
       const dt = last === null ? 0 : Math.min(Math.max(nowMs - last, 0), DT_MAX) / 1000;
       last = nowMs;
       for (const seg of active.slice()) step(seg, dt);
+      queue.push(...deferred); deferred = [];
       while (queue.length) {
         const { fn, carry } = queue.shift();
         carryList = [];
@@ -118,7 +122,7 @@ export function createTimelineDirector() {
       stillFlag = v; last = null;      // toggle = fresh frame, dt 0
       if (v) {
         for (const seg of active.slice()) { write(seg.machine, seg.to); drop(seg); finish(seg.node, "done"); }
-        queue = [];                    // no motion, no chain
+        queue = []; deferred = [];     // no motion, no chain
       }
     },
   };

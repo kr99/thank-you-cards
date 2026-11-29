@@ -12,7 +12,7 @@ PENDING defaults: (a) Continue at the card's end: stop, do nothing. (b) Reload /
 const td = createTimelineDirector();       // no rAF, no performance.now, no options
 const frame = td.advance(nowMs, y, vh);    // once per frame; y = scrollY, vh = viewport height (positional, not names)
 td.measure();                              // host calls on load/resize/ResizeObserver; re-reads each bound el once (boxes are cached, never read per frame)
-td.play(machine, { from = 0, to = 1, speed = 1, then })   // a Segment; returns a handle
+td.play({ machine, from = 0, to = 1, speed = 1, then })   // a Segment; returns a handle
 td.play({ all: [segment...], then })                      // Segments together
 td.bind({ machine, el })                   // Trigger: one Stop per call (el = the Stop's box); returns unbind
 td.next()                                  // the global Continue: go to the next animation and start it (§4.4)
@@ -101,7 +101,7 @@ Clock pauses (dt 0 on return); stale scroll segment cancelled (4.6). OWNER: hidd
 - ys easing (card.js:209, motion.js:10) is scroll smoothing for those readers, not progress.
 
 ## 6. Machine-rule grep gate
-Scope: heads, placer, ornament, origami, page, feed, paper, map machine, heads3d-*, placer3d, rig3d, works3d*, arm3d, back3d, kit3d, engine3d, map3d. Fail on: `scrollY|scrollTo|innerHeight|getBoundingClientRect|IntersectionObserver|addEventListener\(["'](scroll|wheel|touch|pointer|click|key)`; `performance\.now|requestAnimationFrame|setTimeout|setInterval`; `stepState|stepTrigger|bind\(|TimelineDirector|timeline-director` and imports of Director code. Allowed: smoothing math on `dt`, `span`, `setProgress`, keyframe tables. Name-based, so the gantry y-data leak is a review rule (§5).
+Scope: heads, placer, ornament, origami, page, feed, paper, map machine, heads3d-*, placer3d, rig3d, works3d*, arm3d, back3d, kit3d, engine3d, map3d. Fail on: `scrollY|scrollTo|innerHeight|getBoundingClientRect|IntersectionObserver|addEventListener\(["'](scroll|wheel|touch|pointer|click|key)`; `performance\.now|requestAnimationFrame|setTimeout|setInterval`; `stepState|stepTrigger|bind\(|TimelineDirector|timeline\.js` and imports of Director code. Allowed: smoothing math on `dt`, `span`, `setProgress`, keyframe tables. Name-based, so the gantry y-data leak is a review rule (§5).
 
 ## 7. Names, recounted (r6 26; target <= 18)
 - Director (6): createTimelineDirector, advance, measure, play, bind, next. Plus `still` (7).
@@ -115,7 +115,7 @@ Scope: heads, placer, ornament, origami, page, feed, paper, map machine, heads3d
 | # | component | file (sole editor) | needs | checks |
 |---|---|---|---|---|
 | B0 | baseline green or owner-retired | checks/, harness | owner (G12) | smoke-v4 (17 modes), labels L11, continue D13, three-gears, three-card S1/PR1 (HARNESS-RERUN-2026-11-29.md:12-17); restore BRIEF-v3.md, samples/gears-picks.html, PRIVATE_TERMS (owner) or retire; retire v2-era A.check/toggle-smoke; checks/out/ created by tune.check (ENOENT) |
-| TL1 | **pure Director core**, spec in §8.1 | NEW public/timeline-director.js | B0 | NEW checks/timeline-director.check.mjs (names in §8.1) |
+| TL1 | **pure Director core**, spec in §8.1 | NEW public/timeline.js | B0 | NEW checks/timeline-director.check.mjs (names in §8.1) |
 | TL2 | `stepTrigger` pure + `seed` + transit rules, fake view | same file or trigger-core.js | TL1 | pure checks: table 4.2 rows, hysteresis, fling, seed, still, geometry mute |
 | TL3 | prototype: CSS proximity snap + observe-only Release (gate G9) | throwaway sample | TL2 | the devices in 4.5; decide before TL4 |
 | TL4 | pilot: map as Machine on Director, `bind`/`measure` DOM adapter | map.js, card.js (sole editor of tick/host), motion.js | TL2, TL3 | core.check, map.check harness, pt.check J |
@@ -132,7 +132,7 @@ Gantry/page/K/trigger work is NO-GO until B0 is green and the PENDING owner answ
 - **State**: active Segments `{machine,from,to,speed,el,duration,handle}`; map machine -> active Segment (supersede); last-now; queue of pending `then`s; still flag.
 - **Clock**: first call or after a still toggle: dt 0. dt = min(now-last, DT_MAX)/1000; el += dt*speed (speed <= 0 or NaN = seek). Order per `advance`: advance clocks, write p, finish segments (write `to` exactly), run queued `then`s (overshoot carried), return writes.
 - **Fake machine** records `[p,dt]` per call; `span` constant (e.g. 2 s per unit).
-- **Checks** (checks/timeline-director.check.mjs): `linear-exact-ends`, `speed-multiplier-duration`, `reverse-from-gt-to`, `seek-from-eq-to-sync`, `duration-return-value`, `group-longest-duration`, `group-member-superseded`, `unequal-speed-group`, `then-after-finish-carry`, `then-chain-same-advance`, `then-not-on-superseded`, `then-not-on-cancelled`, `then-play-reentrancy-queued`, `zero-duration-then-next-frame`, `supersede-one-of-three`, `still-writes-to-once`, `still-drops-then`, `play-while-still`, `cancel-idempotent`, `dt-clamp`, `first-frame-dt-0`, `writes-list-shape`.
+- **Checks** (checks/timeline-director.check.mjs): `linear-exact-ends`, `speed-multiplier-duration`, `reverse-from-gt-to`, `seek-from-eq-to-sync`, `duration-return-value`, `group-longest-duration`, `group-member-superseded`, `unequal-speed-group`, `then-after-finish-carry`, `then-chain-same-advance`, `then-not-on-superseded`, `then-not-on-cancelled`, `then-play-reentrancy-queued`, `zero-duration-then-next-frame`, `zero-duration-then-rearm-next-advance`, `supersede-one-of-three`, `still-writes-to-once`, `still-drops-then`, `play-while-still`, `cancel-idempotent`, `dt-clamp`, `first-frame-dt-0`, `writes-list-shape`.
 - TL2 checks: one table row per test: every 4.2 row incl. the flip rows, seed, rest-by-clock, fling, band-enter, geometry mute, Continue = plain next.
 
 ## 9. Open choices (PENDING = owner default given; DESIGN CHOICE = designer)
