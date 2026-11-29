@@ -47,4 +47,4 @@ The reader scrolling hard enough to break away from a stop, so the machine begin
 - Release downward (machine moves up and out of view): the machine plays to its end at 5x speed or more.
 - If the reader reverses direction after a release, playback flips instantly and continues from the current progress.
 - Hidden tab pauses playback. Tuning edits apply from the next segment.
-- Off mode and reduced motion: design choice, not an owner statement (see design/TIMELINE.md); no motion, machines at the end state.
+- Off mode and reduced motion: no motion; machines go straight to the end state. (Owner, 2026-11-29: this line can be trusted as quoted.)
