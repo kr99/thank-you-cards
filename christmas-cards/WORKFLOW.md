@@ -40,10 +40,14 @@ notion-source: https://app.notion.com/p/423c1a616461812d9d88dc1258313185 (source
 - 2026-11-25: instead of many parallel agents → max ~2 at once, one in design while another in implementation.
 - 2026-11-25: instead of publishing only at the end → publish after each component passes review.
 
-## Process rules v2 (owner 2026-11-30: "Yes, adopt all of it EXCEPT reviewers can never be the same agent. Find another way to improve review. And a way to reduce context bloat per agent")
-Source of truth is Notion; orchestrator MUST paste this block there (see design/PROCESS-TRANSCRIPT-CRITIQUE.md, PROCESS-ASK-MATT.md §4a, AGENT-BRIEF.md).
-- **Reviewer rule (owner's words only):** "reviewers can never be the same agent". Orchestrator's reading, not owner-confirmed, revisable: reviewer differs from the author and is fresh each round; implement+fix may be one agent; review is always a different agent.
-- Design critique capped at 1 round for small amendments; new visible behaviour max 3 revise/critique rounds, then build. One code review per slice, max 2 review rounds; then owner.
-- Review quality (no reuse): standard checklist (AGENT-BRIEF.md §3): spec-row trace table, 2 mutation tests, NOT VERIFIED list, severity rubric, `OWNER SEES:` line; lens rotates per round (spec / standards / adversarial); round 2 reads only findings file + delta diff.
-- Tests/measurements saved as checks/*.check.mjs; Edit tool only; no Python edits/.py files; no throwaway prototypes; harness creates copy/ itself; one `checks/run-all.mjs`; slow checks once per slice.
-- Context: every brief = AGENT-BRIEF.md preamble, <=4-file read list with ranges, token budget, reply <=7 lines; per-step slice files; delta notes not history; TIMELINE.md split per design/TIMELINE-SPLIT-PLAN.md; cheaper model for mechanical agents.
+## Process rules v3 (owner 2026-11-30: "Sure. And clean up reference files to follow the honey skill and avoid unnecessary cruft. I think we only really need one review round per implementation. The review and implementer should friendly debate the findings till they agree, directly, with limits. Only escalate higher priority things where one agent is confident of the need, for a final say from the parent agent. Proceed"; earlier same day: "Yes, adopt all of it EXCEPT reviewers can never be the same agent. Find another way to improve review. And a way to reduce context bloat per agent"; also "Only compress files that are needed immediately and ongoing")
+Source of truth is Notion; orchestrator pastes this block there.
+- **Reviewer rule (owner's words only):** "reviewers can never be the same agent". Any reading is orchestrator reading, unconfirmed.
+- **One review round per implementation.** Reviewer (different agent from implementer) writes findings file once.
+- **Direct debate:** reviewer and implementer SendMessage each other about findings. Limits: <=3 exchanges per finding, <=1 short message each per exchange. Both write the outcome to the review file. Agree -> fixed, or declined + reason.
+- **Escalation:** unresolved item goes to parent (orchestrator) ONLY if (a) higher priority ([must] / correctness / owner-visible) AND (b) one side states confidence + the concrete need. Parent decides once, final. [should]/[nit] never escalate: implementer decides.
+- Design critique: 1 round for small amendments; new visible behaviour max 3 revise/critique rounds, then build.
+- Review quality: checklist in AGENT-BRIEF.md §3 (trace table, 2 mutation tests, NOT VERIFIED, `OWNER SEES:`); reviewer reads findings + delta diff only.
+- Tests/measurements saved as checks/*.check.mjs; Edit tool only; no Python edits/.py files; no throwaway prototypes; one `checks/run-all.mjs`; slow checks once per slice.
+- Context: every brief = AGENT-BRIEF.md preamble, <=4-file read list with ranges, token budget, reply <=7 lines; delta notes not history; TIMELINE-CORE.md + one appendix; cheaper model for mechanical agents.
+- Docs: honey style (terse, no cruft). Compress only files in active use; never ADRs, CONTEXT.md, owner quotes.
