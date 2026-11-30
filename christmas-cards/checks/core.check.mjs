@@ -294,6 +294,13 @@ check("adapter measure keeps the state (no restart), mutes Release until rest, r
   r.at(DOWN_Y, 16); r.at(DOWN_Y, 40); ok(r.m.p < 1 && r.m.p > p0, `Release not muted until rest: ${r.m.p}`);   // 1x: 40 ms moves p by .02
   r.rest(); r.at(IN_Y, 16); r.rest(100); r.at(DOWN_Y, 16); r.at(DOWN_Y, 60); ok(r.m.p > .9 || r.m.p === 1, "re-armed Release after measure + return did not fire");
 });
+check("adapter measure-muted: after measure() armed is true again (in band) but a Release-sized move before rest must not reverse (mutant: no muted)", () => {
+  const r = rig(); r.playing(); for (let i = 0; i < 4; i++) r.at(IN_Y, 50);
+  r.td.measure(); r.at(IN_Y, 50); r.at(IN_Y, 50);                       // armed again, no rest yet (y unchanged < restMs)
+  const p0 = r.m.p; r.at(UP_Y, 16); r.at(UP_Y, 40);
+  ok(r.m.p >= p0, `Release up fired before rest after measure: p ${p0} -> ${r.m.p}`);
+  r.rest(); r.at(UP_Y, 16); r.at(UP_Y, 40);                              // at rest it is unmuted, but the edge needs armed (re-armed only in band): no assertion on direction
+});
 check("vh-change-without-measure: a new vh with the same insets centres on the new usable centre", () => {
   const r = rig(); r.at(0); r.at(1100 - 322, 16, 700); r.rest();   // vh 700: uh 644, centre y + 322
   ok(r.m.p > 0, "did not enter at the new usable centre");
