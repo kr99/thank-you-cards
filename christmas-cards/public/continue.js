@@ -1,9 +1,10 @@
-// Next page lever (component K, design/K.md r4.1). A brass lever in .controls: each press glides (one tween at cont.fast)
-// to the next stop B gives (a page centred in flow, or the map) and, on arrival, asks B to start that page (a no-op
-// unless it is idle). A second press while gliding skips to the stop after. On the last stop it reads "Back to top".
-// Motion off: a press jumps. The reader's own input (wheel, touch, pointer, scroll keys, a scrollbar drag) cancels;
-// plain scrolling never does. No rAF of its own: B calls tick(now) first in each motion-on frame.
-// Host (card.js, B4r): { stops() -> [{y, i}] (i = page index or "map"), still(), start(i), replay(i) }; K never replays.
+// Next page lever (component K, design/K.md r4.1). A brass lever in .controls: owner, "Continue goes to the next animation and starts it".
+// A press asks the TimelineDirector (td.next, TL5) to scroll to the next Stop below, a Segment on this file's glide Machine (one tween at
+// cont.fast); on arrival the Director's own enter row starts that Stop's machine. A second press while gliding retargets to the Stop after.
+// At the card's end a press does nothing (owner). Motion off: a press jumps. The reader's own input (wheel, touch, pointer, scroll keys, a
+// scrollbar drag) cancels; plain scrolling never does. No rAF and no tick of its own: the Director's frame writes the glide.
+// Host (card.js): { next(onArrive) -> {machine, handle} | null, still(), stopOf(machine) -> {i} (i = page index or "map") }.
+// Correction (TL5): instead of K's stops list, `at`, tick, "Back to top" and host.start -> the Director's next() (design/TIMELINE.md §4.4, §4.6).
 // Corrections (2026-11-26):
 //   instead of a paced scroll through each pinned page (pageS/gapS) -> one fast tween to the next page; the page's own print clock plays it (D7, owner 15:03).
 //   instead of each repeat of a held Enter skipping a page -> a held Enter is one press (critique K-r2).
@@ -14,18 +15,10 @@
 //   shows "Next page", "Next" below 600 px (B4r said 480; moved for fit, critique K-r2). Open: the owner hasn't been asked
 //   "Continue" or "Next page" (DESIGN-v4 open question 2, default keep). The code names (continue.js, createContinue,
 //   data-label "continue") stay as they are until he answers (arch C6).
-import { cont, core } from "./cfg.js";
+import { cont } from "./cfg.js";
 import { smootherInt } from "./svg.js";
 
 // ---- pure helpers ----
-// The next stop: while `from` is still within C.ahead of `at` (the stop K last arrived at), the one after it in the list,
-// even at the same y (pages clamped at the card's end share maxY); otherwise the first stop with y > from + C.ahead.
-export function nextStop(stops, from, C = cont, at = null) {
-  const k = at ? stops.findIndex(s => s.i === at.i) : -1;
-  if (k >= 0 && Math.abs(from - stops[k].y) <= C.ahead) return stops[k + 1] ?? null;
-  return stops.find(s => s.y > from + C.ahead) ?? null;
-}
-
 const I = smootherInt; // ∫ smootherstep, I(1) = .5 (svg.js; v3 nits, arch C1: instead of a hand-rolled copy here)
 // Wall-time profile from y0 to y1: constant C.fast px/s between smootherstep speed ramps; D clamped to C.maxS.
 // at(0) = y0, at(τ ≥ dur) === y1, monotone.
@@ -49,11 +42,22 @@ export function firstSentence(text, C = cont) {
   return s;
 }
 
-const TEXTS = { next: { long: "Next page", short: "Next", aria: "Next page" },
-                back: { long: "Back to top", short: "Top", aria: "Back to top of the card" } };
-export const textsOf = which => TEXTS[which];
-export const statusOf = (stop, nPages, text) => stop === "top" ? "Top of the card"
-  : stop.i === "map" ? "Travel map" : `Paragraph ${stop.i + 1} of ${nPages}. ${firstSentence(text)}`;
+export const statusOf = (stop, nPages, text) => stop.i === "map" ? "Travel map" : `Paragraph ${stop.i + 1} of ${nPages}. ${firstSentence(text)}`;
+
+// The scroll Machine (design/TIMELINE.md §4.6): p 0 → 1 over the profile's wall time (span = dur), scrollTo on each write, read back so a clamp
+// ends it; a scroll that moved by more than C.slack since the last write is the reader's (scrollbar drag): onDrift() (the lever cancels).
+export function glideOf(y0, y1, opts, onDrift, C = cont) {
+  const prof = profileOf(y0, y1, opts, C);
+  let last = y0;
+  return {
+    span: () => prof.dur,
+    setProgress(p) {
+      if (Math.abs(scrollY - last) > C.slack) return onDrift();
+      scrollTo(0, prof.at(p * prof.dur));
+      last = scrollY;
+    }
+  };
+}
 
 // ---- the lever: an iron quadrant, a copper ratchet and pawl, an iron arm with a glass knob (the lamp) ----
 const ICON = `<svg class="ct-icon" viewBox="0 0 22 30" width="22" height="30" aria-hidden="true">` +
@@ -66,60 +70,37 @@ const SCROLL_KEYS = new Set(["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Arro
 export function createContinue(mount, host) {
   if (!mount) {
     console.warn("continue: no .controls");
-    return { tick() {}, cancel() {}, get state() { return { playing: false, back: false, target: null, lastCancel: null }; } };
+    return { cancel() {}, get state() { return { playing: false, target: null, lastCancel: null }; } };
   }
   const motion = mount.querySelector(".motion-toggle"); // DOM order = reading order: K before Motion (CSS order agrees)
   (motion ?? mount).insertAdjacentHTML(motion ? "beforebegin" : "beforeend", `<button class="ct-lever" type="button" data-label="continue" aria-label="Next page">${ICON}` +
     `<span class="ct-long">Next page</span><span class="ct-short">Next</span></button><p class="ct-status" role="status"></p>`);
   const btn = mount.querySelector(".ct-lever"), status = mount.querySelector(".ct-status");
-  const long = btn.querySelector(".ct-long"), short = btn.querySelector(".ct-short");
-  let playing = false, back = false, target = null, at = null, prof = null, tau = 0, prev = null, last = 0, lastCancel = null, shown = "next";
+  let playing = false, target = null, handle = null, lastCancel = null;
 
-  const pageCount = () => host.stops().filter(s => s.i !== "map").length;
+  const pageCount = () => document.querySelectorAll("#message .sheet").length;
   const textOf = i => document.querySelectorAll("#message .sheet")[i]?.querySelector("p")?.textContent ?? "";
-  function setText() { // dirty-checked; while playing the text stays as at the press
-    if (playing) return;
-    const which = nextStop(host.stops(), scrollY, cont, at) ? "next" : "back";
-    if (which === shown) return;
-    shown = which;
-    const t = textsOf(which);
-    long.textContent = t.long; short.textContent = t.short; btn.setAttribute("aria-label", t.aria);
-  }
   function announce(stop) { // cleared first, so a repeat re-announces
     status.textContent = "";
-    status.textContent = statusOf(stop, pageCount(), stop === "top" ? "" : textOf(stop.i));
+    status.textContent = statusOf(stop, pageCount(), textOf(stop.i));
   }
   function stop(reason) {
     if (!playing) return;
+    handle?.cancel();
     playing = false; lastCancel = reason;
     btn.classList.remove("playing");
   }
-  function arrive() {
+  function arrive(machine) {
     playing = false;
     btn.classList.remove("playing");
-    at = back ? null : target;
-    if (back) announce("top");
-    else { if (typeof target.i === "number") host.start(target.i); announce(target); } // the map starts on its own threshold
-    setText();
+    announce(host.stopOf(machine));
   }
-  function press() {
-    const stops = host.stops();
-    if (host.still()) { // jump: every page is already printed
-      const t = nextStop(stops, scrollY, cont, at);
-      at = t;
-      scrollTo(0, t ? t.y : 0);
-      announce(t ?? "top");
-      setText();
-      return;
-    }
-    if (playing) { // skip: retarget to the stop after, from where the glide is now
-      const next = back ? null : nextStop(stops, target.y, cont, target);
-      if (next) { prof = profileOf(last, next.y, { easeIn: 0 }); target = next; tau = 0; prev = null; }
-      return;
-    }
-    target = nextStop(stops, scrollY, cont, at); back = !target;
-    prof = profileOf(scrollY, back ? 0 : target.y);
-    playing = true; tau = 0; prev = null; last = scrollY; lastCancel = null;
+  function press() { // nothing below: do nothing (owner)
+    const r = host.next(arrive);
+    if (!r) return;
+    handle = r.handle; target = host.stopOf(r.machine);
+    if (handle.state !== "playing") return arrive(r.machine); // Off: the Director jumped
+    playing = true; lastCancel = null; // a press mid-glide retargets: the Director cancelled the old glide
     btn.classList.add("playing");
   }
 
@@ -131,19 +112,9 @@ export function createContinue(mount, host) {
   addEventListener("touchstart", e => { if (outside(e)) stop("touch"); }, opts);
   addEventListener("pointerdown", e => { if (outside(e) && !e.target.closest?.(".lb-switch")) stop("pointer"); }, opts);
   addEventListener("keydown", e => { if (SCROLL_KEYS.has(e.key) || (e.key === " " && outside(e))) stop("key"); }, opts);
-  addEventListener("scroll", setText, { passive: true }); // the text only: scrolling never cancels
 
   return {
-    tick(now) {
-      if (!playing) return;
-      if (Math.abs(scrollY - last) > cont.slack) return stop("drift"); // the reader dragged the scrollbar
-      tau += prev == null ? 0 : Math.min(now - prev, core.dtMax * 1000) / 1000; // a hidden tab resumes where it left off
-      prev = now;
-      scrollTo(0, prof.at(tau));
-      last = scrollY; // read back: absorbs rounding and clamping
-      if (tau >= prof.dur) arrive();
-    },
     cancel(reason = "host") { stop(reason); },
-    get state() { return { playing, back, target, lastCancel }; }
+    get state() { return { playing, target, lastCancel }; }
   };
 }

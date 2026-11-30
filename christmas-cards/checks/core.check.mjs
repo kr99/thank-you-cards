@@ -1,6 +1,6 @@
 // Component B checks for the eased scroll (design/B.md "core.check"). Run: node checks/core.check.mjs (node only).
 // Owner correction 2026-11-25: motion must ease smoothly toward the scroll however it arrives (notched wheels).
-import { easeScroll, velocity, playP, liftAt, easeTo, startsAt, seedState, stepState, pOf, stopsOf, coverAt, createTriggers, bottomSpace, TRIGGER } from "../public/motion.js";
+import { easeScroll, velocity, playP, liftAt, easeTo, liftOf, stepLift, pagePose, pageSpan, coverAt, createTriggers, bottomSpace, TRIGGER } from "../public/motion.js";
 import { createTimelineDirector } from "../public/timeline.js";
 import { stepTrigger } from "../public/trigger-core.js";
 import { core, cycle } from "../public/cfg.js";
@@ -156,69 +156,39 @@ check("K3 easeTo: within snap in ≤ 5τ, frame-rate independent, dt ≤ 0 holds
   return `${t.toFixed(3)} s`;
 });
 const VHk = 844, H = 300;
-const fOf = (top, y, t = 0, dt = 1 / 60) => ({ t, dt, y, vh: VHk, top, h: H });
-check("K4 seedState: top at at·vh → printed and caught (lift follows the scroll); 1 px lower → idle", () => {
-  const top = 2000, y = top - PL.at * VHk;
-  const s = seedState(fOf(top, y), PL), s1 = seedState(fOf(top + 1, y), PL);
-  ok(s.state === "printed" && s.caught && s.shown === liftAt(top + H / 2 - y, VHk, PL.lift), `at: ${JSON.stringify(s)}`);
-  ok(s1.state === "idle", `1 px lower: ${s1.state}`);
-  ok(startsAt(top, y, VHk, PL.at) && !startsAt(top + 1, y, VHk, PL.at), "startsAt");
+const JT = PT + PL.exit; // the whole job, s
+check("K4 pageSpan / pagePose (TL5: a page is a Machine, q 0..1 over T + exit): span, clock, ends exact, the exit after T", () => {
+  ok(pageSpan(0, 1, PL) === JT && pageSpan(1, .25, PL) === .75 * JT && pageSpan(.5, .5, PL) === 0, "span");
+  const q0 = pagePose(0, 0, PL, END), qT = pagePose(PT / JT, 0, PL, END), q1 = pagePose(1, 0, PL, END);
+  ok(q0.p === 0 && q0.mp === 0 && q0.md === 0 && q0.tm === 0, `q 0 ${JSON.stringify(q0)}`);
+  ok(qT.mp === END && qT.md === 0 && Math.abs(qT.tm - PT) < 1e-9, `q T/J ${JSON.stringify(qT)}`);
+  ok(q1.mp === END && q1.md === 1 && q1.tm === JT && q1.p === END, `q 1 ${JSON.stringify(q1)}`);
+  ok(pagePose(.5 * PT / JT, 0, PL, END).md === 0 && Math.abs(pagePose((PT + PL.exit / 2) / JT, 0, PL, END).md - .5) < 1e-9, "the exit is linear over [T, T + exit]");
 });
-// Scripted run: frames at 60 fps; y(t) given.
-function runPage(st, top, yOf, t0, t1, dt = 1 / 60) {
-  const out = [];
-  for (let t = t0; t <= t1 + 1e-9; t += dt) {
-    const f = fOf(top, yOf(t), t, dt), before = JSON.stringify(st), next = stepState(st, f, PL, END);
-    ok(JSON.stringify(st) === before, "stepState mutated its input");
-    out.push({ t, y: f.y, prev: st, st: next, p: pOf(next, t, PL, END) });
-    st = next;
+check("K5 stepLift: a caught lift follows liftOf exactly both ways; a natural end eases within 5τ; p continuous at the hand-off; no mutation", () => {
+  const box = { top: 3000, h: H }, yMid = box.top + H / 2 - (PL.lift.from + PL.lift.to) / 2 * VHk, at = y => liftOf({ y, vh: VHk, ...box }, PL);
+  ok(at(yMid) > 0 && at(yMid) < 1 && at(box.top + H + 9999) === 1 && at(0) === 0 && at(box.top + H / 2 - .5 * VHk) === 1, "liftOf ends");
+  // a natural end: shown 0, not caught; the target is the middle of the lift
+  let lift = { shown: 0, caught: false }, t = 0;
+  const done = pagePose(1, lift.shown, PL, END);
+  ok(done.p === END && pagePose(PT / JT - 1e-9, 0, PL, END).p < END + 1e-12, "p not continuous at the hand-off");
+  while (!lift.caught && t < 10) { lift = stepLift(lift, at(yMid), 1 / 64, PL); t += 1 / 64; }
+  ok(lift.caught && lift.shown === at(yMid) && t <= 5 * PL.lift.tau + 1 / 64, `caught after ${t.toFixed(2)} s`);
+  const frozen = Object.freeze({ shown: .3, caught: false });
+  ok(stepLift(frozen, .9, 1 / 60, PL).shown > .3, "stepLift mutated or stalled");
+  // once caught: shown = liftOf every frame, both ways
+  let seen0 = false, seen1 = false;
+  for (let i = 0; i < 400; i++) {
+    const y = yMid + 300 * Math.sin(i / 20); lift = stepLift(lift, at(y), 1 / 60, PL);
+    ok(lift.caught && lift.shown === at(y), `shown ${lift.shown} ≠ lift at y ${y}`);
+    seen0 ||= lift.shown === 0; seen1 ||= lift.shown === 1;
   }
-  return out;
-}
-check("K5 stepState: threshold once; skip rules; play → printed at T + exit (PT1); catch-up; lift both ways; replay; no mutation", () => {
-  const top = 3000, startY = top - PL.at * VHk, idle = { state: "idle", t0: 0, shown: 0, caught: true };
-  // 1 threshold fires exactly once, at the first frame the top reaches at·vh
-  const tr = runPage(idle, top, t => startY - 200 + 100 * t, 0, 4);
-  ok(tr.filter(r => r.prev.state === "idle" && r.st.state === "play").length === 1, "threshold fired more or less than once");
-  const fired = tr.find(r => r.st.state === "play");
-  ok(startsAt(top, fired.y, VHk, PL.at) && !startsAt(top, tr[tr.indexOf(fired) - 1].y, VHk, PL.at) && fired.st.t0 === fired.t, "fired at the wrong frame");
-  // 2 an idle page skipped past becomes printed without playing
-  const sk = stepState(idle, fOf(top, top + H + 1), PL, END);
-  ok(sk.state === "printed" && sk.caught && sk.shown === 1 && sk.t0 === -Infinity, `skipped idle: ${JSON.stringify(sk)}`);
-  // 3 a playing page whose bottom goes above the viewport is printed and caught on that frame
-  const pl = { state: "play", t0: 0, shown: 0, caught: true }, sp = stepState(pl, fOf(top, top + H + .5, 1), PL, END);
-  ok(sp.state === "printed" && sp.caught && sp.shown === 1 && sp.t0 === -Infinity, `skipped play: ${JSON.stringify(sp)}`);
-  ok(stepState(pl, fOf(top, top + H - .5, 1), PL, END).state === "play", "skip fired with the bottom still on screen");
-  // 4 play → printed at exactly T + exit (centre held at the lift's middle), then the catch-up ends caught.
-  // PT1: instead of printed at T -> T + exit; p holds END through the exit (the page waits for the machines).
-  const yMid = top + H / 2 - (PL.lift.from + PL.lift.to) / 2 * VHk, JT = PT + PL.exit;
-  const run = runPage(pl, top, () => yMid, 0, JT + 6 * PL.lift.tau, 1 / 64);
-  const done = run.find(r => r.st.state === "printed");
-  ok(done.t >= JT && done.t - 1 / 64 < JT && done.st.shown === 0 && !done.st.caught, `printed at ${done.t}`);
-  ok(done.p === END && run[run.indexOf(done) - 1].p === END && run.find(r => r.t >= PT).p === END && run.filter(r => r.t < PT).at(-1).p < END,
-     "p not continuous at the hand-off");
-  const caught = run.find(r => r.st.caught && r.st.state === "printed");
-  ok(caught && caught.t - done.t <= 5 * PL.lift.tau + 1 / 64, "catch-up didn't end within 5τ");
-  // 5 once caught, shown = liftAt every frame, both ways; scrolling back never makes it idle
-  const back = runPage(caught.st, top, t => yMid + 300 * Math.sin(t * 3), 0, 6);
-  for (const r of back) {
-    ok(r.st.state === "printed", "left printed");
-    ok(r.st.shown === liftAt(top + H / 2 - r.y, VHk, PL.lift), `shown ${r.st.shown} ≠ lift at y ${r.y}`);
-  }
-  ok(back.some(r => r.st.shown === 0) && back.some(r => r.st.shown === 1), "lift not exercised both ways");
-  // 6 a replay (card.js: {play, t0, shown 0, caught false}) plays from p 0
-  const rp = { state: "play", t0: 10, shown: 0, caught: false };
-  ok(pOf(rp, 10, PL, END) === 0 && stepState(rp, fOf(top, yMid, 10), PL, END).state === "play", "replay");
-  return `fired at y ${fired.y.toFixed(0)}, printed at ${done.t.toFixed(3)} s, caught after ${(caught.t - done.t).toFixed(2)} s`;
+  ok(seen0 && seen1, "lift not exercised both ways");
+  // a printed page's p: end + (1 - end)·shown, exactly 1 at shown 1
+  ok(pagePose(1, 1, PL, END).p === 1 && pagePose(1, 0, PL, END).p === END && Math.abs(pagePose(1, .5, PL, END).p - (END + (1 - END) / 2)) < 1e-12, "p at shown");
+  return `caught after ${t.toFixed(2)} s`;
 });
-check("K6 pOf: 0 idle, exactly 1 at shown 1, continuous at the hand-off (end on both sides)", () => {
-  ok(pOf({ state: "idle", t0: 0, shown: 0, caught: true }, 9, PL, END) === 0, "idle");
-  ok(pOf({ state: "printed", t0: 0, shown: 1, caught: true }, 9, PL, END) === 1, "shown 1");
-  ok(pOf({ state: "play", t0: 0, shown: 0, caught: true }, PT, PL, END) === END && pOf({ state: "printed", t0: 0, shown: 0, caught: false }, PT, PL, END) === END, "hand-off");
-});
-check("K7 stopsOf / coverAt", () => {
-  const s = stopsOf([{ y: 300, i: 2 }, { y: NaN, i: 9 }, { y: null, i: "map" }, { y: Infinity, i: 8 }, { y: 100, i: 0 }, { y: 100.6, i: 1 }, { y: 300.5, i: "map" }, { y: 300, i: 3 }, null], 1);
-  ok(JSON.stringify(s) === JSON.stringify([{ y: 100, i: 0 }, { y: 100.6, i: 1 }, { y: 300, i: 2 }, { y: 300, i: 3 }]), `stopsOf ${JSON.stringify(s)}`); // pages kept, map deduped
+check("K7 coverAt", () => {
   const vh = 900, y = 0; // band 300..600
   ok(coverAt([{ top: 200, h: 500 }], y, vh) === 1, "full");
   ok(coverAt([{ top: 0, h: 250 }, { top: 650, h: 100 }], y, vh) === 0, "gap");

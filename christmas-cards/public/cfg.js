@@ -14,24 +14,29 @@ export const gear = { tooth: .46, pressureDeg: 20, rimFrac: .12, rimMin: 2.5, hu
                       finish: { walls: { n: 4, dx: .7, dy: 1 }, engraveMin: 14, sun: { wide: [[3, 0]], narrow: [[4, 1]] }, maxMasks: 3 } };
 // --- B (core) ---
 // ease: time constant τ (s) of the eased scroll every part reads; settle: the last gap (px) under which it lands exactly;
-// dtMax: longest frame step (s), so a stalled tab doesn't leap; debugR: ?debug point radius (px); stopEps: K's stops closer
-// than this (px) merge.
+// dtMax: longest frame step (s), so a stalled tab doesn't leap; debugR: ?debug point radius (px).
 // play: one page's print timer (D7, B4r §2). T: s for p 0 → cycle.phases.turn[0] (the timer's end, read from C, not repeated here);
-// at: a page starts when its top is at or above at·vh (eased scroll); tapSlop: px a tap may move;
+// tapSlop: px a tap may move;
 // lift: p turn[0] → 1 follows the scroll: 0 with the page centre at from·vh, 1 at to·vh; tau: catch-up ease (s);
 // snap: |shown − target| under which the catch-up ends and the lift follows the scroll exactly; .007, not B4r's .002, so a full
 // gap (0 → 1) ends within 5τ (e^−5 ≈ .0067, while .002 takes 6.2τ): the last step is under 1° of the turn.
-// restore: s after the first loop frame in which a scroll with no user input before it re-seeds (a late scroll restore).
-// lead: a page also starts once the previous page's centre is at or above lead·vh (reading the one above, owner 15:03);
+// restore: s after the first loop frame in which a scroll with no user input before it resets the eased scroll (a late scroll restore).
 // exit: s after T in which the machines rise and fade on the job's own time (mph.drop 0 → 1); the page lifts only after.
 //   PT1 (design/PT.md §2, owner 00:34): instead of a play of T with the machines' exit on the scroll lift -> T + exit on
-//   the job's time. instead of PT's at 1.0 -> .95 kept: under the 92svh hero page 1's top sits at ≈ .995·vh, so at 1 would
-//   seed it printed at load (smoke-v4 5: idle at Y 0; the hero's "Scroll to run the press"). at, lead, exit: deferred: tunable.
+//   the job's time. exit: deferred: tunable.
+// Correction (TL5, design/TIMELINE.md §4): instead of `at` (the scroll threshold) and `lead` (the previous page's centre)
+//   -> the Director's triggers start a page (`trigger` below); a page is a Machine whose
+//   progress p runs the whole job, 0 → 1 over T + exit s.
 // topBand: px along the window's top that L's stage tags sit under (G4's engine unit sits under the gantry runway instead).
 //   instead of core.tray (retired with the tray, B4r) -> topBand alone; the tray's other numbers are gone (owner 17:39: no tray).
-export const core = { ease: .12, settle: .5, dtMax: .1, debugR: 3, stopEps: 1,
-                      play: { T: 6.6, at: .95, lead: .6, exit: 1, tapSlop: 8, restore: .5, lift: { from: .85, to: .6, tau: .35, snap: .007 } },
+export const core = { ease: .12, settle: .5, dtMax: .1, debugR: 3,
+                      play: { T: 6.6, exit: 1, tapSlop: 8, restore: .5, lift: { from: .85, to: .6, tau: .35, snap: .007 } },
                       topBand: 24 };
+// TimelineDirector triggers (TL4/TL5, design/TIMELINE.md §4.1a, §4.5). DEFAULTS, unconfirmed by the owner (TL3 dropped; tune on the real
+// card with ?snap): enterFrac = enter band as a share of the usable half-height; breakAway = Release px (floor; the core raises it to the
+// band); flipPx = px of scroll against the heading that flips REVERSING <-> PLAYING; restMs = rest by clock (ms); release = FINISHING speed
+// (a multiple of 1x, floor 5, owner: "5x or more"); tol = px of slack in the containment test.
+export const trigger = { enterFrac: .4, breakAway: 160, flipPx: 8, restMs: 150, release: 5 };
 // --- C (cycle) ---
 // Corrections (2026-11-26, C5): instead of a pinned, vh-tall sticky stage scrubbed by the scroll -> a stage that is the
 //   sheet's own flow box (plus rigUp), with p handed in by B's timer and lift (D7); instead of the stack into the output
@@ -186,10 +191,10 @@ export const works = {
 export const perf = { window: 1000, long: 50, keep: 120 };
 // --- K (continue) ---
 // fast: px/s of every Next page tween; easeIn/easeOut: s of the smootherstep speed ramps at the ends (no easeIn on a skip);
-// maxS: longest tween (s, before the ramps); ahead: px past the scroll a stop must be to count as next;
+// maxS: longest tween (s, before the ramps);
 // slack: px of scroll drift between frames that means the reader scrolled (scrollbar drag);
 // sayMax: longest paragraph excerpt the status reads (characters).
-export const cont = { fast: 900, easeIn: .3, easeOut: .45, maxS: 3, ahead: 8, slack: 3, sayMax: 120 };
+export const cont = { fast: 900, easeIn: .3, easeOut: .45, maxS: 3, slack: 3, sayMax: 120 };
 // --- L (labels) ---
 // show: the Labels switch is drawn for every viewer (true while the owner tests; set false before sending the card to
 // family: that one line is the whole "off for family" control. ?labels still shows it, but ?labels may not survive the
@@ -307,7 +312,7 @@ export const origami = {
          pitch: [5, 7], head: { teeth: 8, mod: [1, 1.6] } }
 };
 // --- M (map) ---
-// T s; at·vh start; aspect h/w; pad [W, H] shares; crop deg; squash cos 45°; Pd pinhole (map units, frame 1000 wide).
+// T s; aspect h/w; pad [W, H] shares; crop deg; squash cos 45°; Pd pinhole (map units, frame 1000 wide).
 // views: usa fill share of W; nl/fr Z floor + min px width; atlantic centre + Z. cam: [m, view]. z: [m, z] keys toward
 // the camera, a name copies that plate's; a later plate rises to earlier neighbours' z (near, map units). enter: span,
 // stagger, frame widths. bob: amp, hz, in/out, ease (m). rest: blend, dot r, emblem px. marks: px, pops, overshoot, nudge
@@ -334,7 +339,7 @@ export const map = { T: 12, aspect: .6, pad: [.02, .09], crop: { lon: [-128, 34]
   callout: { font: 11, line: 13, pad: 5, em: .66, at: { amsterdam: [16, 0, "start"], paris: [-12, 22, "end"] },
              corner: { amsterdam: [.98, .04, "top"], paris: [.98, .96, "bottom"] }, o: .85 } };
 // --- A (aggregate) ---
-export const CFG = { gear, core, cycle, heads, fold, orn, works, perf, cont, plant, origami };
+export const CFG = { gear, core, trigger, cycle, heads, fold, orn, works, perf, cont, plant, origami };
 // --- T3 (three) ---
 // three-gears.js: three.js twins of the gear samples (r4).
 // Owner 20:41: Motion gets 3 states, 3D / 2D / Off; 3D uses three.js; size is not a concern; nothing optimised for limits
@@ -413,7 +418,7 @@ export const three = { version: "0.187.0", states: ["3d", "2d", "off"],
 //   nothing; back3d.js). The ranges, groups and kinds are deferred: tunable.
 export const tune = { key: "xmas-card:tune", range: [.5, 2], picks: [4, 5],
   groups: [
-    ["Jobs (all pages)", "core.play.T core.play.at core.play.lead core.play.exit core.play.lift.from core.play.lift.to core.play.lift.tau"],
+    ["Jobs (all pages)", "core.play.T core.play.exit core.play.lift.from core.play.lift.to core.play.lift.tau"],
     ["Print heads", "heads.contact heads.withdraw heads.drop.dist heads.drop.fade heads.drop.rise heads.crank.R heads.crank.L " +
       "heads.clamshell.open heads.emboss.swing heads.cylinder.flutes heads.musicbox.lift heads.geneva.lift"],
     ["Stamp arm", "orn.arm.contact orn.arm.wait orn.arm.lift orn.arm.fade"],
@@ -427,7 +432,7 @@ export const tune = { key: "xmas-card:tune", range: [.5, 2], picks: [4, 5],
       "three.depth three.setO three.engineO"],
     ["3D parts", "three.rig.depth three.rig.armDepth three.rig.stampDepth three.wk three.pl three.deck"]
   ],
-  share: "core.play.at core.play.lead core.play.lift.from core.play.lift.to heads.contact heads.withdraw heads.drop orn.arm.contact " +
+  share: "core.play.lift.from core.play.lift.to heads.contact heads.withdraw heads.drop orn.arm.contact " +
     "orn.arm.wait orn.arm.fade fold.keys fold.fade fold.hopper origami.arm.ramp origami.arm.fade works.gantry.stage.wait " +
     "works.gantry.serve works.gantry.o works.opacity three.glint three.setO three.engineO three.pl.glass three.pl.steam",
   int: "heads.cylinder.flutes fold.train.turns three.pl.face",

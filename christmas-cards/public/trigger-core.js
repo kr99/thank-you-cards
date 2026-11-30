@@ -11,7 +11,8 @@ const usable = (view, cfg) => Math.max(view.vh - view.top - view.bottom, (cfg.fl
 // The ONE target fn: target y = box centre on the usable centre, clamped to the page; off = target - y (> 0: box lower than in place).
 const rawY = (box, view, cfg) => box.top + box.h / 2 - view.top - usable(view, cfg) / 2;
 const targetY = (box, view, cfg) => clamp(rawY(box, view, cfg), 0, Math.max(0, view.maxY));   // a page shorter than vh: maxY < 0 -> y 0
-const offsetOf = (box, view, cfg) => targetY(box, view, cfg) - view.y;
+export { targetY };
+const offsetOf =(box, view, cfg) => targetY(box, view, cfg) - view.y;
 const bandOf = (box, view, cfg) => Math.min(cfg.enterFrac * usable(view, cfg) / 2, Math.max(0, (usable(view, cfg) - box.h) / 2) + tolOf(cfg));
 const breakOf = (box, view, cfg) => Math.max(cfg.breakAway, bandOf(box, view, cfg));                       // >= band: enter implies armed
 const inBand = (box, view, cfg) => {

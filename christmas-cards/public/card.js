@@ -18,7 +18,7 @@
 // D3 C3 hook: makeView() builds works3d.js on C1's canvas and renderer; view.draw() draws its live passes, dispose() disposes it.
 import { CFG } from "./cfg.js";
 import { fx } from "./svg.js";
-import { easeScroll, velocity, seedState, stepState, pOf, jobP, jobDrop, stopsOf, coverAt, createTriggers, bottomSpace } from "./motion.js";
+import { easeScroll, velocity, liftOf, stepLift, pagePose, pageSpan, coverAt, createTriggers, bottomSpace, stopY } from "./motion.js";
 import { createTimelineDirector } from "./timeline.js";
 import { REST, PRINT_END, createCycle, createFeed } from "./page.js";
 import { HEADS, ink, createHead } from "./heads.js";
@@ -28,7 +28,7 @@ import { createBackdrop } from "./backdrop.js";
 import { createPerf } from "./perf.js";
 import { createLabels } from "./labels.js";
 import { createReplay } from "./replay.js";
-import { createContinue } from "./continue.js";
+import { createContinue, glideOf } from "./continue.js";
 import { createMap } from "./map.js";
 import { createOrigami } from "./placer.js";
 import { nextState, startState, shown, hasWebGL, open3D } from "./three-gears.js";
@@ -84,10 +84,18 @@ const pages = [...msg.querySelectorAll(":scope > p")].map((p, i) => {
   const q = s => sheet.querySelector(s), page = q(".page");
   page.append(p);
   page.insertAdjacentHTML("beforeend", `<span class="mark" aria-hidden="true">${glyphSVG(spec.glyph)}</span>`);
-  // st: the page's playback state (motion.js); box: its document box {top, h, cx}, cached by measure() (no per-frame reads)
-  return { i, spec, sheet, page, text: p, mark: q(".mark"), stage: q(".stage"), persp: q(".persp"), back: q(".rig.back"), front: q(".rig.front"),
-           key: "", M: null, G: null, cycle: null, parts: [], p: NaN, drawn: "", knob: null,
-           st: { state: "idle", t0: 0, shown: 0, caught: true }, box: { top: 0, h: 0, cx: 0 } };
+  // The page is a Machine on the TimelineDirector (TL5): q = its progress 0..1 over the whole job (print + exit), written by the Director;
+  // lift = the scroll half (motion.js stepLift; TL8 moves it onto a Segment); h = the handle of the host's own play (tap, knob);
+  // box: its document box {top, h, cx}, cached by measure() (no per-frame reads)
+  const pg = { i, spec, sheet, page, text: p, mark: q(".mark"), stage: q(".stage"), persp: q(".persp"), back: q(".rig.back"), front: q(".rig.front"),
+               key: "", M: null, G: null, cycle: null, parts: [], p: NaN, drawn: "", knob: null, q: 0, lift: { shown: 0, caught: true }, h: null,
+               box: { top: 0, h: 0, cx: 0 } };
+  // A write of 1 with no dt is a seek (the page is already past: its lift follows the scroll at once); a natural end (dt) eases the lift in.
+  pg.machine = { span: (a, b) => pageSpan(a, b, play), setProgress(v, dt) {
+    if (v >= 1 && pg.q < 1) pg.lift = dt === undefined ? { shown: liftOf({ y: ys, vh, ...pg.box }, play), caught: true } : { shown: 0, caught: false };
+    pg.q = v;
+  } };
+  return pg;
 });
 const figure = msg.querySelector(":scope > figure.map");
 figure?.before(slot("lights"));
@@ -98,38 +106,41 @@ const labels = createLabels({ pages, params, redraw: () => pages.forEach(pg => p
   // PT3 hook (tune.js): a page pick re-resolved; a tuned value rebuilt (every page and the works; gl: the 3D view remounted)
   respec: pg => { pg.spec = resolve(pg.text, pg.i); pg.mark.innerHTML = glyphSVG(pg.spec.glyph); },
   rebuild: ({ gl = false } = {}) => { worksKey = ""; for (const pg of pages) pg.key = ""; if (gl && view) { view.dispose(); view = null; if (motion === "3d") mount3D(); } measure(); } });
-// TL4: the map is a Machine on the TimelineDirector (design/TIMELINE.md); every other machine stays on its old path (TL5+).
-// The Director's reads: the Stop box = the bound element's document rect (the map's figure is CSS-sized to its whole animation),
-// the usable view's bottom inset = the fixed bottom UI (.controls and the Labels switch; hidden or zero rects skipped), published to --stop-bottom.
-const SNAP = params.has("snap"); // html.snap: CSS proximity snap to the Stops (off unless asked, and while K glides); tuned on the real card
+// TL4/TL5: the map and every page are Machines on the TimelineDirector (design/TIMELINE.md); the gantry (TL6) and the lift (TL8) keep their old paths.
+// The Director's reads: the Stop box = the bound element's document box (the map's figure is CSS-sized to its whole animation; a page's box is its
+// .page, read untransformed by readPages()), the usable view's bottom inset = the fixed bottom UI (.controls and the Labels switch; hidden or zero
+// rects skipped), published to --stop-bottom. Continue's glide = continue.js's Machine, cancelled when the scroll drifts.
+const SNAP = params.has("snap"); // html.snap: CSS proximity snap to the Stops (off unless asked, and while Continue glides); tuned on the real card
 const boxOf = el => { const r = el.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, w: r.width }; };
+const pageBox = new Map(); // a page's sheet -> its cached box
+const insets = () => {
+  const bottom = bottomSpace([controls, document.querySelector(".lb-switch")].map(el => el?.getBoundingClientRect() ?? null), root.clientHeight);
+  root.style.setProperty("--stop-bottom", `${bottom}px`);
+  return { top: 0, bottom };
+};
 const td = createTriggers(createTimelineDirector(), {
-  box: boxOf,
-  insets: () => {
-    const bottom = bottomSpace([controls, document.querySelector(".lb-switch")].map(el => el?.getBoundingClientRect() ?? null), root.clientHeight);
-    root.style.setProperty("--stop-bottom", `${bottom}px`);
-    return { top: 0, bottom };
-  },
+  box: el => pageBox.get(el)?.() ?? boxOf(el),
+  insets,
   docH: () => root.scrollHeight,
-  mark: (el, on) => el.classList.toggle("stop", on)
+  mark: (el, on) => el.classList.toggle("stop", on),
+  glide: (y0, y1, opts) => glideOf(y0, y1, opts, () => cont.cancel("drift"))
 });
 const map = figure ? createMap(figure, { play: () => td.play({ machine: map, from: 0 }) }) : null; // replay: knob or tap
+for (const pg of pages) { pageBox.set(pg.sheet, () => pg.box); td.bind({ machine: pg.machine, el: pg.sheet }); }
 if (map) td.bind({ machine: map, el: figure });
 const origami = createOrigami(controls, onOrigami);
 
 // ---- state ----
-let vw = 0, vh = 0, maxY = 0, lightsW = -1, worksKey = "", stops = [];
-let still = false, printing = false, seeded = false, restoreBy = -Infinity, input = false;
+let vw = 0, vh = 0, maxY = 0, lightsW = -1, worksKey = "";
+let still = false, printing = false, restoreBy = -Infinity, input = false;
 let raf = 0, primed = false, fresh = true, last = 0, ys = 0, vel = 0; // eased scroll and its velocity; fresh: the first frame after a start
 // D3 Motion: motion = the switch's state ("3d" | "2d" | "off"); mode = the view shown while moving ("3d" | "2d");
 // why = why 3D isn't showing ("" | "gl" | "load"); view = the mounted 3D view (C3 draws into it); loading = the one load.
 let motion = "3d", mode = "2d", why = "", view = null, loading = null;
-// K's host: stops [{y, i}] (i = page index or "map"); start(i) starts an idle page only; replay(i) restarts any page.
-const host = { stops: () => stops, still: () => still || printing, y: () => ys,
-               start: i => { if (pages[i]) startPage(pages[i]); }, replay: i => { if (pages[i]) replayPage(pages[i]); } };
-const cont = createContinue(controls, host);
+// K's host (continue.js): the Director's next(); a Stop's machine -> {i} (page index or "map") for the status line.
+const cont = createContinue(controls, { next: onArrive => td.next(onArrive), stopOf: m => ({ i: m === map ? "map" : pages.find(pg => pg.machine === m).i }) });
 
-// ---- 2. measure: writes first, then one read of every page, then rebuild what changed. Never touches pg.st. ----
+// ---- 2. measure: writes first, then one read of every page, then rebuild what changed. Never touches the Machines' progress. ----
 function measure() {
   vw = root.clientWidth; vh = root.clientHeight;
   root.style.setProperty("--vw", `${vw}px`);
@@ -143,13 +154,12 @@ function measure() {
   const mapBox = figure && boxOf(figure);
   map?.read(mapBox.w);
   td.measure();
-  stops = stopsOf([...pages.map(pg => ({ y: restY(pg), i: pg.i })), { y: mapBox?.h ? restOf(mapBox) : null, i: "map" }], core.stopEps);
   cont.cancel();
   for (const pg of pages) Object.assign(pg.knob.el.style, { left: `${fx(pg.M.left + pg.M.W)}px`, top: `${fx(pg.M.top - RIG_UP)}px` });
   if (`${vw}x${vh}` !== worksKey) { worksKey = `${vw}x${vh}`; backdrop.build(vw, vh); }
   backdrop.anchor?.(pages.map(pg => pg.box), maxY, pages.map(pg => pg.spec.machine), still || printing); // G4/S: stage targets, set-piece anchors
   if (still || printing) renderStill();
-  else draw(frameNow(), false);
+  else draw(frameNow());
   labels.refresh();
 }
 
@@ -222,7 +232,6 @@ function buildParts(pg) {
 //   -> all machinery eases smoothly toward the scroll position over time, regardless of how the scroll arrives.
 function tick(now) {
   if (root.dataset.motion !== mode) root.dataset.motion = mode; // D3: a 3D <-> 2D press swaps the view in this callback
-  cont.tick(now); // K may scrollTo here; this frame's y sees it
   const t = now / 1000, dt = primed && !fresh ? Math.min(t - last, core.dtMax) : 0, prev = ys;
   ys = primed ? easeScroll(ys, scrollY, dt, core.ease, core.settle) : scrollY;
   vel = velocity(prev, ys, dt);
@@ -231,8 +240,9 @@ function tick(now) {
   last = t;
   perf.frame(now);
   if (SNAP) root.classList.toggle("snap", !cont.state.playing); // K's glide drives the scroll: no snap while it runs
-  td.advance(now, scrollY, root.clientHeight); // the Director's frame: clocks, triggers, the map's pose
-  draw({ t, dt, y: ys, vel, vh, vw, still: false, sy: scrollY });
+  if (restoreBy === -Infinity) restoreBy = t + play.restore; // the first frame after load opens the late-restore window
+  td.advance(now, scrollY, root.clientHeight); // the Director's frame: clocks, triggers, the Machines' poses (and Continue's glide)
+  draw({ t, dt, y: ys, vel, vh, vw, still: false });
   if (mode === "3d") view?.draw(); // C3: works3d draws the live passes from this frame's s
   raf = requestAnimationFrame(tick);
 }
@@ -259,42 +269,37 @@ function clipOf({ axis, from, f }) {
   return `inset(${sides.join(" ")})`;
 }
 
-// step: advance the states (frames from the loop); measure()'s redraw passes false, so a resize never touches pg.st.
-// The first loop frame after load or Motion on seeds the states at its y instead.
-function draw(frame, step = true) {
+// The Machines' poses were written by the Director this frame (pg.q); the lift's catch-up steps here (a resize's redraw has dt 0).
+function draw(frame) {
   const { t, y } = frame, plays = [];
-  if (step && !seeded) {
-    if (restoreBy === -Infinity) restoreBy = t + play.restore; // the first seed after load opens the late-restore window
-    const at = { ...frame, y: frame.sy ?? y }; // seed where the reader is (ys may still be easing in after Off)
-    seeded = true; for (const pg of pages) pg.st = seedState({ y: at.y, vh, ...pg.box }, play); step = false;
-  }
-  for (const [i, pg] of pages.entries()) {
-    if (pg.st.state === "play" && Number.isNaN(pg.st.t0)) pg.st = { ...pg.st, t0: t }; // started since the last frame
-    const prev = pages[i - 1]?.box, prevC = prev ? prev.top + prev.h / 2 - y : null; // PT1 lead trigger
-    if (step) pg.st = stepState(pg.st, { t, dt: frame.dt, y, vh, top: pg.box.top, h: pg.box.h, prevC }, play, END);
-    const { st } = pg, p = pOf(st, t, play, END), mp = jobP(st, t, play, END), md = jobDrop(st, t, play);
-    if (st.state === "play") plays.push({ i: pg.i, kind: pg.spec.machine, p, t0: st.t0, bed: [pg.box.cx, pg.box.top + pg.box.h - y], top: pg.box.top - y }); // top: G4 set-down
-    if (p === pg.p && st.state === pg.drawn && md === pg.md) continue;
+  for (const pg of pages) {
+    const { q } = pg;
+    if (q >= 1) pg.lift = stepLift(pg.lift, liftOf({ y, vh, ...pg.box }, play), frame.dt, play);
+    const { tm, mp, md, p } = pagePose(q, pg.lift.shown, play, END), state = q <= 0 ? "idle" : q < 1 ? "play" : "printed";
+    if (state === "play") plays.push({ i: pg.i, kind: pg.spec.machine, p: mp, t0: t - tm, bed: [pg.box.cx, pg.box.top + pg.box.h - y], top: pg.box.top - y }); // top: G4 set-down
+    if (p === pg.p && state === pg.drawn && md === pg.md) continue;
     pg.p = p; pg.md = md;
-    pg.drawn = st.state;
-    const r = pg.cycle.at(p), tp = st.state === "idle" ? 0 : Number.isFinite(st.t0) ? t - st.t0 : play.T; // the page's clock time
+    pg.drawn = state;
+    const r = pg.cycle.at(p);
     applyCss(pg, r.css);
     pg.text.style.clipPath = clipOf(ink(pg.spec.machine, r.ph, pg.G.L));
     // PT1: the machines read the job's clock (mph), the page's own transform the scroll lift (r.css)
     const mph = { ...(mp === p ? r : pg.cycle.at(mp)).ph, turn: 0, drop: md };
-    for (const part of pg.parts) part.update(mph, tp);
+    for (const part of pg.parts) part.update(mph, tm);
     if (!pg.parts.length) showFinished(pg); // no arm or folder on this page
-    pg.knob.set(st.state, p);
-    labels.page(pg, r, st);
+    pg.knob.set(state, p);
+    labels.page(pg, r, { state, shown: pg.lift.shown });
   }
   backdrop.draw(frame, { focus: coverAt(pages.map(pg => pg.box), y, vh), plays });
 }
 
-// ---- start, replay, tap ----
-// start: only an idle page starts (scroll threshold, tap, knob while idle, K's arrival). Its t0 is the next frame's t.
+// ---- replay, tap ----
+// Both are the host's own Segment on the page's Machine (the Director tracks a play on a bound machine as PLAYING; design §4.4).
+// start: an idle page (q 0) plays from the start (tap, knob while idle).
+const idle = pg => pg.q === 0 && pg.h?.state !== "playing";
 function startPage(pg) {
-  if (still || printing || pg.st.state !== "idle") return;
-  pg.st = { ...pg.st, state: "play", t0: NaN };
+  if (still || printing || !idle(pg)) return;
+  pg.h = td.play({ machine: pg.machine, from: 0 });
 }
 // replay: any page prints again from p = 0; its parts are rebuilt (outside measure(), so L tags them here).
 function replayPage(pg) {
@@ -302,10 +307,10 @@ function replayPage(pg) {
   pg.mark.classList.remove("inked");
   buildParts(pg);
   labels.tag(pg.stage);
-  pg.st = { state: "play", t0: NaN, shown: 0, caught: false };
   pg.p = NaN;
+  pg.h = td.play({ machine: pg.machine, from: 0 });
 }
-function onKnob(i) { const pg = pages[i]; if (pg.st.state === "idle") startPage(pg); else replayPage(pg); }
+function onKnob(i) { const pg = pages[i]; if (idle(pg)) startPage(pg); else replayPage(pg); }
 
 // A tap: pointerdown and pointerup with the same id, moved under tapSlop px, not on a button or link; idle pages only.
 let down = null;
@@ -363,8 +368,7 @@ function centredPage() {
   const gap = r => Math.max(r.top - mid, mid - r.bottom, 0);
   return pages[rects.reduce((best, r, i) => gap(r) < gap(rects[best]) ? i : best, 0)];
 }
-const restOf = b => Math.min(Math.max(b.top + (b.h - vh) / 2, 0), maxY);
-const restY = pg => restOf(pg.box);
+const restY = pg => stopY(pg.box, { vh, ...insets(), maxY }); // the Stop's y: the box on the usable centre (the one fn Continue and the triggers share)
 
 // Corrections (2026-11-25): instead of reduced motion only from the device setting -> an on/off switch;
 //   the device setting is only its starting state.
@@ -376,7 +380,7 @@ function setStill(v) {
   measure();
   if (anchor) scrollTo(0, restY(anchor));
   if (v) renderStill(); // pages at the new scroll position; the backdrop redraws its frozen frame
-  if (!v) { seeded = false; start(); } // the first frame seeds the states at the current scrollY
+  if (!v) start(); // leaving still: the Director seeds itself at the first frame, at the current scrollY
 }
 
 // ---- D3 Motion: 3D / 2D / Off ----
@@ -465,11 +469,11 @@ addEventListener("resize", () => { // the phone address bar resizes the window w
   if (!still) resetMotion(); // Off stays frozen
 });
 new ResizeObserver(() => measure()).observe(main); // also catches the web-font swap
-// A scroll the browser restores after the first frame (at load, after fonts) or from the back-forward cache re-seeds
-// once at the restored y, so the paragraph being read doesn't reprint. Any user input first closes the window.
-const reseed = () => { if (still || printing) return; seeded = false; resetMotion(); };
+// A scroll the browser restores after the first frame (at load, after fonts) or from the back-forward cache resets the eased scroll
+// (the backdrop's flywheel doesn't jump); the Machines land through the Director's transit rules. Any user input first closes the window.
+const reseed = () => { if (still || printing) return; resetMotion(); };
 for (const e of ["wheel", "touchstart", "keydown", "pointerdown", "click"]) addEventListener(e, () => { input = true; }, { passive: true }); // click: K's lever with no pointer event (a screen reader)
-addEventListener("scroll", () => { if (seeded && !input && last <= restoreBy) { restoreBy = 0; reseed(); } }, { passive: true });
+addEventListener("scroll", () => { if (restoreBy !== -Infinity && !input && last <= restoreBy) { restoreBy = 0; reseed(); } }, { passive: true });
 addEventListener("pageshow", e => { if (e.persisted) reseed(); });
 addEventListener("beforeprint", beforePrint);
 addEventListener("afterprint", afterPrint);

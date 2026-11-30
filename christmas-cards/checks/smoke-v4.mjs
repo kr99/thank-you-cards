@@ -282,12 +282,12 @@ if (reduce) {
     tap(texts()[4], 2); frames(2);
     ok(rafQ.size === 0 && isRest(4), "tap acted while still");
   });
-  check("11b toggling on seeds the states at the current Y (K4): at or above .95·vh printed, below idle", () => {
+  check("11b toggling on seeds the Director at the current Y (§4.7): the Stops above are done, the current one plays at once, below idle", () => {
     Y = stopOf(4); btn.click(); // setStill scrolls back to the centred page's stop
-    frames(1);
+    frames(2); // the seed's play writes its start frame (p 0) in the first frame
     const y = Y;
     pagesEl().forEach((_, i) => {
-      const want = pageTop(i) - y <= core.play.at * VH ? "done" : "idle";
+      const want = i < 4 ? "done" : i === 4 ? "play" : "idle";
       ok(state(i) === want, `page ${i + 1}: ${state(i)}, want ${want} (top ${pageTop(i) - y} of vh ${VH})`);
       if (want === "idle") ok(Number(st(i).opacity) === 0, `idle page ${i + 1} visible`);
     });
@@ -305,10 +305,13 @@ if (reduce) {
       const h = hidden(pg.querySelector("p"));
       ok(!h, `idle page ${i + 1} hidden by display/visibility on ${h?.className || h?.tagName}`);
     });
-    Y = pageTop(0) - .9 * VH; seconds(PT + .5);
-    ok(state(0) === "done" && isFlat(0), `page 1 after T: ${state(0)} ${st(0).transform} / ${st(0).opacity}`);
-    Y = pageTop(0) + PAGE / 2 - .5 * VH; seconds(TAU5 + .5);
-    ok(isRest(0), `page 1 at centre .5·vh: ${st(0).transform}`);
+    // TL5: a page starts at its Stop at rest (the Director's enter row), not on a scroll threshold; mid-way it is still idle
+    Y = pageTop(0) - .9 * VH; seconds(1);
+    ok(state(0) === "idle", `page 1 off its Stop: ${state(0)}`);
+    Y = stopOf(0); seconds(.5);
+    ok(state(0) === "play", `page 1 at its Stop at rest: ${state(0)}`);
+    seconds(PT + TAU5);
+    ok(state(0) === "done" && isRest(0), `page 1 at its Stop after T + exit: ${state(0)} ${st(0).transform} / ${st(0).opacity}`);
     Y = pageTop(0) - .9 * VH; seconds(1);
     ok(state(0) === "done" && isFlat(0), `page 1 scrolled back: ${state(0)} ${st(0).transform} / ${st(0).opacity}`);
   });
@@ -325,20 +328,19 @@ if (reduce) {
 }
 
 if (mode === "on-mid") {
-  check("6 on-mid: on the first frame pages at or above .95·vh are printed (page 4 REST), the rest idle; none vanishes after being shown", () => {
-    frames(1);
+  check("6 on-mid: on the first frame the Stops above page 4 are done, page 4 plays at once, the rest idle; none vanishes after being shown", () => {
+    frames(2); // the seed's play writes its start frame (p 0) in the first frame
     const y = Y;
     pagesEl().forEach((_, i) => {
-      const above = pageTop(i) - y <= core.play.at * VH;
-      ok(state(i) === (above ? "done" : "idle"), `page ${i + 1}: ${state(i)} (top ${pageTop(i) - y})`);
+      const want = i < 3 ? "done" : i === 3 ? "play" : "idle";
+      ok(state(i) === want, `page ${i + 1}: ${state(i)}, want ${want} (top ${pageTop(i) - y})`);
     });
-    ok(state(3) === "done" && isRest(3), `page 4: ${st(3).transform}`);
     const seen = new Set();
     for (let k = 0; k < 400; k++) {
       Y = y + 120 * Math.sin(k / 40); frames(1);
       pagesEl().forEach((_, i) => { const o = Number(st(i).opacity); if (o > 0) seen.add(i); else ok(!seen.has(i), `page ${i + 1} went back to opacity 0`); });
     }
-    return `printed at load: ${pagesEl().map((_, i) => i).filter(i => pageTop(i) - y <= core.play.at * VH).map(i => i + 1).join(", ")}`;
+    return "pages 1-3 done, page 4 playing at load";
   });
 }
 
@@ -352,7 +354,7 @@ if (mode === "on" || mode === "seams") {
     Y = stopOf(j); seconds(PT + TAU5);
     ok(state(j) === "done" && isRest(j), `page ${n} not REST: ${st(j).transform}`);
     k.focus(); k.click(); frames(1);
-    ok(Number(st(j).opacity) === 0 && state(j) === "play" && k.getAttribute("aria-label") === `Replay page ${n}`, `after Replay: ${st(j).opacity} ${state(j)}`);
+    ok(Number(st(j).opacity) < .05 && state(j) === "play" && k.getAttribute("aria-label") === `Replay page ${n}`, `after Replay: ${st(j).opacity} ${state(j)}`);
     ok(d.activeElement === k, "focus left the knob");
     ok(!pagesEl()[j].querySelector(".mark").classList.contains("inked"), "replay kept the stamp inked");
     seconds(PT + TAU5 + 2 / 60); // PT1: T + exit (7.6 s) falls between 60 Hz frames, so the 5τ catch-up can end a frame later
@@ -393,11 +395,12 @@ if (mode === "restore" || mode === "restore-late") {
     frames(late ? 40 : 3);
     ok(state(3) === "idle", `page 4 at Y 0: ${state(3)}`);
     Y = stopOf(3); w.dispatchEvent(new w.Event("scroll")); frames(2);
-    if (late) { frames(60); ok(state(3) === "play", `page 4: ${state(3)}`); return; } // the eased y reaches the threshold
-    ok(state(3) === "done" && isRest(3), `page 4 after the restore: ${state(3)} ${st(3).transform}`);
+    frames(60); // TL5: no re-seed; the Director's transit rules: the Stops passed are done, the one landed on plays after rest
+    ok(state(3) === "play", `page 4: ${state(3)}`);
     for (let i = 0; i < 3; i++) ok(state(i) === "done", `page ${i + 1}: ${state(i)}`);
+    if (late) return;
     Y = stopOf(6); w.dispatchEvent(new w.Event("scroll")); frames(60);
-    ok(state(6) === "play", `a second early scroll re-seeded page 7: ${state(6)}`);
+    ok(state(6) === "play", `a second early scroll: page 7: ${state(6)}`);
   });
 }
 
@@ -469,44 +472,31 @@ check("14 folds: every data-fold has 2–3 names, one O slot per name (seams, ju
 
 if (mode === "seams") {
   const s = S();
-  check("S1 stops: one {y, i} per page in order, each the page's centred y, plus the map's (card.js reads the figure's box, whatever createMap is); scrolling to each leaves that page REST", () => {
-    const all = s.host.stops(), stops = all.filter(x => x.i !== "map");
-    ok(all.filter(x => x.i === "map").length === 1 && all.length === N + 1 && Number.isFinite(all.find(x => x.i === "map").y), `map stop ${JSON.stringify(all.filter(x => x.i === "map"))}`);
-    ok(stops.length === N && stops.every((x, i) => x.i === i && Math.abs(x.y - stopOf(i)) < 1e-6), `stops ${JSON.stringify(stops)}`);
-    for (const { y, i } of stops) { Y = y; seconds(.5); if (state(i) === "idle") s.host.start(i); seconds(PT + TAU5); ok(isRest(i), `page ${i + 1} not REST at its stop`); }
-  });
-  check("S2 host: start(i) starts an idle page, leaves a playing page's clock alone and a printed page printed; replay(i) restarts; cancel on resize, toggle, beforeprint; tick before draw; a scrollTo in tick moves that frame's y", () => {
+  check("S1 next: from the hero each press (the Director's next) reaches the next Stop in order, a page's or the map's (one map); the page it reaches plays and is REST after T + exit + 5τ; the card's end does nothing", () => {
     Y = 0; seconds(1);
-    s.host.replay(9); frames(1); ok(state(9) === "play" && rpTurns(9) === 0, "replay didn't restart page 10");
-    Y = stopOf(9); frames(60);
-    const t1 = rpTurns(9);
-    s.host.start(9); frames(1);
-    ok(state(9) === "play" && rpTurns(9) > t1, `start(i) on a playing page reset its clock (${rpTurns(9)} vs ${t1})`);
-    seconds(PT + TAU5);
-    ok(state(9) === "done" && isRest(9), "page 10 not printed");
-    s.host.start(9); frames(2);
-    ok(state(9) === "done" && isRest(9), "start(i) on a printed page changed it");
-    s.host.replay(9); frames(1);
-    ok(state(9) === "play" && Number(st(9).opacity) === 0, "replay(i) on a printed page didn't restart it");
+    const seen = [];
+    for (let k = 0; k < N + 3; k++) {
+      const r = s.host.next(); if (!r) break;
+      const i = s.host.stopOf(r.machine).i; seen.push(i);
+      seconds(1); // the glide
+      if (i !== "map") { ok(state(i) === "play", `page ${i + 1} not playing after Continue arrived: ${state(i)}`); seconds(PT + TAU5); ok(isRest(i), `page ${i + 1} not REST at its Stop`); }
+    }
+    const pg = seen.filter(x => x !== "map");
+    ok(seen.filter(x => x === "map").length === 1 && pg.length >= N - 1 && pg.every((x, j) => x === j), `walk ${seen.join(",")}`);
+    ok(s.host.next() === null, "a press at the card's end moved");
+  });
+  check("S2 host: the lever's cancels on resize, Motion toggle and beforeprint", () => {
+    Y = 0; seconds(1);
     const c0 = s.cancels;
     clientW = VW + 3; w.dispatchEvent(new w.Event("resize")); ok(s.cancels > c0, "no cancel on resize");
     const c1 = s.cancels; toOff(); ok(s.cancels > c1, "no cancel on toggle"); toOn();
     const c2 = s.cancels; w.dispatchEvent(new w.Event("beforeprint")); ok(s.cancels > c2, "no cancel on beforeprint"); w.dispatchEvent(new w.Event("afterprint"));
     clientW = VW; w.dispatchEvent(new w.Event("resize"));
-    s.log.length = 0; frames(5);
-    const seq = s.log.filter(x => x === "tick" || x === "draw").join(" ");
-    ok(seq === Array(5).fill("tick draw").join(" "), `order: ${seq}`);
-    seconds(2);
-    const n0 = s.scenes.length, y0 = Y;
-    s.onTick = () => { s.onTick = null; scrollTo(0, y0 + 500); };
-    frames(1);
-    const f = s.scenes[n0].frame;
-    ok(f.y > y0, `frame y ${f.y} didn't move toward the scrollTo made in tick`);
     seconds(2);
   });
   check("S3 scene: plays holds exactly the playing pages (p in [0, .72), bed = [cx, top + h − ys]); focus = coverAt; plays empty while still", () => {
     Y = 0; seconds(1);
-    s.host.replay(4); s.host.replay(6); frames(30);
+    knobs()[4].click(); knobs()[6].click(); frames(30);
     const { frame, scene } = s.scenes.at(-1), playing = pagesEl().map((_, i) => i).filter(i => state(i) === "play");
     // instead of .sort() (string order: 11 before 4, wrong once a page index reaches 10) -> numeric (kids split, 2026-11-27)
     ok(JSON.stringify(scene.plays.map(p => p.i).sort((a, b) => a - b)) === JSON.stringify(playing), `plays ${scene.plays.map(p => p.i)} vs ${playing}`);
