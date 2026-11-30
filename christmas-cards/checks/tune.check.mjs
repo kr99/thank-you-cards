@@ -110,7 +110,7 @@ async function render(job) {
   // would advance the jobs and the map by only .1 s), then a hash
   const moment = (dy, ms) => { Y += dy; for (let left = ms - 1000 / 60; left > 0; left -= 100) frames(1, Math.min(100, left)); frames(1);
     hashes.push(snap()); if (probe) probes.push(probe(d)); };
-  for (let i = 0; i < N_TRIGGER; i++) moment(30, 250); // the triggers (play.at, play.lead, map.at): pages start as they scroll in
+  for (let i = 0; i < N_TRIGGER; i++) moment(30, 250); // the triggers (the TRIGGER defaults): pages start as they scroll in
   // the map: from just below the fold, scrolled in to .53 vh (map.at: it starts once its top is above at·vh), then held
   // still for its play (map.T 12 s)
   const Y0 = Y; Y = figTop() - VH;
@@ -210,8 +210,8 @@ async function main() {
     }
     ok(!bad.length, bad.slice(0, 5).join("; "));
     ok(JSON.stringify(snapshot()) === JSON.stringify(DEF), "not restored");
-    const keys = new Set(list.map(c => c.key)), want = ["three.env.k", "three.env.fill.dir[0]", "three.env.fill.k", "three.env.fill.c", "core.play.at",
-      "core.play.lead", "core.play.exit", "heads.drop.rise", "three.setO", "three.wk.bevel", "three.pl.round", "three.deck.plate", "map.z.usa@peak", "heads.withdraw"];
+    const keys = new Set(list.map(c => c.key)), want = ["three.env.k", "three.env.fill.dir[0]", "three.env.fill.k", "three.env.fill.c", 
+      "core.play.exit", "heads.drop.rise", "three.setO", "three.wk.bevel", "three.pl.round", "three.deck.plate", "map.z.usa@peak", "heads.withdraw"];
     ok(want.every(k => keys.has(k)), `missing ${want.filter(k => !keys.has(k))}`);
     return `${list.length} controls (${list.filter(c => c.kind === "live").length} live, ${list.filter(c => c.kind === "rebuild").length} rebuild, ${list.filter(c => c.kind === "gl").length} gl, ${list.filter(c => c.kind === "reload").length} reload)`;
   });
