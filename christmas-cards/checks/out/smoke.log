@@ -1,0 +1,250 @@
+
+== on: motion on @390×844
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 5 play: idle at Y 0 (hidden by opacity only); printed and flat after T at .9·vh; REST at centre .5·vh; flat again when scrolled back
+PASS 4b eased scroll: a 2000 px jump turns the margin gears gradually, then lands exactly
+PASS 8 replay: idle knob reads Print and starts the page; printed knob reads Replay, drops p to 0 and keeps focus; REST again by T + 5τ (page 7)
+PASS 9 tap: a 3 px tap starts an idle page; 20 px doesn't; on a knob the tap path doesn't run
+PASS T4 map on the Director (real map; seams runs a spy, S5 covers it): blank at the hero; at its Stop at rest it plays to the base fit; Off shows the end state at once; back On un-prints it below the reader
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== off: start with reduced motion @390×844
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 11 still: every page at REST, inked and placed; no rAF after a resize, a scroll and a tick; backdrop at the raw scroll
+PASS 9b tap while still: ignored (no rAF, page stays at REST)
+PASS 11b toggling on seeds the states at the current Y (K4): at or above .95·vh printed, below idle
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== debug: ?debug, motion on
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 5 play: idle at Y 0 (hidden by opacity only); printed and flat after T at .9·vh; REST at centre .5·vh; flat again when scrolled back
+PASS 4b eased scroll: a 2000 px jump turns the margin gears gradually, then lands exactly
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS debug: G.debugPts drawn on every page; a tilted page is measured untransformed
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== perf: ?perf
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+[perf] first 16.7 ms
+PASS 5 play: idle at Y 0 (hidden by opacity only); printed and flat after T at .9·vh; REST at centre .5·vh; flat again when scrolled back
+PASS 4b eased scroll: a 2000 px jump turns the margin gears gradually, then lands exactly
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8p ?perf fills window.__cardPerf
+PASS end: still no exceptions or console errors
+
+== typo: bad data-* must be caught
+PASS typo: unknown data-machine, data-glyph and fold item each warn and fall back; a 4-name fold list warns and keeps 3
+
+== on-mid: motion on, loaded at page 4's stop
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 6 on-mid: on the first frame pages at or above .95·vh are printed (page 4 REST), the rest idle; none vanishes after being shown (printed at load: 1, 2, 3, 4, 5)
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== on-360: @360×740
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 5 play: idle at Y 0 (hidden by opacity only); printed and flat after T at .9·vh; REST at centre .5·vh; flat again when scrolled back
+PASS 4b eased scroll: a 2000 px jump turns the margin gears gradually, then lands exactly
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== off-360: @360×740, motion off
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 11 still: every page at REST, inked and placed; no rAF after a resize, a scroll and a tick; backdrop at the raw scroll
+PASS 9b tap while still: ignored (no rAF, page stays at REST)
+PASS 11b toggling on seeds the states at the current Y (K4): at or above .95·vh printed, below idle
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== on-1280: @1280×900
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 5 play: idle at Y 0 (hidden by opacity only); printed and flat after T at .9·vh; REST at centre .5·vh; flat again when scrolled back
+PASS 4b eased scroll: a 2000 px jump turns the margin gears gradually, then lands exactly
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== off-1280: @1280×900, motion off
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 11 still: every page at REST, inked and placed; no rAF after a resize, a scroll and a tick; backdrop at the raw scroll
+PASS 9b tap while still: ignored (no rAF, page stays at REST)
+PASS 11b toggling on seeds the states at the current Y (K4): at or above .95·vh printed, below idle
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== on-844x390: @844×390
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 5 play: idle at Y 0 (hidden by opacity only); printed and flat after T at .9·vh; REST at centre .5·vh; flat again when scrolled back
+PASS 4b eased scroll: a 2000 px jump turns the margin gears gradually, then lands exactly
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== off-844x390: @844×390, motion off
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 11 still: every page at REST, inked and placed; no rAF after a resize, a scroll and a tick; backdrop at the raw scroll
+PASS 9b tap while still: ignored (no rAF, page stays at REST)
+PASS 11b toggling on seeds the states at the current Y (K4): at or above .95·vh printed, below idle
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== seams: spies on K, M, O and the backdrop
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 5 play: idle at Y 0 (hidden by opacity only); printed and flat after T at .9·vh; REST at centre .5·vh; flat again when scrolled back
+PASS 4b eased scroll: a 2000 px jump turns the margin gears gradually, then lands exactly
+PASS 8 replay: idle knob reads Print and starts the page; printed knob reads Replay, drops p to 0 and keeps focus; REST again by T + 5τ (page 7)
+PASS 9 tap: a 3 px tap starts an idle page; 20 px doesn't; on a knob the tap path doesn't run
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.240 -> 0.316)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS S1 stops: one {y, i} per page in order, each the page's centred y, plus the map's (card.js reads the figure's box, whatever createMap is); scrolling to each leaves that page REST
+PASS S2 host: start(i) starts an idle page, leaves a playing page's clock alone and a printed page printed; replay(i) restarts; cancel on resize, toggle, beforeprint; tick before draw; a scrollTo in tick moves that frame's y
+PASS S3 scene: plays holds exactly the playing pages (p in [0, .72), bed = [cx, top + h − ys]); focus = coverAt; plays empty while still
+PASS S4 origami seam: write(vw) before the first page read in each measure(); part({back, front, persp}) once per page build while on; off: no folder
+PASS S5 map seam (M): createMap(figure, host) with host.play(); the Director binds the figure (class stop), reads its width per measure and writes its pose (p 0 at the seed, p 1 in still, none at rest)
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== jump: a fresh load, then one jump (backdrop spied)
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS 7 jump: scrollTo page 8's stop from Y 0; pages above end printed at REST, none plays above the viewport; on-screen pages reach REST by T + 5τ (on-screen pages that played: 7, 8, 9; 681 scenes spied)
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== restore: a scroll restored late (first .5 s, no input) re-seeds once
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS R1 late restore: a scroll in the first .5 s with no input re-seeds at the restored y (page 4 REST at once); a second one doesn't
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== restore-late: a scroll after the restore window does not re-seed
+PASS 1 load: no exceptions, no console.error, no resolver warning
+PASS 2 pages: 12 sheets, 14 lights, one figure; every data-* resolves
+PASS 3 text: #message matches the brief and copy/ verbatim, brackets visible, signature last
+PASS 4 flow: no --sec, no sticky stage in the CSS; every sheet has a rig, hidden only under html.still
+PASS R2 a scroll after the restore window (no input) runs the rules: page 4 plays, nothing re-seeds
+PASS 10 knobs: 12 visible with motion on; display none under html.still and html.printing; print CSS hides .rp and .controls
+PASS 12 resize mid-play: measure() runs, the page's clock carries on (no reset) (turns 0.073 -> 0.149)
+PASS 13 controls: Motion in nav.controls (order 2), L's switch outside; .controls fixed bottom-right; print hides .controls
+PASS 14 folds: every data-fold has 2–3 names, one O slot per name (seams, jump: O is a spy); figure.map is followed by .lights and the NL sheet
+PASS 15 print: still render, nothing queued; aria, label and scroll untouched; restored after
+PASS 14o origami switch: holders and arms on; off clears them; on brings them back; still shows every item with no rAF (also off -> on while still); replay clears a holder's items
+PASS 8n no ?perf: no __cardPerf, no overlay
+PASS end: still no exceptions or console errors
+
+== jobs: PT1 J2b: machines on the job's time, the lift after the exit
+PASS J2b a finished job's machines don't move with scroll; the page lifts only after the exit (T + exit), even when centred (458 frames and positions)
+
+all smoke modes passed

@@ -374,10 +374,10 @@ if (mode === "on" || mode === "seams") {
     tap(knobs()[8], 1); frames(2); // page 9 is still idle; the knob's own click is check 8
     ok(state(8) === "idle", "a pointer tap on a knob started page 9 through the tap path");
   });
-  check("T4 map on the Director: blank at the hero; at its Stop at rest it plays to the base fit; Off shows the end state at once; back On un-prints it below the reader", () => {
+  if (mode !== "seams") check("T4 map on the Director (real map; seams runs a spy, S5 covers it): blank at the hero; at its Stop at rest it plays to the base fit; Off shows the end state at once; back On un-prints it below the reader", () => {
     const fig = d.querySelector("#message > figure.map"), a = () => (fig.getBoundingClientRect().width / 1000).toFixed(4);
     const atEnd = () => [...fig.querySelectorAll(".mp-pl")].every(e => e.getAttribute("transform") === `matrix(${a()} 0 0 ${a()} 0.00 0.00)`);
-    Y = 0; seconds(1); ok(!atEnd() && fig.querySelector("button.rp").getAttribute("aria-label") === "Play the map", "printed or not idle at the hero");
+    Y = 0; seconds(1); ok(!atEnd() && fig.querySelector("button.rp").getAttribute("aria-label") === "Play the map", `printed or not idle at the hero: atEnd ${atEnd()}, label ${fig.querySelector("button.rp").getAttribute("aria-label")}, Y ${Y}, fig top ${fig.getBoundingClientRect().top}`);
     const top = fig.getBoundingClientRect().top + Y; Y = Math.round(top + (FIG - VH) / 2); seconds(.5);
     ok(!atEnd() && fig.querySelector("button.rp").getAttribute("aria-label") === "Replay the map", "did not start at its Stop at rest");
     seconds(13); ok(atEnd(), "not at the base fit after T");
