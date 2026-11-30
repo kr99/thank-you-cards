@@ -1,6 +1,7 @@
 // TimelineDirector core (TL1). Pure: no DOM, no globals, no clock of its own. The host feeds time via advance(nowMs).
 // Machine contract: { setProgress(p, dt?), span(from, to) -> natural seconds at speed 1 }.
 const DT_MAX = 100; // ms; longer gaps (hidden tab, stall) are clamped
+export const SPEED = 1.5; // global playback rate of every Segment (the one knob: 1.5 = 1.5x faster); multiplies each spec.speed
 
 export function createTimelineDirector() {
   let active = [];            // playing segment nodes, play order
@@ -53,7 +54,7 @@ export function createTimelineDirector() {
 
   function startSeg(spec, parent) {
     const node = mkNode(spec.then, parent);
-    const m = spec.machine, from = spec.from ?? 0, to = spec.to ?? 1, speed = spec.speed ?? 1;
+    const m = spec.machine, from = spec.from ?? 0, to = spec.to ?? 1, speed = (spec.speed ?? 1) * SPEED;
     const prev = byMachine.get(m);
     if (prev) { drop(prev); finish(prev.node, "superseded"); }
     const nat = from === to ? 0 : m.span(from, to);

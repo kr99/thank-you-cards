@@ -1,11 +1,11 @@
 // Director invariants over sweeps (replaces the v2-era A.check intent: exact ends, clean numbers, fixed baseline).
 // Pure import of public/timeline.js, fake machine, fake clock. node checks/timeline-invariants.check.mjs
-import { createTimelineDirector } from "../public/timeline.js";
+import { createTimelineDirector, SPEED } from "../public/timeline.js";
 let failed = 0, ran = 0;
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const near = (a, b, m, e = 1e-9) => ok(Math.abs(a - b) < e, `${m}: ${a} != ${b}`);
 function check(name, fn) { ran++; try { const note = fn(); console.log(`PASS ${name}${note ? ` (${note})` : ""}`); } catch (e) { failed++; console.log(`FAIL ${name}: ${e.message}`); } }
-const mk = (perUnit = 2) => { const m = { ps: [], setProgress(p) { m.ps.push(p); }, span: (a, b) => Math.abs(b - a) * perUnit }; return m; };
+const mk = (perUnit = 2) => { const m = { ps: [], setProgress(p) { m.ps.push(p); }, span: (a, b) => Math.abs(b - a) * perUnit * SPEED }; return m; };
 // run one segment at fixed frame gap; returns { m, h, frames, wall } (wall = seconds until done)
 function run(spec, gapMs, perUnit) {
   const td = createTimelineDirector(), m = mk(perUnit); let t = 0; td.advance(t, 0, 0);

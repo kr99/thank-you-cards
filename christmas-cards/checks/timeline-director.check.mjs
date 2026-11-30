@@ -1,12 +1,12 @@
 // TL1 checks: pure TimelineDirector core, fake machine, fake clock. node checks/timeline-director.check.mjs
-import { createTimelineDirector } from "../public/timeline.js";
+import { createTimelineDirector, SPEED } from "../public/timeline.js";
 let failed = 0, ran = 0;
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const near = (a, b, m) => ok(Math.abs(a - b) < 1e-9, `${m}: ${a} != ${b}`);
 function check(name, fn) { ran++; try { fn(); console.log(`PASS ${name}`); } catch (e) { failed++; console.log(`FAIL ${name}: ${e.message}`); } }
 
 // fake machine: 2 s per unit of progress; records [p, dt] per call
-const mk = (perUnit = 2) => { const m = { calls: [], setProgress(p, dt) { m.calls.push([p, dt]); }, span: (a, b) => Math.abs(b - a) * perUnit }; return m; };
+const mk = (perUnit = 2) => { const m = { calls: [], setProgress(p, dt) { m.calls.push([p, dt]); }, span: (a, b) => Math.abs(b - a) * perUnit * SPEED }; return m; };
 const lastP = m => m.calls[m.calls.length - 1][0];
 // fake clock: tick(ms) advances the clock and calls advance; first call at t=0 is the fresh frame
 const rig = () => { const td = createTimelineDirector(); let t = 0; const r = { td, tick: (ms = 0) => { t += ms; return td.advance(t, 0, 0); } }; r.tick(0); return r; };
