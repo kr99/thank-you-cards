@@ -1,5 +1,5 @@
 # AGENT-BRIEF: reusable preamble, review checklist, read-list rules
-Owner 2026-11-29: "Yes, adopt all of it EXCEPT reviewers can never be the same agent. Find another way to improve review. And a way to reduce context bloat per agent".
+Owner 2026-11-30: "Yes, adopt all of it EXCEPT reviewers can never be the same agent. Find another way to improve review. And a way to reduce context bloat per agent".
 
 ## 1. Preamble (paste atop every brief; <=15 lines)
 ```
@@ -9,13 +9,13 @@ Every test/measurement you write -> christmas-cards/checks/<name>.check.mjs (not
 Read ONLY the READ LIST below (files+line ranges). Read each once. Trust cited sections; do not re-read or open others unless a cited row is missing.
 Do not read TIMELINE.md whole; use design/TIMELINE-CORE.md + cited appendix once split.
 Token budget: ~<N>k context; stop and report if exceeded.
-You are never the same agent as the author or any prior reviewer of this item.
+You are not the same agent as the author.
 READ LIST: <=4 files, with ranges.   TASK: <one line>.   OUTPUT FILE: <path>.
 ```
 
 ## 2. Reviewer rule (verbatim exception to adopt-all)
-A reviewer is NEVER the same agent as the author, and never the same agent as a previous reviewer of that item (fresh each round).
-Consequence: "merge implement+review+fix" means implement+fix only (same author fixes); review stays a separate fresh agent.
+Owner's words only: reviewers can never be the same agent.
+Orchestrator's reading, NOT owner-confirmed, revisable: the reviewer is a different agent from the author, and (to be safe) a fresh agent each round. "Merge implement+review+fix" then means implement+fix only; review stays a separate agent.
 
 ## 3. Review checklist (reviewer fills in its output file; reviewer starts from the diff + CHECKLIST rows, not history)
 Line 1 verdict PASS|REVISE. Lens for this round: SPEC | STANDARDS | ADVERSARIAL (orchestrator sets; rotate each round).

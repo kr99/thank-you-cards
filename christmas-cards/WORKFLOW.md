@@ -40,9 +40,9 @@ notion-source: https://app.notion.com/p/423c1a616461812d9d88dc1258313185 (source
 - 2026-11-25: instead of many parallel agents → max ~2 at once, one in design while another in implementation.
 - 2026-11-25: instead of publishing only at the end → publish after each component passes review.
 
-## Process rules v2 (owner 2026-11-29: "Yes, adopt all of it EXCEPT reviewers can never be the same agent. Find another way to improve review. And a way to reduce context bloat per agent")
+## Process rules v2 (owner 2026-11-30: "Yes, adopt all of it EXCEPT reviewers can never be the same agent. Find another way to improve review. And a way to reduce context bloat per agent")
 Source of truth is Notion; orchestrator MUST paste this block there (see design/PROCESS-TRANSCRIPT-CRITIQUE.md, PROCESS-ASK-MATT.md §4a, AGENT-BRIEF.md).
-- **Reviewer rule (unchanged, strict):** a reviewer is NEVER the same agent as the author, and never the same agent as a previous reviewer of that item (fresh each round). Implement+fix may be one agent; review is always a different fresh agent.
+- **Reviewer rule (owner's words only):** "reviewers can never be the same agent". Orchestrator's reading, not owner-confirmed, revisable: reviewer differs from the author and is fresh each round; implement+fix may be one agent; review is always a different agent.
 - Design critique capped at 1 round for small amendments; new visible behaviour max 3 revise/critique rounds, then build. One code review per slice, max 2 review rounds; then owner.
 - Review quality (no reuse): standard checklist (AGENT-BRIEF.md §3): spec-row trace table, 2 mutation tests, NOT VERIFIED list, severity rubric, `OWNER SEES:` line; lens rotates per round (spec / standards / adversarial); round 2 reads only findings file + delta diff.
 - Tests/measurements saved as checks/*.check.mjs; Edit tool only; no Python edits/.py files; no throwaway prototypes; harness creates copy/ itself; one `checks/run-all.mjs`; slow checks once per slice.
