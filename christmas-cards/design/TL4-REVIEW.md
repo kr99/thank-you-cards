@@ -43,3 +43,10 @@ F3 should: sent; PENDING (implementer decides).
 F4-F7: not sent (F4/F7 already noted by implementer; F5 flagged to orchestrator; F6 nit).
 No second round. Escalated: none.
 OWNER SEES: the map now starts only when it sits fully above the bottom buttons at rest (code counts the button space), but no browser check proves this yet, and pages 9 and 10 are 19-23 px taller than the usable view.
+
+## Implementer outcomes
+- F1 fixed: core.check "adapter measure-muted" (y nudged after measure so rest resets; Release up before rest must not reverse); mutant without `muted = true` now FAILS, real code passes.
+- F2 fixed: checks/map-view.check.mjs (Playwright 390x844): measure-animsize p=0 and p=1 (union clipped by .map-frame inside figure.map +4px), hero idle, at Stop at rest plays and map fully above bars; screenshot checks/out/map-390x844.png; 6/6 pass. Page-end containment: the map is never the last Stop (clamp row in trigger-core covers the core rule).
+- F3 fixed: map.at removed (cfg.js key, tune list, share/reload lists, tune.js comment). tune.check comments still mention it (heavy check not re-run).
+- F5 declined as [must]: pages 9/10 are not bound in TL4 and their Stop box (.page 494/550) fits uh 788; only drawn overflow exceeds (+23/+19). Core rule for h>uh (band = tol, enters at the centred Stop, overflow accepted) was unchecked: added trigger-core row h>uh-centre. TL5: narrow +-2 px band relies on snap landing; decide then.
+- F4/F7 noted (TL5), F6 left.

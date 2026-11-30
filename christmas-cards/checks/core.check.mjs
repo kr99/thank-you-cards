@@ -296,7 +296,7 @@ check("adapter measure keeps the state (no restart), mutes Release until rest, r
 });
 check("adapter measure-muted: after measure() armed is true again (in band) but a Release-sized move before rest must not reverse (mutant: no muted)", () => {
   const r = rig(); r.playing(); for (let i = 0; i < 4; i++) r.at(IN_Y, 50);
-  r.td.measure(); r.at(IN_Y, 50); r.at(IN_Y, 50);                       // armed again, no rest yet (y unchanged < restMs)
+  r.td.measure(); r.at(IN_Y + 3, 50); r.at(IN_Y + 4, 50);                    // armed again, no rest yet (y unchanged < restMs)
   const p0 = r.m.p; r.at(UP_Y, 16); r.at(UP_Y, 40);
   ok(r.m.p >= p0, `Release up fired before rest after measure: p ${p0} -> ${r.m.p}`);
   r.rest(); r.at(UP_Y, 16); r.at(UP_Y, 40);                              // at rest it is unmuted, but the edge needs armed (re-armed only in band): no assertion on direction

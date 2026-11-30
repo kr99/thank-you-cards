@@ -24,6 +24,11 @@ check("row1c IDLE not at rest or outside band: stays IDLE", () => {
   is(step("IDLE", IN, { rest: false }), "IDLE", "none");
   is(step("IDLE", IN + 90), "IDLE", "none");
 });
+check("h>uh-centre: a box taller than the usable view (design A: band collapses to tol) enters at its centred target, not 5 px off; overflow accepted", () => {
+  const tall = { top: 1000, h: 850 }, y0 = 1000 + 425 - 400;          // target y: box centre on the usable centre (uh 800)
+  const at = y => stepTrigger(V(y, { p: 0 }), tall, mkS("IDLE", y), cfg);
+  is(at(y0), "PLAYING", "play", { from: 0, to: 1 }); is(at(y0 + 2), "PLAYING", "play"); is(at(y0 + 5), "IDLE", "none");
+});
 check("row2 PLAYING within breakAway: ignored", () => is(step("PLAYING", IN + 99, { p: 0.4 }), "PLAYING", "none"));
 check("row3 PLAYING Release up -> REVERSING play(p,0)", () => is(step("PLAYING", UP, { p: 0.4 }), "REVERSING", "play", { from: 0.4, to: 0, speed: 1 }));
 check("row4 PLAYING Release down -> FINISHING play(p,1,RELEASE)", () => is(step("PLAYING", DOWN, { p: 0.4 }), "FINISHING", "play", { from: 0.4, to: 1, speed: 5 }));
