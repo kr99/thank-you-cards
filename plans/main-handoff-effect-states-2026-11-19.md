@@ -31,7 +31,7 @@ Transcripts (user msgs = design input): `C:\Users\kimba\.claude\projects\C--proj
 
 ## Next steps (order)
 1. DONE f8f39b9 (`plans/lint-zero-rules-check-2026-11-20.md`, baseline 658). Open risk: `HISTORY_ALLOW` whole-line exemption may hide violations.
-2. Finish ADR mining: subagent jsonl (167), pass 2 with new terms, cubes->dice original source; loop until a pass finds 0 new.
+2. DONE 5db985f (ledger: 4 passes, last 0 new; conflicts C1-C7 at ledger bottom need user). ADR text lint=0 (28dfe24); 0014 name pending user (A handoff name vs B agent name), stale `0014-snapping` links. v2 rename agent BLOCKED (Bash denied by rtk hook rewrite); not started. Was: Finish ADR mining: subagent jsonl (167), pass 2 with new terms, cubes->dice original source; loop until a pass finds 0 new.
 3. State-model ADR + Lane->Message terminology.
 4. Tests (agent A) then impl (agent B, separate) until linter = 0 and suites green (vitest, timeline-design, v2).
 5. Ordering lint checks after state ADR.
