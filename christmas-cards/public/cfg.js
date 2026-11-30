@@ -313,7 +313,7 @@ export const origami = {
 // stagger, frame widths. bob: amp, hz, in/out, ease (m). rest: blend, dot r, emblem px. marks: px, pops, overshoot, nudge
 // px, sail turns. route: dots, r, lift share of chord, windows. callout: font/line/pad px, em per char, at [dx, dy,
 // edge] from the true point (below the route's approach), corner [x·W, y·H, side], o plate opacity. walls: S's rim.
-export const map = { T: 12, at: .8, aspect: .6, pad: [.02, .09], crop: { lon: [-128, 34], lat: [14, 72] }, squash: .7071,
+export const map = { T: 12, aspect: .6, pad: [.02, .09], crop: { lon: [-128, 34], lat: [14, 72] }, squash: .7071,
   Pd: 900, zoomMax: 7, near: 6, walls: [3, 1.2],
   views: { usa: { fill: .8 }, atlantic: { lon: -45, lat: 44, Z: 1.35 }, nl: { Z: 5, px: 44 }, fr: { Z: 3, px: 110 } },
   cam: [[0, "full"], [.2, "full"], [.32, "usa"], [.40, "usa"], [.50, "atlantic"], [.58, "nl"], [.64, "nl"], [.72, "atlantic"],
@@ -420,7 +420,7 @@ export const tune = { key: "xmas-card:tune", range: [.5, 2], picks: [4, 5],
     ["Folder", "fold.keys fold.fade fold.hopper fold.train.turns"],
     ["Placer arm", "origami.arm.vmax origami.arm.ramp origami.arm.tight.reach origami.arm.job.travel origami.arm.hover origami.arm.fade"],
     ["Crane", "works.gantry.vmax works.gantry.stage.wait works.gantry.serve works.gantry.o"],
-    ["Map pieces", "map.T map.at map.bob.amp map.z.usa@peak map.z.europe@peak map.walls"],
+    ["Map pieces", "map.T map.bob.amp map.z.usa@peak map.z.europe@peak map.walls"],
     ["Crown / deck", "plant.crown.S plant.idle.crown plant.idle.deck plant.deck.lift"],
     ["Plant / background", "plant.idle.mill plant.idle.beam plant.idle.pump works.velTau works.flywheel.k works.opacity.read works.opacity.gap"],
     ["3D look", "three.glint three.env.k three.env.key.k three.env.fill three.sun.k three.sun.dir three.sky three.ground three.metal " +
@@ -429,8 +429,8 @@ export const tune = { key: "xmas-card:tune", range: [.5, 2], picks: [4, 5],
   ],
   share: "core.play.at core.play.lead core.play.lift.from core.play.lift.to heads.contact heads.withdraw heads.drop orn.arm.contact " +
     "orn.arm.wait orn.arm.fade fold.keys fold.fade fold.hopper origami.arm.ramp origami.arm.fade works.gantry.stage.wait " +
-    "works.gantry.serve works.gantry.o works.opacity map.at three.glint three.setO three.engineO three.pl.glass three.pl.steam",
+    "works.gantry.serve works.gantry.o works.opacity three.glint three.setO three.engineO three.pl.glass three.pl.steam",
   int: "heads.cylinder.flutes fold.train.turns three.pl.face",
   over: { "three.sun.dir": [-1, 1], "three.env.fill.dir": [-1, 1] },
-  kind: { live: "core.play", gl: "three plant.crown plant.deck", reload: "map.T map.at map.bob.amp map.walls map.z" },
+  kind: { live: "core.play", gl: "three plant.crown plant.deck", reload: "map.T map.bob.amp map.walls map.z" },
   views: { "3d": "three", "2d": "plant.deck.lift" } };

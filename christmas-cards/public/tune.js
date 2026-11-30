@@ -7,7 +7,7 @@
 // cfg.js), plus the changed page picks as index.html comment lines. Values persist per viewer in localStorage (tune.key,
 // try/catch), applied when the panel's host is made (before card.js's first measure()), and only where the switch shows.
 // Corrections (PT3): instead of picks reproduced by the cfg paste -> comment lines for index.html (the picks live there,
-//   not in cfg.js); instead of a reload for every key read once -> only the ones listed (map.T, map.at, map.walls: map.js
+//   not in cfg.js); instead of a reload for every key read once -> only the ones listed (map.T, map.walls: map.js
 //   reads them at createMap; map.bob.amp at its import, so stored values also apply when this module is evaluated, before
 //   map.js; map.z: the map paints only as its clock moves); instead of plant.crown/.deck rebuilt -> gl (three-gears.js
 //   builds the 3D crown and deck at mount).
