@@ -478,10 +478,12 @@ if (mode === "seams") {
     Y = 0; seconds(1);
     const seen = [];
     for (let k = 0; k < N + 3; k++) {
+      const before = pagesEl().map((_, j) => state(j));
       const r = s.host.next(); if (!r) break;
       const i = s.host.stopOf(r.machine).i; seen.push(i);
       seconds(1); // the glide
-      if (i !== "map") { ok(state(i) === "play", `page ${i + 1} not playing after Continue arrived: ${state(i)}`); seconds(PT + TAU5); ok(isRest(i), `page ${i + 1} not REST at its Stop`); }
+      // a page already DONE (printed by an earlier check) stays done; an idle one starts when Continue arrives
+      if (i !== "map") { ok(state(i) === (before[i] === "idle" ? "play" : "done"), `page ${i + 1} (was ${before[i]}) after Continue arrived: ${state(i)}`); seconds(PT + TAU5); ok(isRest(i), `page ${i + 1} not REST at its Stop`); }
     }
     const pg = seen.filter(x => x !== "map");
     ok(seen.filter(x => x === "map").length === 1 && pg.length >= N - 1 && pg.every((x, j) => x === j), `walk ${seen.join(",")}`);
@@ -516,7 +518,8 @@ if (mode === "seams") {
     s.log.length = 0; roCallbacks.forEach(cb => cb([]));
     const iw = s.log.findIndex(x => x.startsWith("write")), ir = s.log.indexOf("read");
     ok(iw >= 0 && ir > iw, `log ${s.log.slice(0, 5)}`);
-    const p0 = s.parts; s.host.replay(1); ok(s.parts === p0 + 1, "part() not called on the rebuild");
+    if (state(1) === "idle") { knobs()[1].click(); frames(2); } // an idle page's knob only starts it; a replay (knob on a started page) rebuilds the parts
+    const p0 = s.parts; knobs()[1].click(); frames(1); ok(s.parts === p0 + 1, "part() not called on the rebuild");
     const L = s.layers, sh = sheets()[1];
     ok(L && L.back === sh.querySelector(".rig.back") && L.front === sh.querySelector(".rig.front") && L.persp === sh.querySelector(".persp"), "part() layers are not {back, front, persp}");
     const p1 = s.parts; s.setOrigami(false);
