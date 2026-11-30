@@ -532,7 +532,8 @@ if (mode === "seams") {
     const L = s.mapLog;
     ok(s.figure?.matches("figure.map") && typeof s.mapHost?.play === "function", "host");
     ok(s.figure.classList.contains("stop"), "figure not bound as a Stop");
-    ok(L.includes("read") && L.filter(x => x[0] === "p").every(x => x === "p0" || x === "p1"), `log ${L.slice(0, 6)}`); // p1: still (Off, print)
+    const ps = L.filter(x => x[0] === "p"); // p1: still (Off, print); in between: S1's Continue played the map
+    ok(L.includes("read") && ps[0] === "p0" && ps.includes("p1") && ps.every(x => Number.isFinite(+x.slice(1)) && +x.slice(1) >= 0 && +x.slice(1) <= 1), `log ${L.slice(0, 6)}`);
     const n0 = L.length; frames(3); ok(L.length === n0, `an idle map was written: ${L.slice(n0)}`);
   });
 }
