@@ -1,4 +1,4 @@
-REVISE
+PASS (after fixes F1-F3; F5 declined as TL5 decision, kept as should)
 # TL4 review (one round; reviewer is not the implementer)
 Range: 21168a3..HEAD public/ + checks/ (5a5f967..HEAD only holds map.js 2 lines + machine-height; TL4 code is in 21168a3/75c01d6).
 ## Trace table
@@ -37,9 +37,9 @@ timeline-director 25/25, timeline-invariants 6/6, timeline-still 4/4, trigger-co
 map.check, map3d.check, smoke-v4 (no jsdom found), three-card/tune/perf, Playwright shot and measure-animsize (do not exist), device/VoiceOver/snap feel, print path in a browser, card.js wiring beyond reading (measure order, renderStill).
 ## Debate record
 (filled below)
-F1 must: sent to implementer (ad6c556986b2e53dc); reply not received in this run -> PENDING (reviewer re-run of core.check not done).
-F2 must: sent; PENDING.
-F3 should: sent; PENDING (implementer decides).
+F1 must: fixed (reviewer re-ran: no-muted mutant now fails core.check).
+F2 must: fixed (map-view.check 6/6 re-run, animsize p0/p1 + 390x844 Stop in usable view).
+F3 should: fixed (map.at gone from cfg.js/tune.js, grep clean).
 F4-F7: not sent (F4/F7 already noted by implementer; F5 flagged to orchestrator; F6 nit).
 No second round. Escalated: none.
 OWNER SEES: the map now starts only when it sits fully above the bottom buttons at rest (code counts the button space), but no browser check proves this yet, and pages 9 and 10 are 19-23 px taller than the usable view.
@@ -50,3 +50,4 @@ OWNER SEES: the map now starts only when it sits fully above the bottom buttons 
 - F3 fixed: map.at removed (cfg.js key, tune list, share/reload lists, tune.js comment). tune.check comments still mention it (heavy check not re-run).
 - F5 declined as [must]: pages 9/10 are not bound in TL4 and their Stop box (.page 494/550) fits uh 788; only drawn overflow exceeds (+23/+19). Core rule for h>uh (band = tol, enters at the centred Stop, overflow accepted) was unchecked: added trigger-core row h>uh-centre. TL5: narrow +-2 px band relies on snap landing; decide then.
 - F4/F7 noted (TL5), F6 left.
+F5 should: declined: pages 9/10 unbound in TL4; TL5 decision.
