@@ -69,7 +69,7 @@ export const stopY = (box, view, cfg = TRIGGER) => targetY(box, view, cfg);
 // Space the fixed bottom UI takes: H - the highest top among present, non-zero rects ({top, width, height} in viewport px; null/absent/hidden skipped).
 export const bottomSpace = (rects, H) => Math.max(0, ...rects.filter(r => r && r.width > 0 && r.height > 0).map(r => H - r.top));
 
-// bind/measure/next on a Director. read = { box(el) -> {top, h} document px, insets() -> {top, bottom} px, docH() -> px, mark(el, on),
+// bind/measure/next on a Director. read = { box(el) -> {top, h} document px, insets() -> {top, bottom} px, docH() -> px, scroll() -> {y, vh} (live), mark(el, on),
 // glide(y0, y1, opts) -> a Machine that scrolls from y0 to y1 (Continue's scroll segment, continue.js) } (the host's DOM).
 // next(onArrive) = Continue: scrolls to the PLAIN next Stop below (the usable-centre target, Off: instantly) as a Segment on that Machine, then the normal enter
 // row starts the Stop's machine (the glide's end counts as rest); no Stop below: nothing (owner, at the card's end). A second call mid-glide retargets to the
@@ -80,7 +80,7 @@ export const bottomSpace = (rects, H) => Math.max(0, ...rects.filter(r => r && r
 export function createTriggers(td, read, cfg = TRIGGER) {
   const bound = [], play0 = td.play, advance0 = td.advance;
   let ins = { top: 0, bottom: 0 }, docH = 0, rs = null, rest = false, muted = true, seeded = false, was = td.still;
-  let cur = { y: 0, vh: 0 }, glide = null, glided = false;  // the last frame's y, vh; the glide {h, to} (live while h is playing); a glide ended this frame
+  let glide = null, glided = false;  // the glide {h, to} (live while h is playing); a glide ended this frame
   const run = (b, act) => {
     if (act.kind === "none") return;
     const [from, to, speed] = act.kind === "seek" ? [act.p, act.p, 1] : [act.from, act.to, act.speed];
@@ -104,18 +104,18 @@ export function createTriggers(td, read, cfg = TRIGGER) {
       return h;
     } },
     next: { value(onArrive) {
-      const live = glide?.h.state === "playing", view = { y: live ? glide.to : cur.y, vh: cur.vh, top: ins.top, bottom: ins.bottom, maxY: Math.max(0, docH - cur.vh) };
+      const at = read.scroll(), live = glide?.h.state === "playing"; // the live scroll, not the last frame's: with motion Off no frame runs
+      const view = { y: live ? glide.to : at.y, vh: at.vh, top: ins.top, bottom: ins.bottom, maxY: Math.max(0, docH - at.vh) };
       const i = nextStop(bound.map(b => b.box), view, cfg);
       if (i < 0) return null;
       if (live) glide.h.cancel();
       const to = targetY(bound[i].box, view, cfg), machine = bound[i].machine;
-      const h = play0({ machine: read.glide(cur.y, to, { easeIn: live ? 0 : undefined }), from: 0, to: 1, then: () => { glided = true; onArrive?.(machine); } });
+      const h = play0({ machine: read.glide(at.y, to,{ easeIn: live ? 0 : undefined }), from: 0, to: 1, then: () => { glided = true; onArrive?.(machine); } });
       glide = h.state === "playing" ? { h, to } : null; // Off: an instant seek, nothing to retarget
       return { machine, handle: h };
     } },
     advance: { value(now, y, vh) {
       const out = advance0(now, y, vh);
-      cur = { y, vh };
       if (!bound.length) return out;
       for (const [m, p] of out) { const b = bound.find(x => x.machine === m); if (b) b.p = p; }
       const r = stepRest(rs, now, y, cfg, glided); rs = r.state; rest = r.rest; glided = false; if (rest) muted = false;

@@ -122,6 +122,7 @@ const td = createTriggers(createTimelineDirector(), {
   box: el => pageBox.get(el)?.() ?? boxOf(el),
   insets,
   docH: () => root.scrollHeight,
+  scroll: () => ({ y: scrollY, vh: root.clientHeight }),
   mark: (el, on) => el.classList.toggle("stop", on),
   glide: (y0, y1, opts) => glideOf(y0, y1, opts, () => cont.cancel("drift"))
 });

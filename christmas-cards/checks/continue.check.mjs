@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = new URL(".", import.meta.url), realPub = new URL("../public/", here);
-const MODES = { on: "motion on @390×844", off: "start with reduced motion", "off-short": "reduced motion, the last two pages short (both clamp to maxY)", labels: "?labels=1", d2b: "core.play.at = -1, lead null (PT1): only K starts a page" };
+const MODES = { on: "motion on @390×844", off: "start with reduced motion", "off-short": "reduced motion, the last two pages short (both clamp to maxY)", labels: "?labels=1" };
 const mode = process.argv[2];
 let failed = 0;
 function check(name, fn) {
@@ -23,17 +23,20 @@ const read = (f, base = realPub) => fs.readFileSync(new URL(f, base), "utf8");
 
 if (!mode) {
   // ---------------- Part U: pure helpers ----------------
-  const { nextStop, profileOf, firstSentence, textsOf, statusOf } = await import(new URL("continue.js", realPub));
-  const { cont: C } = await import(new URL("cfg.js", realPub));
-  const stops = [{ y: 100, i: 0 }, { y: 500, i: 1 }, { y: 900, i: "map" }];
-  check("U1 nextStop: a stop at from + 8 is not next, at from + 8.01 it is; null past the last", () => {
-    ok(nextStop(stops, 92)?.y === 500 && nextStop(stops, 91.99)?.y === 100, "ahead edge");
-    ok(nextStop(stops, 900) === null, "past the last");
+  const { profileOf, firstSentence, statusOf } = await import(new URL("continue.js", realPub));
+  const { nextStop } = await import(new URL("trigger-core.js", realPub));
+  const { cont: C, trigger: TR } = await import(new URL("cfg.js", realPub));
+  // Boxes 400 px tall on a 1000 px viewport (no insets): target y = top + 200 - 500, clamped to [0, maxY]; here 100, 500, 900 (the map's box).
+  const view = (y, maxY = 5000) => ({ y, vh: 1000, top: 0, bottom: 0, maxY });
+  const boxes = [{ top: 400, h: 400 }, { top: 800, h: 400 }, { top: 1200, h: 400 }];
+  check("U1 nextStop (TL5: the plain next Stop below, trigger-core): a target within tol of y is not next, one beyond tol is; -1 past the last", () => {
+    const t = TR.tol ?? 2;
+    ok(nextStop(boxes, view(100 - t - .01), TR) === 0 && nextStop(boxes, view(100 - t), TR) === 1 && nextStop(boxes, view(100), TR) === 1, "tol edge");
+    ok(nextStop(boxes, view(900), TR) === -1, "past the last");
   });
-  check("U1b nextStop by index: from the stop K arrived at, the next in the list even at the same y; scrolled away, by y", () => {
-    const end = [{ y: 100, i: 7 }, { y: 400, i: 8 }, { y: 400, i: 9 }];
-    ok(nextStop(end, 400, C, end[1])?.i === 9 && nextStop(end, 400, C, end[2]) === null && nextStop(end, 400) === null, "same-y stops");
-    ok(nextStop(end, 100, C, end[1])?.i === 8 && nextStop(end, 403, C, end[0]) === null, "away from at: by y");
+  check("U1b nextStop at the card's end: Stops clamped to the same maxY give one press (owner-level flag: the second is reached by position, not Continue)", () => {
+    const end = [{ top: 3000, h: 400 }, { top: 3400, h: 400 }, { top: 3600, h: 400 }]; // targets 2700, then 3000 (clamped to maxY) twice
+    ok(nextStop(end, view(0, 3000), TR) === 0 && nextStop(end, view(2700, 3000), TR) === 1 && nextStop(end, view(3000, 3000), TR) === -1, "same-maxY stops");
   });
   const mono = (P, y0, y1, n = 5000) => {
     const s = Math.sign(y1 - y0);
@@ -68,11 +71,9 @@ if (!mode) {
     ok(Math.abs(profileOf(0, 20000).dur - (C.maxS + ramps)) < 1e-12 && Math.abs(profileOf(20000, 0).dur - (C.maxS + ramps)) < 1e-12, "maxS");
     ok(Math.abs(profileOf(0, 900).dur - (1 + ramps)) < 1e-12, "900 px");
   });
-  check("U7 texts and status strings", () => {
-    ok(JSON.stringify(textsOf("next")) === JSON.stringify({ long: "Next page", short: "Next", aria: "Next page" }), "next");
-    ok(JSON.stringify(textsOf("back")) === JSON.stringify({ long: "Back to top", short: "Top", aria: "Back to top of the card" }), "back");
-    ok(statusOf({ y: 0, i: 6 }, 10, "In October. More.") === "Paragraph 7 of 10. In October.", "page");
-    ok(statusOf({ y: 0, i: "map" }, 10, "") === "Travel map" && statusOf("top", 10, "") === "Top of the card", "map/top");
+  check("U7 status strings (no Back to top: the card's end does nothing)", () => {
+    ok(statusOf({ i: 6 }, 10, "In October. More.") === "Paragraph 7 of 10. In October.", "page");
+    ok(statusOf({ i: "map" }, 10, "") === "Travel map", "map");
   });
   check("U8 firstSentence: first \". \", brackets gone, long cut at a space with …, the sign kept whole", () => {
     ok(firstSentence("One  two.  Three four.") === "One two.", "first sentence");
@@ -110,7 +111,8 @@ if (!mode) {
   });
   check("D9c static: no scroll-behavior in any public CSS; card.js calls cont.cancel( only in measure() and beforePrint() (setStill runs measure)", () => {
     for (const f of fs.readdirSync(realPub).filter(f => f.endsWith(".css"))) ok(!/(^|[^-\w])scroll-behavior\s*:/m.test(read(f)), `${f} sets scroll-behavior`); // PT3: the property itself (overscroll-behavior is another)
-    const card = read("card.js").replace(/\/\/.*$/gm, ""), n = (card.match(/cont\.cancel\(/g) ?? []).length;
+    // the glide's own drift callback (cont.cancel("drift") in the Director's read) is K cancelling itself, not a host cancel
+    const card = read("card.js").replace(/\/\/.*$/gm, "").replace(/cont\.cancel\("drift"\)/, ""), n = (card.match(/cont\.cancel\(/g) ?? []).length;
     const body = name => card.slice(card.indexOf(`function ${name}(`)).split(/\n}\n/)[0];
     ok(n === 2 && /cont\.cancel\(/.test(body("measure")) && /cont\.cancel\(/.test(body("beforePrint")) && /\bmeasure\(\)/.test(body("setStill")), `${n} cont.cancel( call sites`);
   });
@@ -140,7 +142,6 @@ process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
 fs.cpSync(fileURLToPath(realPub), tmp, { recursive: true });
 fs.renameSync(path.join(tmp, "continue.js"), path.join(tmp, "continue.real.js"));
 fs.copyFileSync(fileURLToPath(new URL("fixtures/cont/continue.js", here)), path.join(tmp, "continue.js"));
-if (mode === "d2b") { const f = path.join(tmp, "cfg.js"); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("at: .95,", "at: -1,").replace("lead: .6,", "lead: null,")); }
 const pub = pathToFileURL(tmp + path.sep);
 const { JSDOM, VirtualConsole } = createRequire(`${process.env.JSDOM_DIR ?? process.cwd()}/`)("jsdom");
 let html = read("index.html", pub).replace(/<script type="module"[^>]*><\/script>/, "")
@@ -216,7 +217,16 @@ const frames = n => { for (let i = 0; i < n; i++) { now += FR; S.frame++; const 
 const seconds = s => frames(Math.ceil(s * 60));
 const lever = d.querySelector(".ct-lever"), statusEl = d.querySelector(".ct-status"), motion = d.querySelector(".motion-toggle");
 const motionState = () => motion.dataset.state; // D3 C1: "3d" | "2d" | "off", the switch's chosen state
-const stops = () => S.host.stops(), stopY = i => stops().find(s => s.i === i).y;
+// The Stops the Director binds, from the mocked layout: a page's box = its .page (top + 8, sheet - 16), the map's = its figure; y = motion.js stopY on no insets.
+const { stopY: stopYof } = await import(new URL("motion.js", pub));
+const DOCMAX = maxY;
+const stops = () => {
+  const { m } = layout(), view = { vh: VH, top: 0, bottom: 0, maxY: DOCMAX };
+  const all = [...d.getElementById("message").children].filter(el => el.matches(".sheet, figure.map")).map(el => el.matches(".sheet")
+    ? { i: sheets_().indexOf(el), box: { top: m.get(el) + 8, h: sheetH(el) - 16 } } : { i: "map", box: { top: m.get(el), h: FIG } });
+  return all.sort((a, b) => a.box.top - b.box.top).map(({ i, box }) => ({ i, y: stopYof(box, view) }));
+};
+const stopY = i => stops().find(s => s.i === i).y;
 const playing = () => S.inst.state.playing;
 const knobs = () => [...d.querySelectorAll("#message .rp")];
 const stateOf = i => ["idle", "play", "done"].find(s => knobs()[i].classList.contains(`rp-${s}`));
@@ -243,35 +253,27 @@ check("D1 mount: lever (button, data-label continue, aria Next page) before Moti
 });
 
 if (mode === "off") {
-  check("D10 Motion off: a press jumps to the next stop on the same call; no rAF, no .playing, no start; status set; last stop → top", () => {
+  check("D10 Motion off: a press jumps to the next stop on the same call; no rAF, no .playing; status set; at the last stop a press does nothing", () => {
     ok(root.classList.contains("still") && rafQ.size === 0, "not still");
     lever.click();
-    ok(Y === stopY(0) && rafQ.size === 0 && !lever.classList.contains("playing") && !S.starts.length, `Y ${Y}`);
+    ok(Y === stopY(0) && rafQ.size === 0 && !lever.classList.contains("playing"), `Y ${Y}`);
     ok(statusEl.textContent.startsWith(`Paragraph 1 of ${NP}. `), statusEl.textContent);
     lever.click();
     ok(Y === stopY(1), "second jump");
     go(stops().at(-1).y);
-    ok(lever.getAttribute("aria-label") === "Back to top of the card", "end text");
+    const said = statusEl.textContent;
     lever.click();
-    ok(Y === 0 && statusEl.textContent === "Top of the card" && rafQ.size === 0, `top: ${Y}`);
+    ok(S.nexts.at(-1).r === null && Y === stops().at(-1).y && statusEl.textContent === said && rafQ.size === 0 && lever.getAttribute("aria-label") === "Next page", `end: Y ${Y}`);
   });
 } else if (mode === "off-short") {
-  check(`D15 Motion off, the last two pages (${NP - 1}, ${NP}) clamped to maxY: each paragraph gets its own press and reads "of ${NP}"; then the top`, () => {
+  // OWNER-LEVEL (TL5 notes): the plain next Stop is the first target > y + tol, so pages clamped to the same maxY at the card's end cannot both be reached by Continue.
+  check(`D15 Motion off, the last two pages (${NP - 1}, ${NP}) clamped to maxY: Continue reaches page ${NP - 1} (the first at maxY) and then does nothing; page ${NP} is entered by position`, () => {
     const st = stops().filter(s => s.i !== "map");
-    ok(st.length === NP && st[NP - 2].y === maxY && st[NP - 1].y === maxY && st[NP - 3].y < maxY, `stops ${JSON.stringify(stops())}`);
+    ok(st.length === NP && st[NP - 2].y === DOCMAX && st[NP - 1].y === DOCMAX && st[NP - 3].y < DOCMAX, `stops ${JSON.stringify(stops())}`);
     const said = [];
-    for (let k = 0; k < NP + 4 && !said.includes("Top of the card"); k++) { lever.click(); said.push(statusEl.textContent.split(". ")[0]); }
+    for (let k = 0; k < NP + 4; k++) { const n = S.nexts.length; lever.click(); if (S.nexts.length > n && !S.nexts.at(-1).r) break; said.push(statusEl.textContent.split(". ")[0]); }
     const paras = said.filter(s => s.startsWith("Paragraph"));
-    ok(paras.length === NP && paras.every((s, j) => s === `Paragraph ${j + 1} of ${NP}`) && said.at(-1) === "Top of the card" && Y === 0, said.join(" | "));
-  });
-} else if (mode === "d2b") {
-  check("D2b arrival starts an idle page: with no threshold, page 4 is idle until K arrives, then plays", () => {
-    go(stopY(2)); frames(90);
-    ok(stateOf(3) === "idle", `page 4 before: ${stateOf(3)}`);
-    lever.click(); glide();
-    ok(Y === stopY(3) && S.starts.length === 1 && S.starts[0].i === 3, `arrived ${Y}, starts ${JSON.stringify(S.starts)}`);
-    frames(20);
-    ok(stateOf(3) === "play" && rp(3) > 0 && knobs()[3].getAttribute("aria-label") === "Replay page 4", `page 4 after: ${stateOf(3)} ${rp(3)}`);
+    ok(paras.length === NP - 1 && paras.every((s, j) => s === `Paragraph ${j + 1} of ${NP}`) && Y === DOCMAX, said.join(" | "));
   });
 } else {
   frames(2);
@@ -292,16 +294,15 @@ if (mode === "off") {
       ok(lever.getAttribute("aria-label") === "Next page", "aria changed");
     });
   } else {
-    check("D2 next page (page 4 playing at the press): glides to page 4's stop, .playing throughout, dur ±2 frames, start(3) once on arrival, no replay; page 4's clock never steps back", () => {
+    check("D2 next page (page 4 idle at the press): glides to page 4's stop, .playing throughout, dur ±2 frames, one arrival, then page 4 plays (its enter row, no replay); its clock never steps back", () => {
       go(stopY(2)); frames(60);
-      ok(stateOf(3) === "play", `page 4 not playing at the press: ${stateOf(3)}`);
-      const n0 = S.starts.length, y0 = Y, want = Math.ceil(profileOf(y0, stopY(3)).dur * 60) + 1, turns = [rp(3)];
+      ok(stateOf(3) === "idle", `page 4 not idle at the press: ${stateOf(3)}`);
+      const n0 = S.arrivals.length, y0 = Y, want = Math.ceil(profileOf(y0, stopY(3)).dur * 60) + 1, turns = [rp(3)];
       lever.click(); const g = glide(600, () => turns.push(rp(3)));
       ok(Y === stopY(3) && g.always && Math.abs(g.n - want) <= 2, `Y ${Y} vs ${stopY(3)}, ${g.n} frames vs ${want}, playing held ${g.always}`);
-      const st = S.starts.slice(n0);
-      ok(st.length === 1 && st[0].i === 3 && st[0].frame === g.arrivedFrame && !S.replays.length, `starts ${JSON.stringify(st)} at frame ${g.arrivedFrame}, replays ${S.replays}`);
+      ok(S.arrivals.length === n0 + 1 && S.arrivals.at(-1).frame === g.arrivedFrame, `arrivals ${JSON.stringify(S.arrivals.slice(n0))} at frame ${g.arrivedFrame}`);
       frames(3); turns.push(rp(3));
-      ok(stateOf(3) === "play" && monotone(turns, 1), `page 4 after: ${stateOf(3)}, turns ${turns.slice(-4)}`);
+      ok(stateOf(3) === "play" && rp(3) > 0 && monotone(turns, 1), `page 4 after: ${stateOf(3)}, turns ${turns.slice(-4)}`);
       ok(knobs()[3].getAttribute("aria-label") === "Replay page 4", "knob");
       return `${g.n} frames`;
     });
@@ -322,9 +323,8 @@ if (mode === "off") {
       ok(st.filter(s => s.i === "map").length === 1 && mi > 0 && nP === NP, `map stop at ${mi} of ${st.length}, ${nP} pages`);
       ok(st.every((s, k) => !k || s.y >= st[k - 1].y), `stops out of y order: ${st.map(s => `${s.i}@${s.y}`).join(" ")}`);
       go(st[mi - 1].y); frames(5);
-      const n0 = S.starts.length;
       lever.click(); glide();
-      ok(Y === st[mi].y && statusEl.textContent === "Travel map" && S.starts.length === n0, `at the map: Y ${Y} vs ${st[mi].y}, "${statusEl.textContent}", starts ${S.starts.length - n0}`);
+      ok(Y === st[mi].y && statusEl.textContent === "Travel map", `at the map: Y ${Y} vs ${st[mi].y}, "${statusEl.textContent}"`);
       const want = s => s.i === "map" ? "Travel map" : `Paragraph ${s.i + 1} of ${NP}. `;
       if (st[mi + 1]) {
         lever.click(); glide();
@@ -334,31 +334,30 @@ if (mode === "off") {
       const seen = [];
       for (let k = 0; k < st.length; k++) { lever.click(); glide(); seen.push([Y, statusEl.textContent]); }
       ok(seen.every(([y, t], k) => y === st[k].y && t.startsWith(want(st[k]))), `walk: ${seen.map(([y, t], k) => `${y}/${st[k].y} ${t.slice(0, 14)}`).join("; ")}`);
-      ok(lever.querySelector(".ct-long").textContent === "Back to top", "the last stop does not read Back to top");
+      const said = statusEl.textContent, y = Y;
+      lever.click(); frames(3);
+      ok(S.nexts.at(-1).r === null && Y === y && statusEl.textContent === said && !playing() && lever.querySelector(".ct-long").textContent === "Next page", "a press at the card's end did something");
       return `${st.length} stops, the map ${mi + 1}th`;
     });
-    check("D5 skip: a second press 0.3 s in ends at page 5's stop; .playing never drops; Y never moves back; start(4) only", () => {
+    check("D5 skip: a second press 0.3 s in ends at page 5's stop; .playing never drops; Y never moves back; one arrival, page 5's", () => {
       go(stopY(2)); frames(5);
-      const n0 = S.starts.length;
+      const n0 = S.arrivals.length;
       lever.click(); const a = glide(18); lever.click(); const b = glide();
       ok(Y === stopY(4) && a.always && b.always && monotone([...a.ys, ...b.ys], 1), `Y ${Y} vs ${stopY(4)}`);
-      const st = S.starts.slice(n0);
-      ok(st.length === 1 && st[0].i === 4, `starts ${JSON.stringify(st)}`);
+      const ar = S.arrivals.slice(n0);
+      ok(ar.length === 1 && S.host.stopOf(ar[0].machine).i === 4, `arrivals ${JSON.stringify(ar.map(a => S.host.stopOf(a.machine)))}`);
     });
     check("D5b held Enter: the first keydown is not prevented, every repeat is", () => {
       const ev = rep => { const e = new w.KeyboardEvent("keydown", { key: "Enter", repeat: rep, bubbles: true, cancelable: true }); lever.dispatchEvent(e); return e.defaultPrevented; };
       ok(!ev(false), "first Enter prevented");
       for (let k = 0; k < 9; k++) ok(ev(true), `repeat ${k + 1} not prevented`);
     });
-    check("D6 end: the last stop reads Back to top / Top; a press glides to 0 in time; a mid-way press is ignored; no start", () => {
+    check("D6 end (owner decision a): at the last stop the lever still reads Next page and a press does nothing: no scroll, no .playing, status kept", () => {
       go(stops().at(-1).y); frames(2);
-      ok(lever.querySelector(".ct-long").textContent === "Back to top" && lever.querySelector(".ct-short").textContent === "Top" &&
-         lever.getAttribute("aria-label") === "Back to top of the card", "end texts");
-      const n0 = S.starts.length, dur = profileOf(Y, 0).dur, cap = Math.ceil(dur * 60) + 2;
-      ok(dur <= cont.maxS + (cont.easeIn + cont.easeOut) / 2, `dur ${dur}`);
-      lever.click(); const a = glide(30); lever.click(); const b = glide();
-      ok(Y === 0 && a.n + b.n <= cap && S.starts.length === n0, `Y ${Y}, ${a.n + b.n} frames vs ${cap}`);
-      ok(statusEl.textContent === "Top of the card" && lever.getAttribute("aria-label") === "Next page", `status ${statusEl.textContent}`);
+      const said = statusEl.textContent, n = S.nexts.length;
+      ok(lever.querySelector(".ct-long").textContent === "Next page" && lever.querySelector(".ct-short").textContent === "Next" && lever.getAttribute("aria-label") === "Next page", "texts");
+      lever.click(); frames(30);
+      ok(S.nexts.length === n + 1 && S.nexts.at(-1).r === null && Y === stops().at(-1).y && !playing() && !lever.classList.contains("playing") && statusEl.textContent === said, `Y ${Y}, status ${statusEl.textContent}`);
     });
     check("D7 reader cancels (wheel, touch, pointer, scroll keys, Space, drift, a replay knob); converses don't", () => {
       const press = () => { go(stopY(1)); frames(2); lever.click(); frames(5); ok(playing(), "not playing"); };
@@ -409,8 +408,8 @@ if (mode === "off") {
     check("D10 Motion off after toggling: a press jumps, no rAF, no .playing", () => {
       for (let i = 0; i < 3 && motionState() !== "off"; i++) motion.click(); // 3D -> 2D -> Off (D3 C1); at most one cycle
       ok(root.classList.contains("still"), "not still");
-      go(stopY(2)); const n0 = S.starts.length; lever.click();
-      ok(Y === stopY(3) && rafQ.size === 0 && !lever.classList.contains("playing") && S.starts.length === n0, `Y ${Y}`);
+      go(stopY(2)); lever.click();
+      ok(Y === stopY(3) && rafQ.size === 0 && !lever.classList.contains("playing"), `Y ${Y}`);
       motion.click(); frames(2);
     });
   }
