@@ -203,7 +203,7 @@ if (mode === "jobs") { // ---- PT1 (design/PT.md §2): card-level J2b ----
   check("J2b a finished job's machines don't move with scroll; the page lifts only after the exit (T + exit), even when centred", () => {
     ok(!loadError && !errors.length, `load: ${loadError?.stack ?? errors.join(" | ")}`);
     frames(2);
-    Y = pageTop(0) - .9 * VH; seconds(PT + .3);
+    Y = stopOf(0); seconds(PT + .3); // TL5: a page plays when its Stop is reached (no scroll threshold)
     ok(state(0) === "done", `page 1 after T + exit: ${state(0)}`);
     const a = machines(0);
     ok(a.length > 0, "page 1 has no machine parts to compare");
@@ -291,7 +291,7 @@ if (reduce) {
       ok(state(i) === want, `page ${i + 1}: ${state(i)}, want ${want} (top ${pageTop(i) - y} of vh ${VH})`);
       if (want === "idle") ok(Number(st(i).opacity) === 0, `idle page ${i + 1} visible`);
     });
-    seconds(TAU5 + .5);
+    seconds(PT + TAU5); // the current Stop plays a whole job (T + exit), then the lift settles
     ok(isRest(4), `page 5 not REST at its stop: ${st(4).transform}`);
     toOff(); frames(2);
     ok(rafQ.size === 0, "toggled back off but a rAF is queued");
@@ -397,7 +397,9 @@ if (mode === "restore" || mode === "restore-late") {
     Y = stopOf(3); w.dispatchEvent(new w.Event("scroll")); frames(2);
     frames(60); // TL5: no re-seed; the Director's transit rules: the Stops passed are done, the one landed on plays after rest
     ok(state(3) === "play", `page 4: ${state(3)}`);
-    for (let i = 0; i < 3; i++) ok(state(i) === "done", `page ${i + 1}: ${state(i)}`);
+    // a Stop passed (fully above the view) is done; a partly visible one stays idle until its own Stop (trigger-core: IDLE -> DONE only when passed)
+    for (let i = 0; i < 3; i++) ok(state(i) === (pageTop(i) + PAGE < Y ? "done" : "idle"), `page ${i + 1}: ${state(i)}`);
+    ok(state(0) === "done" && state(1) === "done", "pages 1-2 not done");
     if (late) return;
     Y = stopOf(6); w.dispatchEvent(new w.Event("scroll")); frames(60);
     ok(state(6) === "play", `a second early scroll: page 7: ${state(6)}`);
@@ -415,7 +417,7 @@ if (mode === "jump") { // fresh, so no earlier check has printed the pages above
     if (S()) for (const { frame, scene } of S().scenes.slice(n0))
       for (const pl of scene.plays) ok(pageTop(pl.i) + PAGE >= frame.y, `page ${pl.i + 1} played above the viewport at y ${frame.y.toFixed(0)}`);
     seconds(PT + TAU5);
-    for (let i = 0; i <= 7; i++) ok(isRest(i), `page ${i + 1} not REST after T + 5τ: ${state(i)} ${st(i).transform}`);
+    for (let i = 0; i <= 7; i++) if (i === 7 || pageTop(i) + PAGE < Y) ok(isRest(i), `page ${i + 1} not REST after T + 5τ: ${state(i)} ${st(i).transform}`); // a partly visible page above stays idle (not passed)
     const started = pagesEl().map((_, i) => i).filter(i => state(i) === "done" && pageTop(i) + PAGE >= Y);
     return `on-screen pages that played: ${started.map(i => i + 1).join(", ")}${S() ? `; ${S().scenes.length - n0} scenes spied` : ""}`;
   });
