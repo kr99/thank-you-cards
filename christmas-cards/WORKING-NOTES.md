@@ -183,7 +183,7 @@ These notes were copied from this task's earlier conversation, where another ses
 - K+E4 r2 PASS (critique/impl-K-E4-r2.md), 352+17 pass. 3 nits (lever text vertical clip, phone checklist line, check-only roller clearance) -> v3 cleanup.
 - placer.js and map.js are STUBS (8 lines). O impl started: a02a7be350e0b8385 on impl/BRIEF-O-r1.md. Reviewer later: a46c8f643109dd209.
 - Running: O impl + P reviewer a0418d53db20741e7 = 2.
-- Publish-after-component: link is public, so no publish without his yes; plan a private preview artifact for v3.
+- Publish-after-component: link is public, so no publish without his yes; plan a private preview artifact for v3. SUPERSEDED 2026-11-30: owner says publishing the card to his own private artifact needs no ask and no worry (see HANDOFF-TIMELINE.md §3).
 
 ## 2026-11-26 18:28
 - P r2 PASS (critique/impl-P-D4-r2.md). Shoulds: idle on absolute clock -> jumps after hidden tab / Motion back on (violates eased rule); P.md:417 + G4.md:298 stale "no idle"; NO BACKUP before P fixes (process miss; log for overall review/adherence).

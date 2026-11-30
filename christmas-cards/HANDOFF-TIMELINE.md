@@ -18,7 +18,8 @@ One review round per implementation; reviewer (different agent) and implementer 
 1. Restart TL4 with AGENT-BRIEF preamble: implementer finishes + verifies WIP (checks: core.check adapter rows, map.check M12-M14, trigger-core.check, smoke-v4 S1/S5/T4); then ONE review round with a different reviewer, debate per v3.
 2. TL5 page composite Machine + `next()` + scroll segment (card.js, continue.js, cfg.js; continue.check, pt.check J1-J7, three-card.shot 3D).
 3. TL6 gantry System split (docs/adr/0004; backdrop.check unchanged). TL7 tune/labels handles + grep gate (design B§6). TL8 page lift Segment (docs/adr/0005; owner visual review).
-4. Publish after each component passes review (orchestrator's call; agents never publish). Overall code review after TL8.
+4. Publish after each component passes review (orchestrator's call; sub-agents never publish). Overall code review after TL8.
+- Publishing the card (family names, jobs, trips in its copy) to the owner's own private artifact 1HgGhofcpQrJmWXmraVFbC is routine and wanted. It is the owner's card, private by default. Do not hesitate, hedge, or ask first. Only the shared card U5oYSxb32jpEhynTX8Gukt needs an explicit yes. The PRIVATE_TERMS rule (no home state/city in public/ files) stays.
 - Gates: gantry/page/K/trigger work needs B0 baseline green; (a),(b) owner-confirmed.
 
 ## 4. Commands

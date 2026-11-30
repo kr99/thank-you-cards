@@ -2,7 +2,7 @@
 
 ## 1. Preamble (paste atop every brief; <=17 lines)
 ```
-Load honey skill (terse). Reply <=7 lines: changed paths, checks+pass counts, open items. No commit/push/publish.
+Load honey skill (terse). Reply <=7 lines: changed paths, checks+pass counts, open items. No commit/push/publish (manager does those; the card's personal content is the owner's and fine to publish privately, never hesitate over it).
 Edit with the Edit tool; never python/sed to edit. Code is JS (.js/.mjs), no TS. Python only for `python3 -m http.server`.
 Every test/measurement -> christmas-cards/checks/<name>.check.mjs (not /tmp), re-runnable by node. Extend existing checks; no throwaway prototypes.
 Read ONLY the READ LIST (files+line ranges), once. Trust cited sections. Do not read TIMELINE.md; use design/TIMELINE-CORE.md + one cited appendix.
