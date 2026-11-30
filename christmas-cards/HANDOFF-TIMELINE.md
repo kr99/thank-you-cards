@@ -6,6 +6,7 @@ Manager rule: ask owner only for OWNER-level items (visible behaviour, glossary)
 - TL1 done: public/timeline.js; checks/timeline-director.check.mjs 25/25; timeline-invariants 6/6; timeline-still 4/4. Notes: design/TL1-IMPL-NOTES.md.
 - TL2 + TL2b done: public/trigger-core.js; checks/trigger-core.check.mjs 49 checks. Notes: design/TL2-IMPL-NOTES.md.
 - TL3 dropped. Owner: "I don't think we need a prototype. Don't we already have one?" Snap tested in real card behind `html.snap` (`?snap`), default OFF. Device feel (390x844 portrait, PageDown, find-in-page, VoiceOver) owed to owner.
+- TL5 built, awaiting review, NOT green (core.check, trigger-core, timeline-director pass; smoke-v4 ~191 pass, ~8 fail; continue.check, pt.check J1/J3/J4, tune.check not yet rewritten). Notes + open: design/TL5-IMPL-NOTES.md.
 - TL4 built, awaiting review (verified 2026-11-30: core 25, map 17, trigger-core, timeline-director 25/25, invariants 6/6, still 4/4, publish 4/4, smoke-v4 213 pass 0 fail; new checks/machine-height.check.mjs portrait: usable 788, only emboss p9 +23 and p10 +19 over). Map as Machine; `createTriggers` adapter in motion.js; `.stop`/`html.snap` in base.css. Notes + open items: design/TL4-IMPL-NOTES.md (measure() vs reseed, seed-far fix, TRIGGER defaults). Not run: three-card/tune/perf heavy checks, device snap feel.
 - Baseline: HARNESS-RERUN-2026-11-29.md (smoke-v4, labels, continue pass after copy/ recreated; three-card PR1 passes with no PRIVATE_TERMS).
 - Reviews TL1/TL2 done (PASS after 2 rounds); files deleted, facts in DECISIONS-TIMELINE.md.
