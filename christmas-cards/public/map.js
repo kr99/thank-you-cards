@@ -150,7 +150,7 @@ export function createMap(figure, host) {
     pln = $(".mk-pl"), [grat] = $(".mp-grat"), [leads] = $(".mp-leads"), [sails] = $(".mk .mk-sl"), [bez] = $(".mp-bezel"),
     [rule] = $(".mp-rule"), rivs = $(".rivet"), [cmp] = $(".cmp");
   const put = (el, k, v) => { const o = el.$w || (el.$w = {}); if (o[k] !== v) { o[k] = v; el.setAttribute(k, v); } };
-  let W = 0, V = null, m = 0, drawn = NaN, drawnW = 0, down = null;
+  let W = 0, V = null, m = null, drawn = NaN, drawnW = 0, down = null;
   // D3 C17: the last drawn scene (map3d.js poses the GL map from it); its text "m|W" keys rig3d.js's redraw
   let scene = null;
   const knob = createReplay(figure, 0, () => host.play(), { mount: figure, name: "the map", verbs: ["Play", "Replay"], end: 1, label: "map · replay" });
@@ -186,7 +186,7 @@ export function createMap(figure, host) {
         for (const [el, i] of [[bez, 1.5], [rule, 4.5]]) { put(el, "x", i); put(el, "y", i); put(el, "width", fx(W - 2 * i)); put(el, "height", fx(H - 2 * i)); }
         rivs.forEach((el, i) => { put(el, "cx", fx(i % 2 ? W - 8 : 8)); put(el, "cy", fx(i > 1 ? H - 8 : 8)); });
         put(cmp, "transform", `translate(20 ${fx(H - 20)})`);
-        paint(m);
+        if (m !== null) paint(m); // nothing drawn until the Director first writes a pose
       }
     },
     setProgress(p) { m = p; paint(m); knob.set(p === 0 ? "idle" : p < 1 ? "play" : "done", p); },
